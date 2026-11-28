@@ -263,7 +263,11 @@ class AlmacenController extends Controller
             $query->where('estado_pedido', $request->estado);
         }
 
-        $pedidos = $query->orderByDesc('fecha_pedido')->paginate(20);
+        $perPage = min(max((int) $request->get('per_page', 100), 1), 200);
+        $pedidos = $query
+            ->orderByDesc('fecha_pedido')
+            ->orderByDesc('id_pedido')
+            ->paginate($perPage);
         return response()->json($pedidos);
     }
 }

@@ -859,6 +859,13 @@ textarea {
   box-sizing: border-box;
 }
 
+/* flex row container: override the global width:100% so flex-1 works correctly */
+.input-flex-row input[type="text"],
+.input-flex-row input[type="number"],
+.input-flex-row select {
+  width: auto;
+}
+
 /* padding-left overrides for icon-prefixed inputs */
 input[type="text"].pl-10, input[type="search"].pl-10, input[class*="pl-10"], .pl-10 { padding-left: 2.6rem !important; }
 input[type="text"].pl-11, input[class*="pl-11"], .pl-11 { padding-left: 2.85rem !important; }
@@ -1016,6 +1023,14 @@ tbody tr:hover td { background: var(--military-green-subtle) !important; }
   border-top: 1px solid var(--border-subtle);
   display: flex; align-items: center; justify-content: flex-end; gap: .65rem;
   background: var(--bg-surface-elevated);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 /* ═══════════════════════════════════════════════════════════

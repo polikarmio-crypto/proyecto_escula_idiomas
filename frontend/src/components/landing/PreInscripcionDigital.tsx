@@ -49,6 +49,15 @@ export default function PreInscripcionDigital() {
   const [errorInscripcion, setErrorInscripcion] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
 
+  const clearFieldError = (field: string) => {
+    setErroresFormulario((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleInscripcionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorInscripcion(null);
@@ -94,11 +103,28 @@ export default function PreInscripcionDigital() {
       if (!formInscripcion.unidad_militar.trim() || formInscripcion.unidad_militar.trim().length < 3) {
         errors.unidad_militar = 'Indique su unidad o recinto militar (mínimo 3 caracteres).';
       }
+      if (!formInscripcion.id_militar_estudiante.trim()) {
+        errors.id_militar_estudiante = 'Indique su carnet militar o código de escalafón.';
+      }
     }
 
     if (Object.keys(errors).length > 0) {
       setErroresFormulario(errors);
       setErrorInscripcion('Por favor corrija los campos marcados en rojo antes de continuar.');
+      const fieldIds: Record<string, string> = {
+        grado_militar: 'preinscripcion-grado',
+        unidad_militar: 'preinscripcion-unidad',
+        id_militar_estudiante: 'preinscripcion-carnet-militar',
+        nombre_estudiante: 'preinscripcion-nombres',
+        apellido_estudiante: 'preinscripcion-apellidos',
+        ci_estudiante: 'preinscripcion-ci',
+        telefono_estudiante: 'preinscripcion-telefono',
+        email_estudiante: 'preinscripcion-email',
+      };
+      const firstKey = Object.keys(errors).find((key) => fieldIds[key]);
+      if (firstKey) {
+        document.getElementById(fieldIds[firstKey])?.focus();
+      }
       return;
     }
 
@@ -120,15 +146,24 @@ export default function PreInscripcionDigital() {
           email_estudiante: email,
           direccion_estudiante: formInscripcion.direccion_estudiante.trim() || 'Dirección registrada en preinscripción',
           tipo_estudiante: formInscripcion.tipo_estudiante,
-          grado_militar: formInscripcion.tipo_estudiante === 'Militar' ? formInscripcion.grado_militar : null,
-          unidad_militar: formInscripcion.tipo_estudiante === 'Militar' ? formInscripcion.unidad_militar : null,
-          id_militar_estudiante: formInscripcion.tipo_estudiante === 'Militar' ? formInscripcion.id_militar_estudiante : null,
+          grado_militar: formInscripcion.tipo_estudiante === 'Militar' ? formInscripcion.grado_militar.trim() : null,
+          unidad_militar: formInscripcion.tipo_estudiante === 'Militar' ? formInscripcion.unidad_militar.trim() : null,
+          id_militar_estudiante: formInscripcion.tipo_estudiante === 'Militar' ? formInscripcion.id_militar_estudiante.trim() : null,
         }),
       });
 
-      const data = await res.json();
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+
       if (!res.ok) {
-        throw new Error(data.message || 'Error al procesar la inscripción en la base de datos');
+        const firstApiError = data?.errors
+          ? Object.values(data.errors).flat().find((msg) => typeof msg === 'string')
+          : null;
+        throw new Error(firstApiError || data?.message || data?.error || 'Error al procesar la inscripción en la base de datos');
       }
 
       const estudianteCreado = data.data || data;
@@ -401,14 +436,23 @@ export default function PreInscripcionDigital() {
                   <label className="text-[11px] font-mono uppercase text-[#111312] dark:text-zinc-300 block mb-1">
                     Cédula de Identidad y Expedido *
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 min-w-0 input-flex-row">
                     <input
+                      id="preinscripcion-ci"
                       type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
                       placeholder="Número CI (solo números)"
                       value={formInscripcion.ci_estudiante}
-                      onChange={(e) => setFormInscripcion({ ...formInscripcion, ci_estudiante: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '');
+                        setFormInscripcion({ ...formInscripcion, ci_estudiante: val });
+                      }}
                       required
-                      className="flex-1 bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27] focus:border-[#D97706] dark:focus:border-[#F59E0B] px-3 py-2.5 text-xs text-[#111312] dark:text-white font-mono outline-none"
+                      className="flex-1 min-w-0 bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27] focus:border-[#D97706] dark:focus:border-[#F59E0B] px-3 py-2.5 text-xs text-[#111312] dark:text-white font-mono outline-none"
                     />
                     <select
                       value={formInscripcion.expedido}

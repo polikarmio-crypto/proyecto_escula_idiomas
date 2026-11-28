@@ -106,7 +106,12 @@ export default function AlmacenPage() {
       const res = await fetch(`${API_BASE}/almacen/movimiento`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formMov),
+        body: JSON.stringify({
+          id_almacen_libro:    formMov.id_almacen_libro,
+          tipo_movimiento:     formMov.tipo,
+          cantidad_movimiento: formMov.cantidad,
+          motivo_movimiento:   formMov.motivo,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al registrar movimiento.');
@@ -124,7 +129,10 @@ export default function AlmacenPage() {
       const res = await fetch(`${API_BASE}/almacen/pedidos`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formPed),
+        body: JSON.stringify({
+          id_almacen_libro: formPed.id_almacen_libro,
+          cantidad_pedido:  formPed.cantidad,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al emitir orden de reposición.');
@@ -139,7 +147,7 @@ export default function AlmacenPage() {
   const handleRecibirPedido = async (id: number) => {
     try {
       const res = await fetch(`${API_BASE}/almacen/pedidos/${id}/recibir`, {
-        method: 'POST',
+        method: 'PUT',
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al recepcionar pedido.');

@@ -131,7 +131,10 @@ class EstudianteController extends Controller
             ->orderBy('id_estudiante')
             ->paginate($perPage);
 
-        $paginator->getCollection()->transform(function ($est) use ($necesitaNotas) {
+        $mejoresData = CalificacionController::obtenerMejoresPorIdioma();
+        $mejoresPorEstudiante = $mejoresData['por_estudiante'];
+
+        $paginator->getCollection()->transform(function ($est) use ($necesitaNotas, $mejoresPorEstudiante) {
             $actIns = $est->inscripciones->where('estado_inscripcion', 'Activa')->first() ?? $est->inscripciones->first();
             $paralelo = $actIns?->paralelo;
             $nivel = $paralelo?->nivel;
@@ -151,6 +154,8 @@ class EstudianteController extends Controller
             $expedido = $ciParts[1] ?? 'LP';
 
             $codigoEie = $est->codigo_eie ?: sprintf('EIE-%s-%05d', date('Y'), $est->id_estudiante);
+            $honores = $mejoresPorEstudiante[(int) $est->id_estudiante] ?? [];
+            $honorPrincipal = $honores[0] ?? null;
 
             return [
                 'id'              => $est->id_estudiante,
@@ -159,6 +164,10 @@ class EstudianteController extends Controller
                 'nombre_completo' => "{$est->nombre_estudiante} {$est->apellido_estudiante}",
                 'codigoMatricula' => $codigoEie,
                 'codigoMilitar'   => $est->militar?->id_militar_estudiante,
+                'es_mejor_promedio'     => !empty($honores),
+                'mejor_promedio_idioma' => $honorPrincipal['idioma'] ?? null,
+                'mejor_promedio_badge'  => $honorPrincipal['badge'] ?? null,
+                'honores'               => $honores,
                 'nombres'         => $est->nombre_estudiante,
                 'nombre_estudiante' => $est->nombre_estudiante,
                 'apellidos'       => $est->apellido_estudiante,

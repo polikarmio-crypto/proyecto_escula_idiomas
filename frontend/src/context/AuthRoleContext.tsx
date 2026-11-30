@@ -70,7 +70,7 @@ export const ROLES_CONFIG: Record<RolUsuario, InfoRolConfig> = {
     pinSeguridad: '1010',
     descripcion: 'Consulta sus paralelos y su cronograma de rotación; registra partes de asistencia y calificaciones bajo normativa institucional.',
     color: '#10b981',
-    rutasPermitidas: ['/', '/login', '/dashboard', '/paralelos', '/calificaciones', '/asistencia'],
+    rutasPermitidas: ['/', '/login', '/dashboard', '/paralelos', '/calificaciones', '/asistencia', '/configuracion'],
   },
   CAJERO: {
     id: 'CAJERO',
@@ -82,7 +82,7 @@ export const ROLES_CONFIG: Record<RolUsuario, InfoRolConfig> = {
     pinSeguridad: '3030',
     descripcion: 'Controla el flujo de atención en ventanilla, atiende turnos convocados, procesa cobros y emite comprobantes oficiales.',
     color: '#f59e0b',
-    rutasPermitidas: ['/', '/login', '/dashboard', '/cajas'],
+    rutasPermitidas: ['/', '/login', '/dashboard', '/cajas', '/configuracion'],
   },
   ALMACENERO: {
     id: 'ALMACENERO',
@@ -94,7 +94,7 @@ export const ROLES_CONFIG: Record<RolUsuario, InfoRolConfig> = {
     pinSeguridad: '4040',
     descripcion: 'Supervisa las existencias físicas de textos, registra movimientos de entrada y salida de depósito y gestiona órdenes de reposición.',
     color: '#ec4899',
-    rutasPermitidas: ['/', '/login', '/dashboard', '/almacen'],
+    rutasPermitidas: ['/', '/login', '/dashboard', '/almacen', '/configuracion'],
   },
   ESTUDIANTE: {
     id: 'ESTUDIANTE',
@@ -106,7 +106,7 @@ export const ROLES_CONFIG: Record<RolUsuario, InfoRolConfig> = {
     pinSeguridad: '',
     descripcion: 'Consulta su historial de avance curricular y calificaciones, sus cursos inscritos, y solicita turnos digitales para trámites en ventanilla.',
     color: '#06b6d4',
-    rutasPermitidas: ['/', '/login', '/dashboard', '/calificaciones', '/cajas', '/inscripciones'],
+    rutasPermitidas: ['/', '/login', '/dashboard', '/calificaciones', '/cajas', '/inscripciones', '/configuracion'],
   },
 };
 

@@ -53,6 +53,9 @@ interface EstudianteItem {
   direccion?: string;
   estado: string;
   promedio?: number | null;
+  es_mejor_promedio?: boolean;
+  mejor_promedio_idioma?: string | null;
+  mejor_promedio_badge?: string | null;
 }
 
 export default function EstudiantesPage() {
@@ -529,8 +532,23 @@ export default function EstudiantesPage() {
                           {est.codigoMatricula}
                         </td>
                         <td>
-                          <div className="font-bold text-[var(--text-main)] truncate max-w-[190px] leading-tight">
-                            {est.nombres} {est.apellidos}
+                          <div className="flex items-center gap-1.5 max-w-[230px]">
+                            {est.es_mejor_promedio && (
+                              <span
+                                className="text-amber-500 text-xs shrink-0"
+                                title={est.mejor_promedio_badge || 'Mejor Promedio'}
+                              >
+                                ★
+                              </span>
+                            )}
+                            <span className="font-bold text-[var(--text-main)] truncate leading-tight">
+                              {est.nombres} {est.apellidos}
+                            </span>
+                            {est.es_mejor_promedio && est.mejor_promedio_badge && (
+                              <span className="px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9px] font-black shrink-0">
+                                ★ {est.mejor_promedio_badge}
+                              </span>
+                            )}
                           </div>
                           {est.tipo === 'MILITAR' && est.gradoMilitar ? (
                             <p className="text-[10px] text-[var(--military-gold-primary)] flex items-center gap-1 font-mono truncate max-w-[190px] leading-tight mt-0.5">
@@ -666,9 +684,19 @@ export default function EstudiantesPage() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-bold text-xs text-[var(--text-main)] truncate leading-tight">
-                    {estudianteSeleccionado.nombres} {estudianteSeleccionado.apellidos}
-                  </h3>
+                  <div className="flex items-center gap-1.5">
+                    {estudianteSeleccionado.es_mejor_promedio && (
+                      <span className="text-amber-500 text-xs shrink-0">★</span>
+                    )}
+                    <h3 className="font-bold text-xs text-[var(--text-main)] truncate leading-tight">
+                      {estudianteSeleccionado.nombres} {estudianteSeleccionado.apellidos}
+                    </h3>
+                  </div>
+                  {estudianteSeleccionado.es_mejor_promedio && estudianteSeleccionado.mejor_promedio_badge && (
+                    <span className="inline-block mt-1 px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9px] font-black">
+                      ★ {estudianteSeleccionado.mejor_promedio_badge}
+                    </span>
+                  )}
                   <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-dim)] font-mono mt-0.5">
                     <span>CI: {estudianteSeleccionado.ci}</span>
                     <span>&bull;</span>

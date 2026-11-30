@@ -490,8 +490,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (pathname !== '/' && pathname !== '/login' && !isAuthenticated && status !== 'loading') {
       router.replace('/login');
+      return;
     }
-  }, [pathname, isAuthenticated, status, router]);
+    if (pathname !== '/' && pathname !== '/login' && isAuthenticated && !canAccessRoute(pathname)) {
+      router.replace('/dashboard');
+    }
+  }, [pathname, isAuthenticated, status, router, rolActivo]);
 
   if (pathname === '/' || pathname === '/login') {
     return (
@@ -794,7 +798,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               {/* Contenedor de la Página Actual (el fade-in real ocurre al cargar datos en cada vista) */}
               <main className="page-content flex-1 h-full min-h-0 overflow-hidden flex flex-col p-0 z-10">
                 <div key={pathname} className="h-full w-full min-h-0 overflow-hidden flex flex-col">
-                  {children}
+                  {canAccessRoute(pathname) ? (
+                    children
+                  ) : (
+                    <div className="flex-1 flex items-center justify-center p-6">
+                      <div className="bg-[var(--bg-card)] border border-red-500/40 rounded-[3px] p-6 max-w-md text-center space-y-3">
+                        <ShieldAlert className="w-10 h-10 text-red-500 mx-auto" />
+                        <h3 className="text-sm font-bold text-[var(--text-main)]">Módulo Restringido por Rol</h3>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Su perfil ({rolConfig.titulo}) no tiene autorización para acceder a <code>{pathname}</code>.
+                        </p>
+                        <Link href="/dashboard" className="btn btn-primary text-xs px-4 py-1.5 inline-flex">
+                          Volver a Mi Tablero
+                        </Link>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </main>
             </div>

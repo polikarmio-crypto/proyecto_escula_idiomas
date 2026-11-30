@@ -169,11 +169,175 @@ export function DonutChart({
   );
 }
 
+export interface FlagTheme {
+  flag: string;
+  gradient: string;
+  accent: string;
+  pais: string;
+}
+
+export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
+  const key = (nombreIdioma || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  if (key.includes('ingles')) {
+    return {
+      flag: '🇺🇸',
+      gradient: 'linear-gradient(90deg, #012169 0%, #012169 34%, #F8FAFC 34%, #F8FAFC 66%, #C8102E 66%, #C8102E 100%)',
+      accent: '#1D4ED8',
+      pais: 'EE.UU. / Reino Unido',
+    };
+  }
+  if (key.includes('frances')) {
+    return {
+      flag: '🇫🇷',
+      gradient: 'linear-gradient(90deg, #0055A4 0%, #0055A4 33%, #F8FAFC 33%, #F8FAFC 67%, #EF4135 67%, #EF4135 100%)',
+      accent: '#0055A4',
+      pais: 'Francia',
+    };
+  }
+  if (key.includes('portugues')) {
+    return {
+      flag: '🇧🇷',
+      gradient: 'linear-gradient(90deg, #009739 0%, #009739 45%, #FEDD00 45%, #FEDD00 78%, #012169 78%, #012169 100%)',
+      accent: '#009739',
+      pais: 'Brasil',
+    };
+  }
+  if (key.includes('aleman')) {
+    return {
+      flag: '🇩🇪',
+      gradient: 'linear-gradient(90deg, #18181B 0%, #18181B 33%, #DD0000 33%, #DD0000 67%, #FFCE00 67%, #FFCE00 100%)',
+      accent: '#DD0000',
+      pais: 'Alemania',
+    };
+  }
+  if (key.includes('ruso')) {
+    return {
+      flag: '🇷🇺',
+      gradient: 'linear-gradient(90deg, #F8FAFC 0%, #F8FAFC 33%, #0039A6 33%, #0039A6 67%, #D52B1E 67%, #D52B1E 100%)',
+      accent: '#0039A6',
+      pais: 'Rusia',
+    };
+  }
+  if (key.includes('mandarin') || key.includes('chino')) {
+    return {
+      flag: '🇨🇳',
+      gradient: 'linear-gradient(90deg, #DE2910 0%, #DE2910 72%, #FFDE00 72%, #FFDE00 100%)',
+      accent: '#DE2910',
+      pais: 'China',
+    };
+  }
+  if (key.includes('italiano')) {
+    return {
+      flag: '🇮🇹',
+      gradient: 'linear-gradient(90deg, #009246 0%, #009246 33%, #F8FAFC 33%, #F8FAFC 67%, #CE2B37 67%, #CE2B37 100%)',
+      accent: '#009246',
+      pais: 'Italia',
+    };
+  }
+  if (key.includes('quechua') || key.includes('aymara') || key.includes('guarani')) {
+    return {
+      flag: '🇧🇴',
+      gradient: 'linear-gradient(90deg, #D52B1E 0%, #D52B1E 33%, #F9E300 33%, #F9E300 67%, #007934 67%, #007934 100%)',
+      accent: '#007934',
+      pais: 'Bolivia (Originario)',
+    };
+  }
+  return {
+    flag: '🏳️',
+    gradient: 'linear-gradient(90deg, #1B3B2B 0%, #D97706 100%)',
+    accent: '#D97706',
+    pais: 'Institucional',
+  };
+}
+
+export interface FlagMetricRow {
+  id: number | string;
+  idioma: string;
+  value: number;
+  percent?: number;
+  sublabel?: string;
+}
+
+export function FlagProgressList({
+  items,
+  unit = '',
+  selectedIdiomaId,
+  onSelectIdioma,
+}: {
+  items: FlagMetricRow[];
+  unit?: string;
+  selectedIdiomaId?: number | null;
+  onSelectIdioma?: (id: number) => void;
+}) {
+  const maxVal = Math.max(...items.map((i) => i.value), 1);
+
+  return (
+    <div className="space-y-1.5 overflow-y-auto pr-1">
+      {items.map((item) => {
+        const theme = getIdiomaFlagTheme(item.idioma);
+        const widthPct = item.value > 0 ? Math.max(8, Math.round((item.value / maxVal) * 100)) : 4;
+        const isSelected = selectedIdiomaId && Number(selectedIdiomaId) === Number(item.id);
+        const dimmed = selectedIdiomaId && !isSelected;
+
+        return (
+          <div
+            key={item.id}
+            onClick={() => onSelectIdioma && typeof item.id === 'number' && onSelectIdioma(item.id)}
+            className={`p-1.5 rounded-[2px] border transition-all ${
+              onSelectIdioma ? 'cursor-pointer' : ''
+            } ${
+              isSelected
+                ? 'bg-[var(--bg-surface)] border-[var(--color-accent)] ring-1 ring-[var(--color-accent)]/40'
+                : 'bg-[var(--bg-surface)]/40 border-[var(--border-fine)] hover:border-[var(--color-accent)]/60'
+            } ${dimmed ? 'opacity-45' : 'opacity-100'}`}
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-sm leading-none shrink-0" aria-hidden="true">
+                  {theme.flag}
+                </span>
+                <span className="font-bold text-[var(--text-main)] font-sans truncate">
+                  {item.idioma}
+                </span>
+                {item.sublabel && (
+                  <span className="text-[9.5px] text-[var(--text-muted)] hidden xl:inline truncate">
+                    • {item.sublabel}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                <strong className="text-[var(--text-main)]">{item.value}</strong>
+                {unit && <span className="text-[9.5px] text-[var(--text-muted)]">{unit}</span>}
+                {item.percent !== undefined && (
+                  <span className="text-[9.5px] px-1 rounded bg-[var(--bg-card)] border border-[var(--border-fine)] text-[var(--color-accent)] font-bold">
+                    {item.percent}%
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="h-2 w-full rounded-[1px] bg-[#EAE8E1] dark:bg-[#181E1B] overflow-hidden border border-black/10 dark:border-white/10">
+              <div
+                className="h-full transition-all duration-300"
+                style={{
+                  width: `${widthPct}%`,
+                  background: theme.gradient,
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export interface BarTrendItem {
   label: string;
   value: number;
   secondaryValue?: number;
   color?: string;
+  background?: string;
   highlight?: boolean;
   meta?: string;
 }
@@ -259,7 +423,7 @@ export function BarTrendChart({
                     className="w-full rounded-none transition-all duration-300 relative"
                     style={{
                       height: `${heightPercent}%`,
-                      backgroundColor: isHovered ? '#D97706' : barColor,
+                      background: isHovered ? '#D97706' : item.background || barColor,
                     }}
                   >
                     {item.highlight && (

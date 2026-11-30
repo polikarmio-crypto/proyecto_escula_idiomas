@@ -136,6 +136,10 @@ Route::prefix('v1')->group(function () {
     Route::delete('/inscripciones/{id}', [InscripcionController::class, 'destroy']);
 
     Route::get('/calificaciones/paralelo/{id}', [CalificacionController::class, 'notasParalelo']);
+    Route::get('/calificaciones/mejores-por-idioma', function (\Illuminate\Http\Request $request) {
+        $idIdioma = $request->filled('id_idioma') ? (int) $request->id_idioma : null;
+        return response()->json(CalificacionController::obtenerMejoresPorIdioma($idIdioma));
+    });
     Route::post('/calificaciones/libro', [CalificacionController::class, 'registrarNotaLibro']);
     Route::post('/calificaciones/examen-nivel', [CalificacionController::class, 'registrarExamenNivel']);
 

@@ -118,16 +118,16 @@ export default function InstitutionalReportModal({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full max-w-5xl bg-white text-neutral-900 rounded-xl shadow-2xl border border-neutral-300 overflow-hidden my-auto">
-        {/* Barra de acciones superior (oculta al imprimir) */}
-        <div className="no-print sticky top-0 bg-neutral-100 px-5 py-3.5 border-b border-neutral-300 flex flex-wrap items-center justify-between gap-2 z-10">
+      <div className="w-full max-w-5xl bg-white dark:bg-zinc-900 text-zinc-950 rounded-xl shadow-2xl border border-zinc-300 dark:border-zinc-700 overflow-hidden my-auto">
+        {/* Barra de acciones superior (oculta al imprimir, respeta tema claro/oscuro) */}
+        <div className="no-print report-modal-toolbar sticky top-0 bg-zinc-100 text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100 px-5 py-3.5 border-b border-zinc-300 dark:border-zinc-700 flex flex-wrap items-center justify-between gap-2 z-10">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText className="w-5 h-5 text-emerald-700 shrink-0" />
+            <FileText className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-neutral-900 truncate">
+              <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
                 Previsualización de Documento Institucional
               </h3>
-              <p className="text-[11px] text-neutral-600 truncate">
+              <p className="text-[11px] text-zinc-600 dark:text-zinc-400 truncate">
                 {title} · {rows.length} registro{rows.length === 1 ? '' : 's'}
               </p>
             </div>
@@ -138,9 +138,9 @@ export default function InstitutionalReportModal({
               <button
                 type="button"
                 onClick={handleDownloadCsv}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-800 text-xs font-semibold shadow-sm transition cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-50 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-600 text-zinc-900 dark:text-zinc-100 text-xs font-semibold shadow-sm transition cursor-pointer"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 Exportar CSV
               </button>
             )}
@@ -156,7 +156,7 @@ export default function InstitutionalReportModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-200 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer"
               aria-label="Cerrar reporte"
             >
               <X className="w-5 h-5" />
@@ -164,8 +164,8 @@ export default function InstitutionalReportModal({
           </div>
         </div>
 
-        {/* Documento Oficial Imprimible */}
-        <div className="printable-report bg-white text-neutral-900 p-6 sm:p-8 space-y-5">
+        {/* Documento Oficial Imprimible (papel blanco y tintas oscuras fijas en ambos temas) */}
+        <div id="institutional-report-sheet" className="printable-report bg-white text-zinc-950 p-6 sm:p-8 space-y-5">
           {/* Cinta tricolor institucional */}
           <div className="flex h-1.5 w-full rounded-full overflow-hidden">
             <div className="flex-1 bg-[#D52B1E]" />
@@ -174,7 +174,7 @@ export default function InstitutionalReportModal({
           </div>
 
           {/* Cabecera institucional CEDMIL / EIE */}
-          <div className="border-b-2 border-neutral-800 pb-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="border-b-2 border-zinc-800 pb-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <img
                 src="/images/logos/logo-eie.png"
@@ -182,33 +182,33 @@ export default function InstitutionalReportModal({
                 className="w-14 h-14 object-contain shrink-0"
               />
               <div>
-                <p className="text-[10px] font-bold tracking-[0.16em] text-neutral-600 uppercase">
+                <p className="text-[10px] font-bold tracking-[0.16em] text-zinc-600 uppercase">
                   COMANDO DE INSTITUTOS MILITARES · CEDMIL · SACA
                 </p>
-                <h2 className="text-base font-extrabold tracking-wider text-neutral-900 uppercase">
+                <h2 className="text-base font-extrabold tracking-wider text-zinc-950 uppercase">
                   ESCUELA DE IDIOMAS DEL EJÉRCITO DE BOLIVIA
                 </h2>
                 <h3 className="text-xs font-bold text-emerald-800 tracking-wide uppercase mt-0.5">
                   {title}
                 </h3>
                 {subtitle && (
-                  <p className="text-[11px] text-neutral-600 font-medium mt-0.5">{subtitle}</p>
+                  <p className="text-[11px] text-zinc-600 font-medium mt-0.5">{subtitle}</p>
                 )}
               </div>
             </div>
 
-            <div className="text-right text-[11px] font-mono text-neutral-700 bg-neutral-50 border border-neutral-300 rounded px-3 py-2 shrink-0">
+            <div className="text-right text-[11px] font-mono text-zinc-800 bg-zinc-50 border border-zinc-300 rounded px-3 py-2 shrink-0">
               {codigoDoc && (
                 <div>
-                  <span className="font-bold text-neutral-900">DOC:</span> {codigoDoc}
+                  <span className="font-bold text-zinc-950">DOC:</span> {codigoDoc}
                 </div>
               )}
               <div>
-                <span className="font-bold text-neutral-900">EMISIÓN:</span> {fechaEmision}
+                <span className="font-bold text-zinc-950">EMISIÓN:</span> {fechaEmision}
               </div>
               {usuarioEmisor && (
                 <div>
-                  <span className="font-bold text-neutral-900">OPERADOR:</span> {usuarioEmisor}
+                  <span className="font-bold text-zinc-950">OPERADOR:</span> {usuarioEmisor}
                 </div>
               )}
             </div>
@@ -220,12 +220,12 @@ export default function InstitutionalReportModal({
           {/* KPIs / Resumen */}
           {resumen.length > 0 && (
             <div
-              className="grid gap-2.5 bg-neutral-50 p-3.5 rounded-lg border border-neutral-300 text-xs"
+              className="grid gap-2.5 bg-zinc-50 p-3.5 rounded-lg border border-zinc-300 text-xs"
               style={{ gridTemplateColumns: `repeat(${Math.min(resumen.length, 4)}, minmax(0, 1fr))` }}
             >
               {resumen.map((item, i) => (
-                <div key={i} className="border-r last:border-r-0 border-neutral-200 pr-2">
-                  <span className="font-bold text-neutral-600 uppercase text-[10px] block">
+                <div key={i} className="border-r last:border-r-0 border-zinc-300 pr-2">
+                  <span className="font-bold text-zinc-600 uppercase text-[10px] block">
                     {item.label}
                   </span>
                   <span className={`font-extrabold text-sm ${highlightClasses(item.highlight)}`}>
@@ -238,19 +238,19 @@ export default function InstitutionalReportModal({
 
           {/* Cuerpo tabular o estado de carga */}
           {loading ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-2 text-neutral-600 text-xs">
+            <div className="py-12 flex flex-col items-center justify-center gap-2 text-zinc-600 text-xs">
               <Loader2 className="w-6 h-6 animate-spin text-emerald-700" />
               <span>Compilando documento oficial...</span>
             </div>
           ) : columns.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-[11px] border-collapse border border-neutral-400">
-                <thead className="bg-neutral-200 text-neutral-900 font-bold uppercase text-[10px]">
+              <table className="w-full text-left text-[11px] border-collapse border border-zinc-300">
+                <thead className="bg-zinc-200 text-zinc-950 font-bold uppercase text-[10px]">
                   <tr>
                     {columns.map((col) => (
                       <th
                         key={col.key}
-                        className={`p-2 border border-neutral-400 ${
+                        className={`p-2 border border-zinc-300 text-zinc-950 ${
                           col.align === 'center'
                             ? 'text-center'
                             : col.align === 'right'
@@ -268,18 +268,18 @@ export default function InstitutionalReportModal({
                     <tr>
                       <td
                         colSpan={columns.length}
-                        className="p-6 text-center text-neutral-500 italic border border-neutral-300"
+                        className="p-6 text-center text-zinc-600 italic border border-zinc-300"
                       >
                         {emptyText}
                       </td>
                     </tr>
                   ) : (
                     rows.map((row, idx) => (
-                      <tr key={idx} className="odd:bg-white even:bg-neutral-50 break-inside-avoid">
+                      <tr key={idx} className="odd:bg-white even:bg-zinc-50 break-inside-avoid">
                         {columns.map((col) => (
                           <td
                             key={col.key}
-                            className={`p-1.5 border border-neutral-300 text-neutral-900 ${
+                            className={`p-1.5 border border-zinc-300 text-zinc-800 ${
                               col.align === 'center'
                                 ? 'text-center'
                                 : col.align === 'right'
@@ -302,15 +302,15 @@ export default function InstitutionalReportModal({
           <div className="pt-14 pb-2 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center text-xs break-inside-avoid">
             {firmas.map((firma, idx) => (
               <div key={idx}>
-                <div className="border-t border-neutral-800 pt-1.5 font-bold text-neutral-900">
+                <div className="border-t border-zinc-800 pt-1.5 font-bold text-zinc-950">
                   {firma.nombre}
                 </div>
-                <div className="text-[10px] text-neutral-600">{firma.cargo}</div>
+                <div className="text-[10px] text-zinc-600">{firma.cargo}</div>
               </div>
             ))}
           </div>
 
-          <div className="text-center text-[10px] text-neutral-500 border-t border-neutral-200 pt-2 italic">
+          <div className="text-center text-[10px] text-zinc-600 border-t border-zinc-300 pt-2 italic">
             Documento Oficial de Control Académico y Administrativo · Sistema SACA - Escuela de Idiomas del Ejército de Bolivia
           </div>
         </div>

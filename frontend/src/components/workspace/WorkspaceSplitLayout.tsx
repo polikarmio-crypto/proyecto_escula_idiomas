@@ -18,7 +18,7 @@ import { TacticalSubtabProgressBar } from '@/components/workspace/TacticalPageLo
 export interface TableSkeletonRowsProps {
   rows?: number;
   columns: number;
-  rowHeight?: 44 | 56;
+  rowHeight?: 44 | 56 | 60;
 }
 
 /**
@@ -26,7 +26,12 @@ export interface TableSkeletonRowsProps {
  * para evitar saltos visuales mientras llega el JSON del servidor.
  */
 export function TableSkeletonRows({ rows = 8, columns, rowHeight = 56 }: TableSkeletonRowsProps) {
-  const heightClass = rowHeight === 44 ? 'min-h-[44px] h-[44px] row-1line' : 'min-h-[56px] h-[56px] row-2line';
+  const heightClass =
+    rowHeight === 44
+      ? 'min-h-[44px] h-[44px] row-1line'
+      : rowHeight === 60
+      ? 'min-h-[60px] h-[60px]'
+      : 'min-h-[56px] h-[56px] row-2line';
   return (
     <>
       {Array.from({ length: rows }).map((_, rIdx) => (

@@ -41,7 +41,7 @@ export default function AsistenciaPage() {
   const { rolActivo, esDocente, esJefeAcademico, esAdmin, rolConfig, usuario } = useAuthRole();
   const puedeRegistrar = esDocente || esJefeAcademico || esAdmin;
 
-  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 56, minItems: 4, maxItems: 25 });
+  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 60, minItems: 4, maxItems: 25 });
   const [page, setPage] = useState<number>(1);
 
   const [paralelos, setParalelos] = useState<any[]>([]);
@@ -370,13 +370,13 @@ export default function AsistenciaPage() {
                   <th>Cédula (CI)</th>
                   <th className="min-w-[160px]">Estudiante</th>
                   <th>Condición</th>
-                  <th className="text-center" style={{ width: '220px' }}>Estado Asistencia</th>
+                  <th className="text-center min-w-[230px]">Estado Asistencia</th>
                   <th>Observación</th>
                 </tr>
               </thead>
               <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
                 {loading && estudiantes.length === 0 ? (
-                  <TableSkeletonRows rows={pageSize} columns={6} rowHeight={56} />
+                  <TableSkeletonRows rows={pageSize} columns={6} rowHeight={60} />
                 ) : estudiantes.length === 0 ? (
                   <tr data-empty-row="true">
                     <td colSpan={6} className="p-8 text-center text-[var(--text-dim)]">
@@ -387,7 +387,7 @@ export default function AsistenciaPage() {
                   estudiantesPaginados.map((est, index) => {
                     const globalIdx = (page - 1) * pageSize + index + 1;
                     return (
-                      <tr key={est.id_inscripcion} className="hover:bg-[var(--military-green-subtle)] transition row-2line min-h-[56px] h-[56px]">
+                      <tr key={est.id_inscripcion} className="hover:bg-[var(--military-green-subtle)] transition min-h-[60px] h-[60px]">
                         <td className="font-mono text-[var(--text-dim)] text-xs">{globalIdx}</td>
                         <td className="font-mono text-[var(--text-muted)] font-semibold text-xs whitespace-nowrap">{est.ci}</td>
                         <td>
@@ -406,47 +406,55 @@ export default function AsistenciaPage() {
                           </span>
                         </td>
                         <td>
-                          <div className="flex items-center justify-center gap-1.5">
+                          <div className="flex items-center justify-center gap-2">
                             <button
                               type="button"
+                              title="Presente"
+                              aria-label={`Marcar Presente a ${est.nombre_completo}`}
                               onClick={() => cambiarEstadoAlumno(est.id_inscripcion, 'Presente')}
-                              className={`min-w-[34px] min-h-[34px] lg:min-w-[28px] lg:min-h-[26px] px-2 py-1 lg:py-0.5 rounded text-[11px] font-bold transition border ${
+                              className={`min-w-[44px] h-10 px-3 text-sm font-bold rounded-md inline-flex items-center justify-center gap-2 transition border-2 cursor-pointer ${
                                 est.estado_asistencia === 'Presente'
-                                  ? 'bg-emerald-600 text-white border-emerald-600'
-                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-emerald-500'
+                                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
+                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:border-emerald-500/60 hover:text-emerald-500'
                               }`}
                             >
                               P
                             </button>
                             <button
                               type="button"
+                              title="Falta"
+                              aria-label={`Marcar Falta a ${est.nombre_completo}`}
                               onClick={() => cambiarEstadoAlumno(est.id_inscripcion, 'Falta')}
-                              className={`min-w-[34px] min-h-[34px] lg:min-w-[28px] lg:min-h-[26px] px-2 py-1 lg:py-0.5 rounded text-[11px] font-bold transition border ${
+                              className={`min-w-[44px] h-10 px-3 text-sm font-bold rounded-md inline-flex items-center justify-center gap-2 transition border-2 cursor-pointer ${
                                 est.estado_asistencia === 'Falta'
-                                  ? 'bg-red-600 text-white border-red-600'
-                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-red-500'
+                                  ? 'bg-red-600 text-white border-red-500 shadow-sm'
+                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:border-red-500/60 hover:text-red-500'
                               }`}
                             >
                               F
                             </button>
                             <button
                               type="button"
+                              title="Atraso"
+                              aria-label={`Marcar Atraso a ${est.nombre_completo}`}
                               onClick={() => cambiarEstadoAlumno(est.id_inscripcion, 'Atraso')}
-                              className={`min-w-[34px] min-h-[34px] lg:min-w-[28px] lg:min-h-[26px] px-2 py-1 lg:py-0.5 rounded text-[11px] font-bold transition border ${
+                              className={`min-w-[44px] h-10 px-3 text-sm font-bold rounded-md inline-flex items-center justify-center gap-2 transition border-2 cursor-pointer ${
                                 est.estado_asistencia === 'Atraso'
-                                  ? 'bg-[#F59E0B] text-zinc-950 border-[#F59E0B]'
-                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-amber-500'
+                                  ? 'bg-[#F59E0B] text-zinc-950 border-amber-400 shadow-sm'
+                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:border-amber-500/60 hover:text-amber-500'
                               }`}
                             >
                               A
                             </button>
                             <button
                               type="button"
+                              title="Licencia"
+                              aria-label={`Marcar Licencia a ${est.nombre_completo}`}
                               onClick={() => cambiarEstadoAlumno(est.id_inscripcion, 'Licencia')}
-                              className={`min-w-[34px] min-h-[34px] lg:min-w-[28px] lg:min-h-[26px] px-2 py-1 lg:py-0.5 rounded text-[11px] font-bold transition border ${
+                              className={`min-w-[44px] h-10 px-3 text-sm font-bold rounded-md inline-flex items-center justify-center gap-2 transition border-2 cursor-pointer ${
                                 est.estado_asistencia === 'Licencia'
-                                  ? 'bg-sky-600 text-white border-sky-600'
-                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-sky-500'
+                                  ? 'bg-sky-600 text-white border-sky-500 shadow-sm'
+                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:border-sky-500/60 hover:text-sky-500'
                               }`}
                             >
                               L

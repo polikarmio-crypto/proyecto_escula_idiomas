@@ -30,6 +30,7 @@ import {
 import { useAuthRole } from '@/context/AuthRoleContext';
 import {
   FlagProgressList,
+  FlagStripe,
   getIdiomaFlagTheme,
 } from '@/components/workspace/TacticalCharts';
 
@@ -229,7 +230,7 @@ export default function DashboardSacaPage() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-base">{flagTheme.flag}</span>
+                          <FlagStripe gradient={flagTheme.gradient} pais={flagTheme.pais} size="sm" />
                           <div>
                             <h4 className="text-xs font-bold text-[var(--text-main)]">
                               {c.idioma} — {c.nivel} ({c.codigo_paralelo})
@@ -374,7 +375,7 @@ export default function DashboardSacaPage() {
                       <tr key={c.id_paralelo}>
                         <td>
                           <div className="font-bold text-xs text-[var(--text-main)] flex items-center gap-1.5">
-                            <span>{f.flag}</span>
+                            <FlagStripe gradient={f.gradient} pais={f.pais} size="xs" />
                             <span className="font-mono">{c.codigo_paralelo}</span>
                           </div>
                           <span className="text-[10px] font-mono text-[var(--text-muted)]">
@@ -433,8 +434,8 @@ export default function DashboardSacaPage() {
                           <span className="text-amber-500">★</span>
                           <span className="truncate">{h.nombre_completo}</span>
                         </div>
-                        <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold">
-                          {f.flag} {h.badge}
+                        <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
+                          <FlagStripe gradient={f.gradient} pais={f.pais} size="xs" /> {h.badge}
                         </span>
                       </div>
                       <span className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -650,7 +651,7 @@ export default function DashboardSacaPage() {
         <option value="">Todos los idiomas</option>
         {idiomasCatalogo.map((idm) => (
           <option key={idm.id_idioma} value={idm.id_idioma}>
-            {getIdiomaFlagTheme(idm.nombre_idioma).flag} {idm.nombre_idioma}
+            [{getIdiomaFlagTheme(idm.nombre_idioma).flagCode}] {idm.nombre_idioma}
           </option>
         ))}
       </select>
@@ -661,6 +662,27 @@ export default function DashboardSacaPage() {
     <div className="min-h-0 lg:h-full w-full flex flex-col gap-2 p-2 sm:p-2.5 lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
       {renderTopBar('SACA // COCKPIT EJECUTIVO', filterControl)}
       {renderKpiRibbon(kpiCardsEjecutivo)}
+
+      {/* BANNER DE FILTRO ACTIVO */}
+      {filtroIdiomaId && (() => {
+        const idmSelec = idiomasCatalogo.find((i: any) => String(i.id_idioma) === filtroIdiomaId);
+        const fTheme = idmSelec ? getIdiomaFlagTheme(idmSelec.nombre_idioma) : null;
+        return fTheme ? (
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-[2px] border text-xs font-mono" style={{ background: fTheme.gradient + '22', borderColor: fTheme.accent + '55' }}>
+            <div className="flex items-center gap-2 font-bold" style={{ color: fTheme.accent }}>
+              <FlagStripe gradient={fTheme.gradient} pais={fTheme.pais} size="sm" />
+              <span>FILTRO ACTIVO: {idmSelec?.nombre_idioma?.toUpperCase()}</span>
+              <span className="text-[var(--text-muted)] font-normal">— mostrando métricas del idioma seleccionado</span>
+            </div>
+            <button
+              onClick={() => handleIdiomaFilterChange('')}
+              className="flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] bg-[var(--bg-card)] border border-[var(--border-fine)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--color-accent)] transition-colors font-bold text-[10.5px]"
+            >
+              × Ver todos los idiomas
+            </button>
+          </div>
+        ) : null;
+      })()}
 
       {/* BLOQUES PRINCIPALES: ESTUDIANTES POR IDIOMA | DOCENTES POR IDIOMA | CUADRO DE HONOR ★ */}
       <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
@@ -763,8 +785,8 @@ export default function DashboardSacaPage() {
                         <span className="truncate">{h.nombre_completo}</span>
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className="px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9.5px] font-black">
-                          {f.flag} {h.badge}
+                        <span className="px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9.5px] font-black flex items-center gap-1">
+                          <FlagStripe gradient={f.gradient} pais={f.pais} size="xs" /> {h.badge}
                         </span>
                       </div>
                     </div>
@@ -818,7 +840,10 @@ export default function DashboardSacaPage() {
                 {planesOficiales.map((plan: any, idx: number) => (
                   <tr key={plan.id_programa || idx} className="hover:bg-[var(--bg-surface)]/60 transition-colors">
                     <td className="py-1 px-2 font-bold text-[var(--color-accent)]">
-                      {getIdiomaFlagTheme(plan.idioma).flag} {plan.codigo}
+                      <span className="flex items-center gap-1.5">
+                        <FlagStripe gradient={getIdiomaFlagTheme(plan.idioma).gradient} pais={getIdiomaFlagTheme(plan.idioma).pais} size="xs" />
+                        {plan.codigo}
+                      </span>
                     </td>
                     <td className="py-1 px-2 font-sans font-semibold text-[var(--text-main)] truncate max-w-[200px]">
                       {plan.nombre}

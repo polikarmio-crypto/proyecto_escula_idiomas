@@ -1823,6 +1823,105 @@ html[data-theme="high-contrast"] .tactical-loader-card {
    IMPRESIÓN INSTITUCIONAL / PDF (@media print)
    Fuerza papel blanco y texto negro legible sin importar el tema
    ═══════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════
+   HOJA DE REPORTE INSTITUCIONAL (Vista previa en pantalla + Impresión)
+   Garantiza papel blanco y tintas oscuras legibles en Modo Claro y Modo Oscuro
+   ═══════════════════════════════════════════════════════════ */
+html[data-theme="dark"] #institutional-report-sheet,
+html.dark #institutional-report-sheet,
+html[data-theme="high-contrast"] #institutional-report-sheet {
+  background-color: #ffffff !important;
+  color: #09090b !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet h1,
+html[data-theme="dark"] #institutional-report-sheet h2,
+html[data-theme="dark"] #institutional-report-sheet h4,
+html[data-theme="dark"] #institutional-report-sheet p,
+html[data-theme="dark"] #institutional-report-sheet span:not(.text-emerald-700):not(.text-amber-700):not(.text-red-700),
+html[data-theme="dark"] #institutional-report-sheet div,
+html[data-theme="dark"] #institutional-report-sheet strong,
+html[data-theme="dark"] #institutional-report-sheet b,
+html.dark #institutional-report-sheet h1,
+html.dark #institutional-report-sheet h2,
+html.dark #institutional-report-sheet h4,
+html.dark #institutional-report-sheet p,
+html.dark #institutional-report-sheet span:not(.text-emerald-700):not(.text-amber-700):not(.text-red-700),
+html.dark #institutional-report-sheet div,
+html.dark #institutional-report-sheet strong,
+html.dark #institutional-report-sheet b {
+  color: #09090b !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet .text-zinc-600,
+html.dark #institutional-report-sheet .text-zinc-600 {
+  color: #52525b !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet h3,
+html.dark #institutional-report-sheet h3,
+html[data-theme="dark"] #institutional-report-sheet .text-emerald-800,
+html.dark #institutional-report-sheet .text-emerald-800,
+html[data-theme="dark"] #institutional-report-sheet .text-emerald-700,
+html.dark #institutional-report-sheet .text-emerald-700 {
+  color: #065f46 !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet .text-amber-700,
+html.dark #institutional-report-sheet .text-amber-700 {
+  color: #b45309 !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet .text-red-700,
+html.dark #institutional-report-sheet .text-red-700 {
+  color: #b91c1c !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet table,
+html.dark #institutional-report-sheet table {
+  background-color: #ffffff !important;
+  border-color: #d4d4d8 !important;
+  color: #27272a !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet table thead,
+html[data-theme="dark"] #institutional-report-sheet table thead th,
+html.dark #institutional-report-sheet table thead,
+html.dark #institutional-report-sheet table thead th {
+  background-color: #e4e4e7 !important;
+  color: #09090b !important;
+  border-color: #d4d4d8 !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet table tbody tr,
+html.dark #institutional-report-sheet table tbody tr {
+  background-color: #ffffff !important;
+  border-color: #d4d4d8 !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet table tbody tr:nth-child(even),
+html.dark #institutional-report-sheet table tbody tr:nth-child(even) {
+  background-color: #fafafa !important;
+}
+
+html[data-theme="dark"] #institutional-report-sheet table tbody td,
+html.dark #institutional-report-sheet table tbody td {
+  color: #27272a !important;
+  border-color: #d4d4d8 !important;
+}
+
+html[data-theme="dark"] .report-modal-toolbar,
+html.dark .report-modal-toolbar {
+  background-color: #18181b !important;
+  color: #f4f4f5 !important;
+  border-color: #3f3f46 !important;
+}
+
+html[data-theme="dark"] .report-modal-toolbar h3,
+html.dark .report-modal-toolbar h3 {
+  color: #f4f4f5 !important;
+}
+
 @media print {
   @page {
     size: letter portrait;

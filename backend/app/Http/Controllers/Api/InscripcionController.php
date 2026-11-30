@@ -17,6 +17,8 @@ class InscripcionController extends Controller
     public function index(Request $request)
     {
         $query = Inscripcion::query()
+            ->whereHas('estudiante')
+            ->whereHas('paralelo')
             ->select([
                 'id_inscripcion',
                 'id_estudiante',

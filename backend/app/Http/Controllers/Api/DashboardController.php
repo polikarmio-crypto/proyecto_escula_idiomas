@@ -511,6 +511,7 @@ class DashboardController extends Controller
                 ->count();
 
             $inscripcionesActivas = Inscripcion::where('estado_inscripcion', 'Activa')
+                ->whereHas('estudiante')
                 ->whereHas('paralelo.nivel.programa', fn($q) => $q->where('id_idioma', $idIdiomaFiltro))
                 ->count();
         } else {
@@ -523,11 +524,16 @@ class DashboardController extends Controller
                     ->whereIn('estado_paralelo', ['Planificado', 'Abierto', 'En curso'])
                     ->count()
                 : 0;
-            $inscripcionesActivas = Inscripcion::where('estado_inscripcion', 'Activa')->count();
+            $inscripcionesActivas = Inscripcion::where('estado_inscripcion', 'Activa')
+                ->whereHas('estudiante')
+                ->whereHas('paralelo')
+                ->count();
         }
 
         $docentesConAlerta = AsignacionDocenteParalelo::whereNull('fecha_fin_asignacion')
             ->where('fecha_inicio_asignacion', '<=', Carbon::now()->subDays(14)->toDateString())
+            ->whereHas('docente', fn($q) => $q->where('estado_docente', 'Activo'))
+            ->whereHas('paralelo')
             ->count();
 
         $fichasEnEsperaHoy = FichaAtencion::whereDate('hora_llegada_ficha', $hoy)->get();
@@ -568,6 +574,7 @@ class DashboardController extends Controller
             ->values();
 
         $planesOficiales = Programa::where('estado_programa', 'Activo')
+            ->whereHas('idioma', fn($q) => $q->where('estado_idioma', 'Activo'))
             ->with(['idioma:id_idioma,nombre_idioma,codigo_idioma'])
             ->withCount('niveles')
             ->when($idIdiomaFiltro, fn($q) => $q->where('id_idioma', $idIdiomaFiltro))

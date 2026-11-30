@@ -396,6 +396,7 @@ class ReporteController extends Controller
     public function almacen(): JsonResponse
     {
         $items = AlmacenLibro::where('estado_almacen', '!=', 'Inactivo')
+            ->whereHas('libro', fn($q) => $q->where('estado_libro', 'Activo'))
             ->with(['libro.nivel.programa.idioma'])
             ->orderBy('id_almacen_libro')
             ->get();

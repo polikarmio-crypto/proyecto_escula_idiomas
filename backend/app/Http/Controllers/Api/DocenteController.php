@@ -79,6 +79,8 @@ class DocenteController extends Controller
             ])
             ->whereNull('fecha_fin_asignacion')
             ->where('fecha_inicio_asignacion', '<=', $fechaCorte)
+            ->whereHas('docente', fn($q) => $q->where('estado_docente', 'Activo'))
+            ->whereHas('paralelo')
             ->orderBy('fecha_inicio_asignacion')
             ->orderBy('id_asignacion')
             ->get();
@@ -120,6 +122,8 @@ class DocenteController extends Controller
                 ])
                 ->whereNull('fecha_fin_asignacion')
                 ->where('fecha_inicio_asignacion', '<=', $fechaCorte)
+                ->whereHas('docente', fn($q) => $q->where('estado_docente', 'Activo'))
+                ->whereHas('paralelo')
                 ->orderBy('fecha_inicio_asignacion')
                 ->get();
 

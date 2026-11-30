@@ -154,7 +154,6 @@ Route::prefix('v1')->group(function () {
     Route::prefix('cajas')->group(function () {
         Route::get('/', [CajaPagoController::class, 'listarCajas']);
         Route::get('/cola-espera', [CajaPagoController::class, 'colaEspera']);
-        Route::get('/cola-espera', [CajaPagoController::class, 'colaEspera']);
         Route::get('/metricas', [CajaPagoController::class, 'metricasCola']);
         Route::post('/ficha', [CajaPagoController::class, 'emitirFicha']);
         Route::post('/ficha/llamar', [CajaPagoController::class, 'llamarSiguiente']);

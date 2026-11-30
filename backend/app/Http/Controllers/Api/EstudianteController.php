@@ -373,7 +373,7 @@ class EstudianteController extends Controller
                         [
                             'grado_militar'         => $validated['grado_militar'] ?? 'Oficial',
                             'unidad_militar'        => $validated['unidad_militar'] ?? 'Sin unidad',
-                            'id_militar_estudiante' => 'MIL-' . $estudiante->id_estudiante,
+                            'id_militar_estudiante' => $estudiante->militar?->id_militar_estudiante ?? ('MIL-' . $estudiante->id_estudiante),
                         ]
                     );
                 }

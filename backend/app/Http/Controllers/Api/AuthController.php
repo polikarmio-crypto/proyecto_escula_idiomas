@@ -342,8 +342,10 @@ class AuthController extends Controller
         // 2. Búsqueda por CI exacto (con o sin departamento LP/CB/etc., ignorando puntos y espacios)
         if (!$estudiante && strlen($digitsOnly) >= 6) {
             $estudiante = \App\Models\Estudiante::query()
-                ->whereRaw("REPLACE(UPPER(REPLACE(ci_estudiante, '.', '')), ' ', '') = ?", [$compactUpper])
-                ->orWhereRaw("SPLIT_PART(REPLACE(ci_estudiante, '.', ''), ' ', 1) = ?", [$digitsOnly])
+                ->where(function ($q) use ($compactUpper, $digitsOnly) {
+                    $q->whereRaw("REPLACE(UPPER(REPLACE(ci_estudiante, '.', '')), ' ', '') = ?", [$compactUpper])
+                      ->orWhereRaw("SPLIT_PART(REPLACE(ci_estudiante, '.', ''), ' ', 1) = ?", [$digitsOnly]);
+                })
                 ->first();
         }
 

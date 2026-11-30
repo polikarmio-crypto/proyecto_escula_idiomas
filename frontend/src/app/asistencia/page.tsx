@@ -257,7 +257,7 @@ export default function AsistenciaPage() {
   const porcentajeAsistencia = estudiantes.length > 0 ? Math.round((conteoLocal.presentes / estudiantes.length) * 100) : 0;
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
       {/* FRANJA SUPERIOR COMPACTA (44px): Breadcrumb + Filtros Inline + Acciones */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
@@ -362,13 +362,13 @@ export default function AsistenciaPage() {
       <div className="split-workspace">
         {/* PANEL PRINCIPAL: TABLA DE ASISTENCIA */}
         <div ref={containerRef} className="workspace-main-panel flex flex-col justify-between">
-          <div className="workspace-table-container flex-1 overflow-y-hidden flex flex-col justify-between">
-            <table className="compact-table">
+          <div className="workspace-table-container flex-1 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
+            <table className="compact-table min-w-[680px]">
               <thead>
                 <tr>
                   <th style={{ width: '36px' }}>#</th>
                   <th>Cédula (CI)</th>
-                  <th>Estudiante</th>
+                  <th className="min-w-[160px]">Estudiante</th>
                   <th>Condición</th>
                   <th className="text-center" style={{ width: '220px' }}>Estado Asistencia</th>
                   <th>Observación</th>
@@ -406,11 +406,11 @@ export default function AsistenciaPage() {
                           </span>
                         </td>
                         <td>
-                          <div className="flex items-center justify-center gap-1">
+                          <div className="flex items-center justify-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => cambiarEstadoAlumno(est.id_inscripcion, 'Presente')}
-                              className={`px-2 py-0.5 rounded text-[11px] font-bold transition border ${
+                              className={`min-w-[34px] min-h-[34px] lg:min-w-[28px] lg:min-h-[26px] px-2 py-1 lg:py-0.5 rounded text-[11px] font-bold transition border ${
                                 est.estado_asistencia === 'Presente'
                                   ? 'bg-emerald-600 text-white border-emerald-600'
                                   : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-emerald-500'
@@ -421,7 +421,7 @@ export default function AsistenciaPage() {
                             <button
                               type="button"
                               onClick={() => cambiarEstadoAlumno(est.id_inscripcion, 'Falta')}
-                              className={`px-2 py-0.5 rounded text-[11px] font-bold transition border ${
+                              className={`min-w-[34px] min-h-[34px] lg:min-w-[28px] lg:min-h-[26px] px-2 py-1 lg:py-0.5 rounded text-[11px] font-bold transition border ${
                                 est.estado_asistencia === 'Falta'
                                   ? 'bg-red-600 text-white border-red-600'
                                   : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-red-500'
@@ -432,7 +432,7 @@ export default function AsistenciaPage() {
                             <button
                               type="button"
                               onClick={() => cambiarEstadoAlumno(est.id_inscripcion, 'Atraso')}
-                              className={`px-2 py-0.5 rounded text-[11px] font-bold transition border ${
+                              className={`min-w-[34px] min-h-[34px] lg:min-w-[28px] lg:min-h-[26px] px-2 py-1 lg:py-0.5 rounded text-[11px] font-bold transition border ${
                                 est.estado_asistencia === 'Atraso'
                                   ? 'bg-[#F59E0B] text-zinc-950 border-[#F59E0B]'
                                   : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-amber-500'
@@ -443,7 +443,7 @@ export default function AsistenciaPage() {
                             <button
                               type="button"
                               onClick={() => cambiarEstadoAlumno(est.id_inscripcion, 'Licencia')}
-                              className={`px-2 py-0.5 rounded text-[11px] font-bold transition border ${
+                              className={`min-w-[34px] min-h-[34px] lg:min-w-[28px] lg:min-h-[26px] px-2 py-1 lg:py-0.5 rounded text-[11px] font-bold transition border ${
                                 est.estado_asistencia === 'Licencia'
                                   ? 'bg-sky-600 text-white border-sky-600'
                                   : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-sky-500'

@@ -52,13 +52,13 @@ export function ConfirmBajaModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[110] bg-black/75 backdrop-blur-[2px] flex items-start sm:items-center justify-center overflow-y-auto p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-baja-title"
     >
       <div
-        className={`bg-[var(--bg-card)] border ${accentBorder} rounded-[3px] max-w-md w-full p-5 shadow-2xl space-y-4`}
+        className={`bg-[var(--bg-card)] border ${accentBorder} rounded-[3px] mx-auto my-auto max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-3.5 sm:space-y-4`}
       >
         {/* Cabecera */}
         <div className="flex items-start justify-between gap-3">

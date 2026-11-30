@@ -433,16 +433,16 @@ export default function ParalelosPage() {
   }
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
       {/* Strip Utility Bar */}
-      <div className="strip-utility-bar" style={{ height: 'auto', minHeight: '44px', flexShrink: 0, padding: '0 0.75rem', gap: '0.5rem' }}>
+      <div className="strip-utility-bar flex-wrap" style={{ height: 'auto', minHeight: '44px', flexShrink: 0, padding: '0.35rem 0.75rem', gap: '0.5rem' }}>
         <div className="flex items-center gap-1.5 text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
           <Layers className="w-3.5 h-3.5" style={{ color: 'var(--color-accent)' }} />
           <span style={{ color: 'var(--color-accent)', fontWeight: 700 }}>SACA / Paralelos</span>
-          <span style={{ color: 'var(--text-muted)' }}>—</span>
-          <span style={{ color: 'var(--text-main)' }}>{esDocente ? 'Mis Paralelos' : 'Apertura y Asignación'}</span>
+          <span style={{ color: 'var(--text-muted)' }} className="hidden sm:inline">—</span>
+          <span style={{ color: 'var(--text-main)' }} className="hidden sm:inline">{esDocente ? 'Mis Paralelos' : 'Apertura y Asignación'}</span>
         </div>
-        <div className="relative flex-1 max-w-xs">
+        <div className="relative flex-1 min-w-[160px] max-w-xs">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
           <input
             type="text"
@@ -499,12 +499,12 @@ export default function ParalelosPage() {
       <div className="split-workspace" style={{ flex: 1, minHeight: 0 }}>
         {/* Panel Izquierdo: Tabla compacta */}
         <div ref={containerRef} className="workspace-main-panel">
-          <div className="workspace-table-container flex-1 overflow-y-hidden flex flex-col justify-between">
-            <table className="compact-table w-full">
+          <div className="workspace-table-container flex-1 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
+            <table className="compact-table w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th>Código</th>
-                  <th>Idioma / Nivel</th>
+                  <th className="min-w-[160px]">Idioma / Nivel</th>
                   <th>Docente</th>
                   <th>Aula</th>
                   <th>Inscritos</th>

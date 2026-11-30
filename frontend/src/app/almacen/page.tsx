@@ -302,7 +302,7 @@ export default function AlmacenPage() {
   }
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
       {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
@@ -314,7 +314,7 @@ export default function AlmacenPage() {
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
           {/* Selector de Pestañas Inline con Alto Contraste */}
-          <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] shrink-0">
+          <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] max-w-full overflow-x-auto">
             <button
               onClick={() => setTab('stock')}
               className={`px-3 py-1 rounded text-[11px] font-mono font-bold transition-all duration-200 ${
@@ -423,11 +423,11 @@ export default function AlmacenPage() {
       )}
 
       {/* 2. ÁREA DE TABLA COMPACTA PAGINADA */}
-      <div ref={containerRef} className="workspace-main-panel flex-1 min-h-0 flex flex-col overflow-hidden m-2 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)]">
+      <div ref={containerRef} className="workspace-main-panel lg:flex-1 min-h-0 flex flex-col lg:overflow-hidden m-1 sm:m-2 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)]">
         {tab === 'stock' && (
-          <div key="stock" className="flex-1 flex flex-col min-h-0 overflow-hidden">
-            <div className="workspace-table-container flex-1 min-h-0 overflow-y-hidden flex flex-col justify-between">
-              <table className="compact-table">
+          <div key="stock" className="flex-1 flex flex-col min-h-0 lg:overflow-hidden">
+            <div className="workspace-table-container flex-1 min-h-0 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
+              <table className="compact-table min-w-[640px]">
                 <thead>
                   <tr>
                     <th>Título / Texto Guía</th>
@@ -553,9 +553,9 @@ export default function AlmacenPage() {
         )}
 
         {tab === 'alertas' && (
-          <div key="alertas" className="flex-1 flex flex-col min-h-0 overflow-hidden">
-            <div className="workspace-table-container flex-1 min-h-0 overflow-y-hidden flex flex-col justify-between">
-              <table className="compact-table">
+          <div key="alertas" className="flex-1 flex flex-col min-h-0 lg:overflow-hidden">
+            <div className="workspace-table-container flex-1 min-h-0 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
+              <table className="compact-table min-w-[620px]">
                 <thead>
                   <tr>
                     <th>Texto Guía</th>
@@ -628,9 +628,9 @@ export default function AlmacenPage() {
         )}
 
         {tab === 'pedidos' && (
-          <div key="pedidos" className="flex-1 flex flex-col min-h-0 overflow-hidden">
-            <div className="workspace-table-container flex-1 min-h-0 overflow-y-hidden flex flex-col justify-between">
-              <table className="compact-table">
+          <div key="pedidos" className="flex-1 flex flex-col min-h-0 lg:overflow-hidden">
+            <div className="workspace-table-container flex-1 min-h-0 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
+              <table className="compact-table min-w-[580px]">
                 <thead>
                   <tr>
                     <th>ID Orden</th>

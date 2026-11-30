@@ -226,26 +226,24 @@ export default function LoginPage() {
 
   return (
     <div
-      className="login-screen-wrapper"
+      className="login-screen-wrapper px-3 py-5 sm:p-5 overflow-x-hidden"
       style={{
         minHeight: '100vh',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1.25rem',
         background: isLight ? '#F6F7F5' : '#0E1612',
         transition: 'background 0.3s ease',
       }}
     >
       <div
-        className="login-card animate-solemn-fade"
+        className="login-card animate-solemn-fade p-4 sm:p-7"
         style={{
           maxWidth: '480px',
           width: '100%',
           background: isLight ? '#ECEEEB' : '#152019',
           border: isLight ? '1px solid #D5D9D4' : '1px solid #2A3D31',
           borderRadius: '3px',
-          padding: '1.75rem 2rem',
           boxShadow: isLight
             ? '0 1px 3px rgba(24, 28, 25, 0.06)'
             : '0 4px 12px rgba(0,0,0,0.4)',
@@ -254,10 +252,8 @@ export default function LoginPage() {
       >
         {/* Barra superior de controles: Volver, Modo Claro/Oscuro e Inicio */}
         <div
+          className="flex flex-wrap justify-between items-center gap-2"
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
             marginBottom: '1.25rem',
             paddingBottom: '0.75rem',
             borderBottom: isLight ? '1px solid #D5D9D4' : '1px solid #2A3D31',

@@ -89,14 +89,14 @@ export default function DashboardSacaPage() {
 
   // Top bar shared header
   const renderTopBar = (badgeLabel: string, extraControls?: React.ReactNode) => (
-    <div className="h-9 shrink-0 flex items-center justify-between gap-2 px-3 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded-[2px]">
-      <div className="flex items-center gap-2.5 min-w-0">
+    <div className="min-h-[36px] lg:h-9 shrink-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 lg:py-0 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded-[2px]">
+      <div className="flex items-center gap-2 min-w-0">
         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[10.5px] font-bold shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           <span>{badgeLabel}</span>
         </div>
 
-        <div className="h-3.5 w-[1px] bg-[var(--border-fine)] shrink-0" />
+        <div className="hidden sm:block h-3.5 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
         <div className="flex items-center gap-1.5 text-xs truncate">
           <span className="font-bold text-[var(--text-main)] truncate font-sans">
@@ -108,7 +108,7 @@ export default function DashboardSacaPage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
         {extraControls}
         <button
           onClick={() => cargarDashboard()}
@@ -124,10 +124,10 @@ export default function DashboardSacaPage() {
   );
 
   const renderKpiRibbon = (cards: KpiCard[]) => (
-    <div className="h-16 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+    <div className="lg:h-16 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
       <div
-        className={`grid h-full divide-x divide-[var(--border-fine)] ${
-          cards.length <= 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6'
+        className={`grid lg:h-full divide-y sm:divide-y-0 divide-x divide-[var(--border-fine)] ${
+          cards.length <= 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
         }`}
       >
         {cards.map((kpi, i) => {
@@ -135,7 +135,7 @@ export default function DashboardSacaPage() {
           return (
             <div
               key={i}
-              className="px-3 py-1.5 flex flex-col justify-between bg-[var(--bg-card)] hover:bg-[var(--bg-surface)]/60 transition-colors"
+              className="px-2.5 sm:px-3 py-2 lg:py-1.5 flex flex-col justify-between bg-[var(--bg-card)] hover:bg-[var(--bg-surface)]/60 transition-colors"
             >
               <div className="flex items-center justify-between text-[var(--text-muted)]">
                 <span className="text-[9.5px] font-bold uppercase tracking-wider truncate font-sans">
@@ -143,8 +143,8 @@ export default function DashboardSacaPage() {
                 </span>
                 <Icon className="w-3 h-3 text-[var(--color-accent)] shrink-0" />
               </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <p className="text-xl font-black font-mono text-[var(--text-main)] leading-none tabular-nums">
+              <div className="flex items-baseline justify-between gap-1 mt-1 lg:mt-0">
+                <p className="text-lg sm:text-xl font-black font-mono text-[var(--text-main)] leading-none tabular-nums">
                   {kpi.value}
                 </p>
                 {kpi.sub && (
@@ -179,12 +179,12 @@ export default function DashboardSacaPage() {
     ];
 
     return (
-      <div className="h-full w-full flex flex-col gap-2 p-2.5 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
+      <div className="min-h-0 lg:h-full w-full flex flex-col gap-2 p-2 sm:p-2.5 lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
         {renderTopBar('SACA // MI FICHA ACADÉMICA')}
         {renderKpiRibbon(kpisEst)}
 
         {est?.es_mejor_promedio && (
-          <div className="shrink-0 px-3 py-2 rounded-[2px] bg-amber-500/15 border border-amber-500/50 flex items-center justify-between gap-2 text-xs">
+          <div className="shrink-0 px-3 py-2 rounded-[2px] bg-amber-500/15 border border-amber-500/50 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold">
               <Star className="w-4 h-4 fill-amber-500 text-amber-500 shrink-0" />
               <span>¡CUADRO DE HONOR INSTITUCIONAL!</span>
@@ -202,8 +202,8 @@ export default function DashboardSacaPage() {
           </div>
         )}
 
-        <div className="flex-1 min-h-0 grid grid-cols-12 gap-2.5 overflow-hidden">
-          <div className="col-span-12 lg:col-span-8 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col overflow-hidden shadow-xs">
+        <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
+          <div className="col-span-12 md:col-span-7 lg:col-span-8 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col lg:overflow-hidden shadow-xs">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-[var(--color-accent)]" />
@@ -268,7 +268,7 @@ export default function DashboardSacaPage() {
             </div>
           </div>
 
-          <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between overflow-hidden shadow-xs">
+          <div className="col-span-12 md:col-span-5 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between gap-3 lg:overflow-hidden shadow-xs">
             <div className="space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)]">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5">
@@ -340,13 +340,13 @@ export default function DashboardSacaPage() {
     ];
 
     return (
-      <div className="h-full w-full flex flex-col gap-2 p-2.5 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
+      <div className="min-h-0 lg:h-full w-full flex flex-col gap-2 p-2 sm:p-2.5 lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
         {renderTopBar('SACA // PANEL DOCENTE')}
         {renderKpiRibbon(kpisDoc)}
 
-        <div className="flex-1 min-h-0 grid grid-cols-12 gap-2.5 overflow-hidden">
-          <div className="col-span-12 lg:col-span-7 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col overflow-hidden shadow-xs">
-            <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
+        <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
+          <div className="col-span-12 md:col-span-7 lg:col-span-7 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col lg:overflow-hidden shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-fine)] shrink-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-[var(--color-accent)]" />
                 Mis Paralelos Asignados ({cursos.length})
@@ -356,8 +356,8 @@ export default function DashboardSacaPage() {
               </span>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto mt-2">
-              <table className="compact-table">
+            <div className="flex-1 min-h-0 overflow-x-auto lg:overflow-y-auto mt-2">
+              <table className="compact-table min-w-[480px]">
                 <thead>
                   <tr>
                     <th>Paralelo & Idioma</th>
@@ -407,7 +407,7 @@ export default function DashboardSacaPage() {
             </div>
           </div>
 
-          <div className="col-span-12 lg:col-span-5 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between overflow-hidden shadow-xs">
+          <div className="col-span-12 md:col-span-5 lg:col-span-5 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between gap-2 lg:overflow-hidden shadow-xs">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5">
                 <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
@@ -477,11 +477,11 @@ export default function DashboardSacaPage() {
     ];
 
     return (
-      <div className="h-full w-full flex flex-col gap-2 p-2.5 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
+      <div className="min-h-0 lg:h-full w-full flex flex-col gap-2 p-2 sm:p-2.5 lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
         {renderTopBar('SACA // CAJAS Y RECAUDACIONES')}
         {renderKpiRibbon(kpisCajero)}
 
-        <div className="flex-1 min-h-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-4 flex flex-col justify-between overflow-hidden shadow-xs">
+        <div className="lg:flex-1 min-h-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 sm:p-4 flex flex-col justify-between lg:overflow-hidden shadow-xs">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)]">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5">
               <Landmark className="w-4 h-4 text-[var(--color-accent)]" />
@@ -533,12 +533,12 @@ export default function DashboardSacaPage() {
     ];
 
     return (
-      <div className="h-full w-full flex flex-col gap-2 p-2.5 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
+      <div className="min-h-0 lg:h-full w-full flex flex-col gap-2 p-2 sm:p-2.5 lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
         {renderTopBar('SACA // ALMACÉN E INVENTARIO')}
         {renderKpiRibbon(kpisAlmacen)}
 
-        <div className="flex-1 min-h-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col overflow-hidden shadow-xs">
-          <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
+        <div className="lg:flex-1 min-h-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col lg:overflow-hidden shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4 text-amber-500" />
               Textos en Alerta de Reorden (ROP)
@@ -548,8 +548,8 @@ export default function DashboardSacaPage() {
             </Link>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto mt-2">
-            <table className="compact-table">
+          <div className="flex-1 min-h-0 overflow-x-auto lg:overflow-y-auto mt-2">
+            <table className="compact-table min-w-[460px]">
               <thead>
                 <tr>
                   <th>Texto Guía</th>
@@ -658,14 +658,14 @@ export default function DashboardSacaPage() {
   );
 
   return (
-    <div className="h-full w-full flex flex-col gap-2 p-2.5 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
+    <div className="min-h-0 lg:h-full w-full flex flex-col gap-2 p-2 sm:p-2.5 lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] select-none">
       {renderTopBar('SACA // COCKPIT EJECUTIVO', filterControl)}
       {renderKpiRibbon(kpiCardsEjecutivo)}
 
       {/* BLOQUES PRINCIPALES: ESTUDIANTES POR IDIOMA | DOCENTES POR IDIOMA | CUADRO DE HONOR ★ */}
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-2.5 overflow-hidden">
+      <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
         {/* Bloque 1: Estudiantes por Idioma con banderas y franjas */}
-        <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs overflow-hidden">
+        <div className="col-span-12 md:col-span-6 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5 font-sans">
               <Globe className="w-3.5 h-3.5 text-[var(--color-accent)]" />
@@ -698,7 +698,7 @@ export default function DashboardSacaPage() {
         </div>
 
         {/* Bloque 2: Docentes por Idioma con banderas y colores */}
-        <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs overflow-hidden">
+        <div className="col-span-12 md:col-span-6 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5 font-sans">
               <GraduationCap className="w-3.5 h-3.5 text-[var(--color-accent)]" />
@@ -733,7 +733,7 @@ export default function DashboardSacaPage() {
         </div>
 
         {/* Bloque 3: Cuadro de Honor ★ Mejores Promedios por Idioma */}
-        <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs overflow-hidden">
+        <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5 font-sans">
               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
@@ -792,8 +792,8 @@ export default function DashboardSacaPage() {
       </div>
 
       {/* FRANJA INFERIOR DUAL COMPACTA */}
-      <div className="h-40 shrink-0 grid grid-cols-12 gap-2.5 overflow-hidden">
-        <div className="col-span-12 lg:col-span-7 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs overflow-hidden">
+      <div className="lg:h-40 shrink-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
+        <div className="col-span-12 md:col-span-7 lg:col-span-7 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1 border-b border-[var(--border-fine)]">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5 font-sans">
               <FolderTree className="w-3.5 h-3.5 text-[var(--color-accent)]" />
@@ -804,8 +804,8 @@ export default function DashboardSacaPage() {
             </Link>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="flex-1 min-h-0 overflow-x-auto lg:overflow-y-auto">
+            <table className="w-full min-w-[420px] text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-fine)] text-[10px] font-mono text-[var(--text-muted)] uppercase">
                   <th className="py-1 px-2">Idioma</th>
@@ -836,7 +836,7 @@ export default function DashboardSacaPage() {
           </div>
         </div>
 
-        <div className="col-span-12 lg:col-span-5 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs overflow-hidden">
+        <div className="col-span-12 md:col-span-5 lg:col-span-5 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1 border-b border-[var(--border-fine)]">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5 font-sans">
               <Activity className="w-3.5 h-3.5 text-[var(--color-accent)]" />

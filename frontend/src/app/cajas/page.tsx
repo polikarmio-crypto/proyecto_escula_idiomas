@@ -468,7 +468,7 @@ export default function CajasPage() {
   }
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
       {/* ── 1. FRANJA SUPERIOR COMPACTA (44px) CON SELECTOR DE PESTAÑAS ── */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
@@ -672,7 +672,7 @@ export default function CajasPage() {
         </div>
       ) : (
         /* VISTA EDITORIAL OPERATIVA CAJERO / JEFE CON SUB-PESTAÑAS */
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-2 pb-2">
+        <div className="lg:flex-1 min-h-0 flex flex-col lg:overflow-hidden px-2 pb-2">
           {/* Tira Ledger Superior de KPIs */}
           <div className="border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs overflow-hidden shrink-0 mb-2">
             <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[var(--border-fine)]">
@@ -699,7 +699,7 @@ export default function CajasPage() {
 
           {/* ── SUB-PESTAÑA 1: ATENCIÓN EN VENTANILLA Y COLA EN VIVO ── */}
           {activeTab === 'ventanilla' && (
-            <div key="ventanilla" className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 overflow-hidden animate-panel-fade">
+            <div key="ventanilla" className="lg:flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:overflow-hidden animate-panel-fade">
               {/* Puesto de Ventanilla */}
               <div className="lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between overflow-y-auto">
                 <div className="space-y-3">
@@ -799,7 +799,7 @@ export default function CajasPage() {
               </div>
 
               {/* Listado Editorial de Sala de Espera */}
-              <div className="lg:col-span-8 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col overflow-hidden">
+              <div className="lg:col-span-8 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col lg:overflow-hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-2 mb-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider flex items-center gap-1.5 font-sans">
@@ -824,8 +824,8 @@ export default function CajasPage() {
                   </button>
                 </div>
 
-                <div className="flex-1 min-h-0 overflow-y-auto">
-                  <table className="compact-table">
+                <div className="flex-1 min-h-0 overflow-x-auto lg:overflow-y-auto">
+                  <table className="compact-table min-w-[580px]">
                     <thead>
                       <tr>
                         <th style={{ width: '35px' }}>Pos.</th>
@@ -1065,7 +1065,7 @@ export default function CajasPage() {
 
           {/* ── SUB-PESTAÑA 3: HISTORIAL DE RECAUDACIONES ── */}
           {activeTab === 'historial' && (
-            <div key="historial" className="flex-1 min-h-0 flex flex-col bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 overflow-hidden animate-panel-fade">
+            <div key="historial" className="lg:flex-1 min-h-0 flex flex-col bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 lg:overflow-hidden animate-panel-fade">
               {/* Barra de Filtro de Historial */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-2 mb-2 shrink-0">
                 <div className="flex items-center gap-2">
@@ -1094,8 +1094,8 @@ export default function CajasPage() {
               </div>
 
               {/* Tabla Paginada de Historial */}
-              <div ref={containerRefHistorial} className="flex-1 min-h-0 overflow-y-hidden flex flex-col justify-between">
-                <table className="compact-table">
+              <div ref={containerRefHistorial} className="flex-1 min-h-0 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
+                <table className="compact-table min-w-[660px]">
                   <thead>
                     <tr>
                       <th style={{ width: '45px' }}>N° Recibo</th>

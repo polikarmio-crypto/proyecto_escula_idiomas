@@ -375,7 +375,7 @@ export default function CalificacionesPage() {
   }
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
       {/* FRANJA SUPERIOR COMPACTA (44px): Breadcrumb + Filtros Inline + Buscador */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
@@ -476,11 +476,11 @@ export default function CalificacionesPage() {
       <div className="split-workspace">
         {/* PANEL PRINCIPAL: TABLA DINÁMICA DE ALTO ADAPTATIVO */}
         <div ref={containerRef} className="workspace-main-panel flex flex-col justify-between">
-          <div className="workspace-table-container flex-1 overflow-y-hidden flex flex-col justify-between">
-            <table className="compact-table">
+          <div className="workspace-table-container flex-1 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
+            <table className="compact-table min-w-[760px]">
               <thead>
                 <tr>
-                  <th>Estudiante</th>
+                  <th className="min-w-[170px]">Estudiante</th>
                   <th>CI</th>
                   <th>Libro en Curso</th>
                   <th className="text-center">Examen (80%)</th>

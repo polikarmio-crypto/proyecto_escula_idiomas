@@ -199,10 +199,10 @@ export default function CorreoInstitucional() {
               </div>
 
               {/* Botones de Acción */}
-              <div className="flex flex-wrap items-center gap-3 pt-2 font-mono text-xs">
+              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2 font-mono text-xs">
                 <button
                   onClick={copiarCredenciales}
-                  className="px-4 py-2.5 bg-white dark:bg-[#121614] hover:bg-[#F4F3EF] dark:hover:bg-[#181F1A] border border-[#D4D4D0] dark:border-[#242B27] text-zinc-800 dark:text-zinc-200 flex items-center gap-2"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-white dark:bg-[#121614] hover:bg-[#F4F3EF] dark:hover:bg-[#181F1A] border border-[#D4D4D0] dark:border-[#242B27] text-zinc-800 dark:text-zinc-200 flex items-center justify-center gap-2"
                 >
                   {copiado ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiado ? 'Credenciales Copiadas' : 'Copiar Credenciales'}</span>
@@ -212,7 +212,7 @@ export default function CorreoInstitucional() {
                   href="https://accounts.google.com"
                   target="_blank"
                   rel="noreferrer"
-                  className="px-5 py-2.5 bg-[#1B3B2B] hover:bg-[#12281D] text-white dark:bg-[#4D6B53] dark:hover:bg-[#3d5743] font-bold uppercase tracking-wider flex items-center gap-2"
+                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-[#1B3B2B] hover:bg-[#12281D] text-white dark:bg-[#4D6B53] dark:hover:bg-[#3d5743] font-bold uppercase tracking-wider flex items-center justify-center gap-2"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Abrir Google Workspace</span>
@@ -220,7 +220,7 @@ export default function CorreoInstitucional() {
 
                 <Link
                   href="/login"
-                  className="px-5 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-zinc-950 font-black uppercase tracking-wider flex items-center gap-2 shadow-sm"
+                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-zinc-950 font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm"
                 >
                   <KeyRound className="w-3.5 h-3.5 text-zinc-950" />
                   <span className="text-zinc-950">Ingresar a SACA</span>

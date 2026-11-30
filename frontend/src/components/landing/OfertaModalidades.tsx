@@ -208,10 +208,10 @@ export default function OfertaModalidades() {
         </div>
 
         {/* Selector de Pestañas Tipo Ficha Técnica */}
-        <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[#EAE8E1]/60 dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27]">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 p-1.5 bg-[#EAE8E1]/60 dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27]">
           <button
             onClick={() => setTabActiva('INGLES')}
-            className={`px-4 sm:px-6 py-2.5 font-mono text-xs font-black uppercase tracking-wider transition-all ${
+            className={`w-full sm:w-auto min-h-[44px] px-4 sm:px-6 py-2.5 font-mono text-xs font-black uppercase tracking-wider transition-all ${
               tabActiva === 'INGLES'
                 ? 'bg-[#F59E0B] text-zinc-950 shadow'
                 : 'text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white hover:bg-white dark:hover:bg-[#181F1A]'
@@ -221,7 +221,7 @@ export default function OfertaModalidades() {
           </button>
           <button
             onClick={() => setTabActiva('EXTRANJEROS')}
-            className={`px-4 sm:px-6 py-2.5 font-mono text-xs font-black uppercase tracking-wider transition-all ${
+            className={`w-full sm:w-auto min-h-[44px] px-4 sm:px-6 py-2.5 font-mono text-xs font-black uppercase tracking-wider transition-all ${
               tabActiva === 'EXTRANJEROS'
                 ? 'bg-[#F59E0B] text-zinc-950 shadow'
                 : 'text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white hover:bg-white dark:hover:bg-[#181F1A]'
@@ -231,7 +231,7 @@ export default function OfertaModalidades() {
           </button>
           <button
             onClick={() => setTabActiva('NATIVOS')}
-            className={`px-4 sm:px-6 py-2.5 font-mono text-xs font-black uppercase tracking-wider transition-all ${
+            className={`w-full sm:w-auto min-h-[44px] px-4 sm:px-6 py-2.5 font-mono text-xs font-black uppercase tracking-wider transition-all ${
               tabActiva === 'NATIVOS'
                 ? 'bg-[#F59E0B] text-zinc-950 shadow'
                 : 'text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white hover:bg-white dark:hover:bg-[#181F1A]'

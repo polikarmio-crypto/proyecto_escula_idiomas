@@ -323,7 +323,7 @@ export default function CatalogosPage() {
   ];
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
       {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
@@ -335,7 +335,7 @@ export default function CatalogosPage() {
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
           {/* Selector de Catálogo Inline */}
-          <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] overflow-x-auto">
+          <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] max-w-full overflow-x-auto">
             {tabsInfo.map((t) => {
               const active = tab === t.id;
               const Icon = t.icon;

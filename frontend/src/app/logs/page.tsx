@@ -410,7 +410,7 @@ export default function LogsViewerPage() {
   }, [folders, selectedFolder]);
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
       {/* Toast de notificación */}
       {toastMessage && (
         <div className="fixed bottom-4 right-4 z-50 bg-[var(--bg-card)] border border-[var(--color-accent)] text-[var(--text-main)] px-4 py-2.5 rounded-[2px] shadow-xl flex items-center space-x-2 text-xs font-mono">
@@ -578,7 +578,7 @@ export default function LogsViewerPage() {
       </div>
 
       {activeTab === 'respaldos' ? (
-        <div className="flex-1 min-h-0 p-2.5 overflow-hidden">
+        <div className="lg:flex-1 min-h-0 p-2 sm:p-2.5 lg:overflow-hidden">
           <DatabaseBackupsPanel />
         </div>
       ) : activeTab === 'bajas' ? (
@@ -630,10 +630,10 @@ export default function LogsViewerPage() {
           </div>
 
           {/* TABLA DE REGISTROS DADOS DE BAJA / REACTIVACIÓN */}
-          <div className="flex-1 min-h-0 p-2 overflow-hidden flex flex-col">
-            <div className="flex-1 min-h-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] flex flex-col overflow-hidden shadow-xs">
-              <div className="flex-1 min-h-0 overflow-y-auto">
-                <table className="compact-table">
+          <div className="lg:flex-1 min-h-0 p-2 lg:overflow-hidden flex flex-col">
+            <div className="lg:flex-1 min-h-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] flex flex-col lg:overflow-hidden shadow-xs">
+              <div className="flex-1 min-h-0 overflow-x-auto lg:overflow-y-auto">
+                <table className="compact-table min-w-[660px]">
                   <thead>
                     <tr>
                       <th>Módulo</th>
@@ -746,10 +746,10 @@ export default function LogsViewerPage() {
         </div>
       </div>
 
-      {/* 3. CONSOLA DE AUDITORÍA DIVIDIDA (100% CERO SCROLL EXTERNO) */}
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 p-2 overflow-hidden">
+      {/* 3. CONSOLA DE AUDITORÍA DIVIDIDA (100% CERO SCROLL EXTERNO EN ESCRITORIO) */}
+      <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2 p-2 lg:overflow-hidden">
         {/* Panel Izquierdo (3 cols): Árbol de Carpetas y Archivos */}
-        <div className="col-span-12 lg:col-span-3 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2 flex flex-col justify-between shadow-xs overflow-hidden">
+        <div className="col-span-12 lg:col-span-3 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1 font-sans">
               <Folder className="w-3.5 h-3.5 text-[var(--color-accent)]" />
@@ -812,9 +812,9 @@ export default function LogsViewerPage() {
         </div>
 
         {/* Panel Derecho (9 cols): Barra de Búsqueda + Lista de Entradas de Log */}
-        <div className="col-span-12 lg:col-span-9 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2 flex flex-col justify-between shadow-xs overflow-hidden">
+        <div className="col-span-12 lg:col-span-9 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           {/* Barra Superior con Buscador */}
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-fine)] shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-fine)] shrink-0">
             <div className="relative flex-1 max-w-md">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input

@@ -71,12 +71,10 @@ export function DonutChart({
 
       <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-3 min-h-0">
         {/* Gráfico SVG Central */}
-        <div className="relative shrink-0" style={{ width: size, height: size }}>
+        <div className="relative shrink-0 flex items-center justify-center w-full max-w-[140px]" style={{ maxWidth: size }}>
           <svg
-            width={size}
-            height={size}
             viewBox={`0 0 ${size} ${size}`}
-            className="transform -rotate-90"
+            className="w-full h-auto transform -rotate-90"
           >
             {/* Círculo de Fondo */}
             <circle
@@ -128,7 +126,7 @@ export function DonutChart({
 
         {/* Leyenda Compacta */}
         {showLegend && (
-          <div className="flex-1 flex flex-col justify-center space-y-1.5 w-full min-w-0 pr-1">
+          <div className="flex-1 flex flex-row sm:flex-col flex-wrap justify-center gap-1.5 sm:gap-1 w-full min-w-0 pr-1">
             {segments.map((seg) => {
               const isHovered = hoveredIndex === seg.index;
               return (

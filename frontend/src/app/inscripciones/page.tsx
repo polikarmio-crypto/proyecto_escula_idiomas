@@ -238,7 +238,7 @@ export default function InscripcionesPage() {
   }
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
       {/* FRANJA SUPERIOR COMPACTA (44px): Breadcrumb + Filtros Inline + Acciones */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
@@ -304,12 +304,12 @@ export default function InscripcionesPage() {
       <div className="split-workspace">
         {/* PANEL PRINCIPAL: TABLA DE INSCRIPCIONES DINÁMICA */}
         <div ref={containerRef} className="workspace-main-panel">
-          <div className="workspace-table-container overflow-y-hidden flex flex-col justify-between">
-            <table className="compact-table">
+          <div className="workspace-table-container overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
+            <table className="compact-table min-w-[660px]">
               <thead>
                 <tr>
                   <th style={{ width: '40px' }}>ID</th>
-                  <th>Estudiante</th>
+                  <th className="min-w-[160px]">Estudiante</th>
                   <th>Paralelo & Idioma</th>
                   <th>Nivel Curricular</th>
                   <th>Fecha Matrícula</th>

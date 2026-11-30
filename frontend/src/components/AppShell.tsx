@@ -544,19 +544,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <p style={{ color: '#9ca3af', fontSize: '0.85rem' }}>Redirigiendo a autenticación institucional SACA...</p>
         </div>
       ) : (
-        <div className="layout h-screen w-screen overflow-hidden flex flex-col bg-[var(--bg-base)] text-[var(--text-main)]">
+        <div className="layout min-h-screen w-full overflow-x-hidden lg:h-screen lg:w-screen lg:overflow-hidden flex flex-col bg-[var(--bg-base)] text-[var(--text-main)]">
           {/* Franja Tricolor Institucional Superior (2px) */}
           <div className="h-[2px] w-full bg-gradient-to-r from-[#dc2626] via-[#f59e0b] to-[#15803d] shrink-0 z-30" />
 
           {/* Header Único Superior (48px) */}
-          <header className="topbar h-12 min-h-[48px] max-h-[48px] px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 z-20 shadow-xs border-b border-[var(--border-fine)]">
-            <div className="flex items-center gap-3 min-w-0">
+          <header className="topbar h-12 min-h-[48px] max-h-[48px] px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20 shadow-xs border-b border-[var(--border-fine)]">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="btn btn-secondary btn-icon md:hidden p-1.5"
-                aria-label="Abrir menú"
+                className="btn btn-secondary btn-icon lg:hidden min-w-[40px] min-h-[40px] p-1.5 flex items-center justify-center shrink-0"
+                aria-label="Abrir menú de navegación"
               >
-                <Menu size={16} />
+                {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
               </button>
 
               {/* Escudo Compacto EIE-CEDMIL con enlace al Dashboard */}
@@ -610,12 +611,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Breadcrumb Dinámico Táctico */}
-              <div className="hidden md:flex items-center gap-1.5 text-xs font-mono text-[#F4F4F0]">
-                <span className="text-zinc-300">SISTEMA</span>
-                <span className="text-[#F59E0B] font-bold">&gt;</span>
-                <span className="text-zinc-200 font-semibold">{rolConfig.titulo.split(' ')[0].toUpperCase()}</span>
-                <span className="text-[#F59E0B] font-bold">&gt;</span>
-                <span className="text-[#F4F4F0] font-black uppercase truncate max-w-[140px] lg:max-w-none">
+              <div className="flex items-center gap-1.5 text-xs font-mono text-[#F4F4F0] min-w-0">
+                <span className="hidden sm:inline text-zinc-300">SISTEMA</span>
+                <span className="hidden sm:inline text-[#F59E0B] font-bold">&gt;</span>
+                <span className="hidden md:inline text-zinc-200 font-semibold">{rolConfig.titulo.split(' ')[0].toUpperCase()}</span>
+                <span className="hidden md:inline text-[#F59E0B] font-bold">&gt;</span>
+                <span className="text-[#F4F4F0] font-black uppercase truncate max-w-[110px] sm:max-w-[160px] lg:max-w-none">
                   {pathname.replace('/', '') || 'DASHBOARD'}
                 </span>
               </div>
@@ -664,33 +665,32 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex items-center gap-1 px-2 py-1 bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-200 hover:text-white text-[11px] font-mono transition rounded-[2px] shrink-0"
+                  className="flex items-center gap-1 px-2 py-1.5 min-h-[34px] bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-100 hover:text-white text-[11px] font-mono transition rounded-[2px] shrink-0"
                   title="Cerrar Sesión Operativa"
                 >
-                  <LogOut size={12} className="text-red-400" />
-                  <span className="hidden sm:inline text-[10px] font-bold">Salir</span>
+                  <LogOut size={13} className="text-red-300" />
+                  <span className="text-[10px] font-bold">Salir</span>
                 </button>
               </div>
             </div>
           </header>
 
           {/* Área de Trabajo Dividida: Sidebar + Contenido */}
-          <div className="flex-1 flex min-h-0 overflow-hidden relative">
-            {/* Overlay para Móviles */}
+          <div className="flex-1 flex min-h-0 lg:overflow-hidden relative">
+            {/* Overlay para Móviles y Tablet */}
             <div
               className={`sidebar-overlay ${mobileMenuOpen ? 'open' : ''}`}
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
 
-            {/* Sidebar Compacto (220px / 60px colapsable) */}
+            {/* Sidebar Compacto (220px / 60px colapsable en Desktop; Drawer 260px en <lg) */}
             <aside
               className={`sidebar flex flex-col justify-between shrink-0 transition-all duration-200 border-r border-[#D4D4D0] dark:border-[#242B27] ${
-                sidebarCollapsed ? 'w-[60px] min-w-[60px]' : 'w-[220px] min-w-[220px]'
+                sidebarCollapsed ? 'lg:w-[60px] lg:min-w-[60px]' : 'lg:w-[220px] lg:min-w-[220px]'
               } ${mobileMenuOpen ? 'open' : ''}`}
-              style={{ width: sidebarCollapsed ? 60 : 220, minWidth: sidebarCollapsed ? 60 : 220 }}
             >
-              {/* Header del Sidebar con Botón Colapsar */}
+              {/* Header del Sidebar con Botón Colapsar / Cerrar en Móvil */}
               <div className="h-10 px-2.5 border-b border-[#D4D4D0] dark:border-[#242B27] flex items-center justify-between shrink-0">
                 {!sidebarCollapsed && (
                   <span className="text-[10px] font-mono font-bold tracking-widest text-[#D97706] dark:text-[#F59E0B] uppercase truncate">
@@ -700,10 +700,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                  className="p-1 hover:bg-[#EAE8E1] dark:hover:bg-[#181E1B] text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white transition mx-auto"
+                  className="hidden lg:inline-flex p-1 hover:bg-[#EAE8E1] dark:hover:bg-[#181E1B] text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white transition mx-auto"
                   title={sidebarCollapsed ? 'Expandir menú (220px)' : 'Colapsar menú (60px)'}
                 >
                   {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="lg:hidden p-1.5 text-zinc-600 dark:text-zinc-300 hover:text-black dark:hover:text-white"
+                  aria-label="Cerrar menú lateral"
+                >
+                  <X size={16} />
                 </button>
               </div>
 
@@ -784,8 +792,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </aside>
 
-            {/* Área Principal de Contenido (Zero-Scroll Estricto) */}
-            <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
+            {/* Área Principal de Contenido (Zero-Scroll en Desktop, fluido en Móvil/Tablet) */}
+            <div className="flex-1 flex flex-col min-h-0 min-w-0 lg:overflow-hidden relative">
               {/* Marca de Agua Institucional de Fondo */}
               <div className="institutional-watermark pointer-events-none select-none" aria-hidden="true">
                 <img
@@ -795,9 +803,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 />
               </div>
 
-              {/* Contenedor de la Página Actual (el fade-in real ocurre al cargar datos en cada vista) */}
-              <main className="page-content flex-1 h-full min-h-0 overflow-hidden flex flex-col p-0 z-10">
-                <div key={pathname} className="h-full w-full min-h-0 overflow-hidden flex flex-col">
+              {/* Contenedor de la Página Actual */}
+              <main className="page-content flex-1 min-h-0 lg:h-full lg:overflow-hidden flex flex-col p-0 z-10">
+                <div key={pathname} className="w-full flex-1 min-h-0 lg:h-full lg:overflow-hidden flex flex-col">
                   {canAccessRoute(pathname) ? (
                     children
                   ) : (

@@ -327,7 +327,7 @@ export default function PreInscripcionDigital() {
                 <label className="text-xs font-mono font-bold uppercase tracking-wider text-[#111312] dark:text-zinc-300 block">
                   1. Condición del Postulante:
                 </label>
-                <div className="grid grid-cols-2 gap-3 max-w-md">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
                   <button
                     type="button"
                     onClick={() => setFormInscripcion({ ...formInscripcion, tipo_estudiante: 'Civil' })}
@@ -653,7 +653,7 @@ export default function PreInscripcionDigital() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full sm:w-auto px-8 py-3.5 bg-[#F59E0B] hover:bg-[#D97706] text-zinc-950 font-mono font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-md"
+                  className="w-full sm:w-auto min-h-[44px] px-8 py-3 bg-[#F59E0B] hover:bg-[#D97706] text-zinc-950 font-mono font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-md"
                 >
                   {loading ? 'Procesando en Sistema...' : '[ Registrar Pre-Inscripción Oficial ]'}
                 </button>

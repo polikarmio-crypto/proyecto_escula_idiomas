@@ -273,7 +273,7 @@ export default function HeroEIE() {
             </p>
 
             {/* Ficha Rápida de Métricas */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 pt-2">
               <div className="p-3 sm:p-4 bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27] hover:border-[#D97706] dark:hover:border-[#F59E0B]/50 transition shadow-xs">
                 <span className="text-[10px] font-mono text-zinc-500 uppercase block">Currícula</span>
                 <span className="text-xl sm:text-2xl font-black font-mono text-[#D97706] dark:text-[#F59E0B] tabular-nums">
@@ -298,11 +298,11 @@ export default function HeroEIE() {
             </div>
 
             {/* Acciones Tácticas */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
               <a
                 href="#inscripciones"
                 onMouseEnter={scrambleCta}
-                className="px-6 py-3.5 bg-[#F59E0B] hover:bg-[#D97706] text-zinc-950 font-mono font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-md dark:shadow-[0_0_20px_rgba(245,158,11,0.25)]"
+                className="w-full sm:w-auto min-h-[44px] px-6 py-3 bg-[#F59E0B] hover:bg-[#D97706] text-zinc-950 font-mono font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md dark:shadow-[0_0_20px_rgba(245,158,11,0.25)]"
               >
                 <span className="text-zinc-950">{ctaText}</span>
                 <ArrowRight className="w-4 h-4 text-zinc-950" />
@@ -310,7 +310,7 @@ export default function HeroEIE() {
 
               <a
                 href="#oferta-academica"
-                className="px-5 py-3.5 bg-white dark:bg-[#121614] hover:bg-[#F4F3EF] dark:hover:bg-[#181F1A] border border-[#D4D4D0] dark:border-[#242B27] hover:border-zinc-500 text-zinc-800 dark:text-zinc-200 font-mono font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-3 bg-white dark:bg-[#121614] hover:bg-[#F4F3EF] dark:hover:bg-[#181F1A] border border-[#D4D4D0] dark:border-[#242B27] hover:border-zinc-500 text-zinc-800 dark:text-zinc-200 font-mono font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
               >
                 <BookOpen className="w-4 h-4 text-[#D97706] dark:text-[#F59E0B]" />
                 <span>Ver Catálogo de Idiomas</span>

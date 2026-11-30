@@ -428,7 +428,7 @@ export default function EstudiantesPage() {
   }, [loading, total, page, totalPages]);
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
       {/* FRANJA SUPERIOR COMPACTA (44px): Breadcrumb + Filtros Inline + Buscador */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
@@ -542,12 +542,12 @@ export default function EstudiantesPage() {
       <div className="split-workspace">
         {/* PANEL PRINCIPAL: TABLA DINÁMICA DE ALTO ADAPTATIVO */}
         <div ref={containerRef} className="workspace-main-panel">
-          <div className="workspace-table-container overflow-y-hidden">
-            <table className="compact-table">
+          <div className="workspace-table-container overflow-x-auto lg:overflow-y-hidden">
+            <table className="compact-table min-w-[680px]">
               <thead>
                 <tr>
                   <th>Matrícula / ID</th>
-                  <th>Estudiante</th>
+                  <th className="min-w-[160px]">Estudiante</th>
                   <th>Cédula (CI)</th>
                   <th>Categoría</th>
                   <th>Curso & Idioma</th>

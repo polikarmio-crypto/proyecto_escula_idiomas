@@ -154,19 +154,19 @@ export default function MetodosNumericosPage() {
   }, [calificacionesEstudiante]);
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
       {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
       <div className="strip-utility-bar">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
             <TrendingUp className="w-3.5 h-3.5" />
             <span>SACA / Modelos y Proyecciones</span>
           </div>
 
-          <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
+          <div className="hidden sm:block h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
           {/* Selector de Pestañas Inline */}
-          <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] shrink-0">
+          <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] max-w-full overflow-x-auto">
             {[
               { id: 'PROYECCION', label: 'Demanda (Regresión)' },
               { id: 'CAPACIDAD', label: 'Capacidad Aulas' },
@@ -195,13 +195,13 @@ export default function MetodosNumericosPage() {
         </div>
       </div>
 
-      {/* 2. ÁREA DE TRABAJO PRINCIPAL (CERO SCROLL GENERAL) */}
-      <div className="flex-1 min-h-0 p-2.5 overflow-hidden flex flex-col gap-2.5">
+      {/* 2. ÁREA DE TRABAJO PRINCIPAL (CERO SCROLL GENERAL EN ESCRITORIO) */}
+      <div className="lg:flex-1 min-h-0 p-2 sm:p-2.5 lg:overflow-hidden flex flex-col gap-2.5">
         {tabActiva === 'PROYECCION' && resultadoTendencia && (
-          <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
+          <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
             {/* Tira Ledger de KPIs */}
-            <div className="h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-              <div className="grid grid-cols-2 md:grid-cols-4 h-full divide-x divide-[var(--border-fine)]">
+            <div className="lg:h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:h-full divide-y sm:divide-y-0 divide-x divide-[var(--border-fine)]">
                 <div className="px-3 py-1 flex flex-col justify-between">
                   <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Pronóstico Periodo {horizonteEstimacion}</span>
                   <p className="text-xl font-black font-mono text-[var(--text-main)] tabular-nums">{resultadoTendencia.pronostico} unids.</p>
@@ -222,7 +222,7 @@ export default function MetodosNumericosPage() {
             </div>
 
             {/* Split Panel: Parámetros + Tabla */}
-            <div className="flex-1 min-h-0 grid grid-cols-12 gap-2.5 overflow-hidden">
+            <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
               <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs">
                 <div>
                   <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider pb-2 border-b border-[var(--border-fine)] font-sans">
@@ -254,7 +254,7 @@ export default function MetodosNumericosPage() {
                 </div>
               </div>
 
-              <div className="col-span-12 lg:col-span-8 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs overflow-hidden">
+              <div className="col-span-12 lg:col-span-8 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs lg:overflow-hidden">
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
                   <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider font-sans">
                     Serie Temporal y Ajuste
@@ -262,8 +262,8 @@ export default function MetodosNumericosPage() {
                   <span className="text-[10px] font-mono text-[var(--text-muted)]">N={resultadoTendencia.filas.length} Muestras</span>
                 </div>
 
-                <div className="flex-1 min-h-0 overflow-y-auto my-1">
-                  <table className="compact-table">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto my-1">
+                  <table className="compact-table min-w-[460px]">
                     <thead>
                       <tr>
                         <th>Periodo / Etiqueta</th>
@@ -295,7 +295,7 @@ export default function MetodosNumericosPage() {
         )}
 
         {tabActiva === 'CAPACIDAD' && (
-          <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-3 gap-2.5 overflow-hidden">
+          <div className="lg:flex-1 min-h-0 grid grid-cols-1 md:grid-cols-3 gap-2.5 lg:overflow-hidden">
             <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-4 flex flex-col justify-between shadow-xs">
               <div>
                 <span className="text-[10px] font-mono text-[var(--text-muted)] block uppercase">Aforo Normativo</span>
@@ -324,9 +324,9 @@ export default function MetodosNumericosPage() {
         )}
 
         {tabActiva === 'VENTANILLAS' && (
-          <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-            <div className="h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-              <div className="grid grid-cols-2 md:grid-cols-4 h-full divide-x divide-[var(--border-fine)]">
+          <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
+            <div className="lg:h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:h-full divide-y sm:divide-y-0 divide-x divide-[var(--border-fine)]">
                 <div className="px-3 py-1 flex flex-col justify-between">
                   <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Nivel Ocupación</span>
                   <p className="text-xl font-black font-mono text-amber-500 tabular-nums">{flujoAtencion.ocupacion}%</p>
@@ -401,9 +401,9 @@ export default function MetodosNumericosPage() {
         )}
 
         {tabActiva === 'MONITOREO' && monitoreoEstudiante && (
-          <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-            <div className="h-16 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-              <div className="grid grid-cols-1 md:grid-cols-3 h-full divide-x divide-[var(--border-fine)]">
+          <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
+            <div className="lg:h-16 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:h-full divide-y md:divide-y-0 md:divide-x divide-[var(--border-fine)]">
                 <div className="px-3 py-1 flex flex-col justify-between">
                   <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Promedio Parcial Actual</span>
                   <p className="text-2xl font-black font-mono text-[var(--text-main)] tabular-nums">{monitoreoEstudiante.promedioActual}</p>

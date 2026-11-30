@@ -133,7 +133,7 @@ export default function ConfiguracionPage() {
   };
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
+    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
       {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
@@ -181,14 +181,14 @@ export default function ConfiguracionPage() {
       </div>
 
       {activeSection === 'respaldos' ? (
-        <div className="flex-1 min-h-0 p-2.5 overflow-hidden">
+        <div className="lg:flex-1 min-h-0 p-2 sm:p-2.5 lg:overflow-hidden">
           <DatabaseBackupsPanel />
         </div>
       ) : (
-        /* 2. ÁREA DE PANELES PARALELOS (100% CERO SCROLL EXTERNO) */
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-2.5 p-2.5 overflow-hidden">
+        /* 2. ÁREA DE PANELES PARALELOS (100% CERO SCROLL EXTERNO EN ESCRITORIO) */
+        <div className="lg:flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-2.5 p-2 sm:p-2.5 lg:overflow-hidden">
         {/* Panel Izquierdo: Apariencia, Tema y Escala Tipográfica */}
-        <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs overflow-hidden">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="space-y-3">
             <div className="pb-2 border-b border-[var(--border-fine)] flex items-center justify-between">
               <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider flex items-center gap-1.5 font-sans">
@@ -285,7 +285,7 @@ export default function ConfiguracionPage() {
         </div>
 
         {/* Panel Derecho: Seguridad & Cambio de Credenciales */}
-        <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs overflow-hidden">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="space-y-3">
             <div className="pb-2 border-b border-[var(--border-fine)] flex items-center justify-between">
               <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider flex items-center gap-1.5 font-sans">

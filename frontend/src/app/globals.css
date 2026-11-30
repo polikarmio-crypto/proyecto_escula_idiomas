@@ -1691,3 +1691,110 @@ a.bg-\[\#4D6B53\] * {
   animation: pageFadeSlide 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity, transform;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   IMPRESIÓN INSTITUCIONAL / PDF (@media print)
+   Fuerza papel blanco y texto negro legible sin importar el tema
+   ═══════════════════════════════════════════════════════════ */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .no-print,
+  .sidebar,
+  .topbar,
+  nav,
+  aside {
+    display: none !important;
+  }
+
+  .printable-report-overlay,
+  .printable-report-overlay *,
+  .printable-report,
+  .printable-report * {
+    visibility: visible !important;
+  }
+
+  .printable-report-overlay {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    backdrop-filter: none !important;
+  }
+
+  .printable-report-overlay > div {
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .printable-report {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+  }
+
+  .printable-report h1,
+  .printable-report h2,
+  .printable-report h3,
+  .printable-report h4,
+  .printable-report p,
+  .printable-report span,
+  .printable-report div,
+  .printable-report td,
+  .printable-report th,
+  .printable-report strong,
+  .printable-report b {
+    color: #111827 !important;
+    text-shadow: none !important;
+  }
+
+  .printable-report .text-emerald-700,
+  .printable-report .text-emerald-800 {
+    color: #065f46 !important;
+  }
+
+  .printable-report .text-amber-700,
+  .printable-report .text-amber-800 {
+    color: #92400e !important;
+  }
+
+  .printable-report .text-red-700,
+  .printable-report .text-red-800 {
+    color: #991b1b !important;
+  }
+
+  .printable-report table {
+    page-break-inside: auto;
+    border-color: #374151 !important;
+  }
+
+  .printable-report thead {
+    display: table-header-group;
+  }
+
+  .printable-report tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

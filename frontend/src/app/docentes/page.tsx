@@ -23,13 +23,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Wand2,
-  Check
+  Check,
+  Printer
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
+import InstitutionalReportModal from '@/components/workspace/InstitutionalReportModal';
 
 export default function DocentesPage() {
   const { esJefeAcademico, esAdmin, rolConfig } = useAuthRole();
@@ -47,6 +49,7 @@ export default function DocentesPage() {
   const [busqueda, setBusqueda] = useState('');
   const [page, setPage] = useState(1);
   const [alerta, setAlerta] = useState<{ tipo: 'ok' | 'error'; mensaje: string } | null>(null);
+  const [modalReporte, setModalReporte] = useState(false);
   const activeAbortRef = useRef<AbortController | null>(null);
 
   const [modalDocente, setModalDocente] = useState(false);
@@ -479,6 +482,17 @@ export default function DocentesPage() {
         >
           <Wand2 className={`w-3.5 h-3.5 ${ejecutandoAsignacion ? 'animate-spin' : ''}`} />
           <span className="hidden sm:inline">Auto</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setModalReporte(true)}
+          disabled={docentesFiltrados.length === 0}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[3px] border transition cursor-pointer disabled:opacity-50"
+          style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-fine)', color: 'var(--military-gold-primary)' }}
+          title="Exportar Reporte de Planta Docente y Carga Horaria PDF"
+        >
+          <Printer className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Reporte PDF</span>
         </button>
         <button
           onClick={abrirModalNuevo}
@@ -1138,6 +1152,67 @@ export default function DocentesPage() {
         descripcion="Esta acción borrará de manera definitiva el registro del docente, sus asociaciones idiomáticas y asignaciones pasadas de la base de datos institucional."
         esFisica
         labelBoton="Sí, Eliminar Definitivamente"
+      />
+
+      {/* Modal Reporte Institucional de Planta Docente */}
+      <InstitutionalReportModal
+        isOpen={modalReporte}
+        onClose={() => setModalReporte(false)}
+        title="REPORTE DE PLANTA DOCENTE Y CARGA HORARIA"
+        subtitle="Asignación Vigente por Paralelo y Control de Rotación Quincenal (15 días)"
+        codigoDoc={`REP-DOC-${new Date().toISOString().slice(0, 10)}`}
+        usuarioEmisor={rolConfig.titulo}
+        csvFilename={`planta_docente_${new Date().toISOString().slice(0, 10)}.csv`}
+        resumen={[
+          { label: 'Docentes Listados', valor: docentesFiltrados.length },
+          {
+            label: 'En Paralelo Activo',
+            valor: docentesFiltrados.filter((d) => Boolean(d.paralelo_actual)).length,
+            highlight: 'emerald',
+          },
+          {
+            label: 'Alerta Relevo >=14d',
+            valor: docentesFiltrados.filter((d) => d.alerta_rotacion_15_dias).length,
+            highlight: 'amber',
+          },
+        ]}
+        columns={[
+          { key: 'nro', label: '#', align: 'center', render: (_r, i) => i + 1, csvValue: (_r, i) => i + 1 },
+          { key: 'ci_docente', label: 'C.I.' },
+          { key: 'nombre_completo', label: 'Apellidos y Nombres' },
+          {
+            key: 'idiomas',
+            label: 'Idiomas Habilitados',
+            render: (r) => (Array.isArray(r.idiomas) && r.idiomas.length > 0 ? r.idiomas.join(', ') : 'General'),
+            csvValue: (r) => (Array.isArray(r.idiomas) ? r.idiomas.join(' | ') : ''),
+          },
+          {
+            key: 'paralelo_actual',
+            label: 'Paralelo Asignado',
+            render: (r) => r.paralelo_actual || 'Disponible',
+            csvValue: (r) => r.paralelo_actual || 'Disponible',
+          },
+          {
+            key: 'dias_en_aula',
+            label: 'Días en Aula',
+            align: 'center',
+            render: (r) => `${r.dias_en_aula ?? 0} d`,
+            csvValue: (r) => r.dias_en_aula ?? 0,
+          },
+          {
+            key: 'estado',
+            label: 'Estado / Relevo',
+            align: 'center',
+            render: (r) =>
+              r.alerta_rotacion_15_dias ? (
+                <span className="font-bold text-amber-700">RELEVO PENDIENTE</span>
+              ) : (
+                <span className="font-bold text-emerald-700">{r.estado || 'Activo'}</span>
+              ),
+            csvValue: (r) => (r.alerta_rotacion_15_dias ? 'RELEVO PENDIENTE' : r.estado || 'Activo'),
+          },
+        ]}
+        rows={docentesFiltrados}
       />
     </div>
   );

@@ -29,6 +29,7 @@ import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
+import InstitutionalReportModal from '@/components/workspace/InstitutionalReportModal';
 
 interface AlumnoCalificacion {
   id_inscripcion: number;
@@ -72,6 +73,7 @@ export default function CalificacionesPage() {
   const [filtroIdioma, setFiltroIdioma] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [page, setPage] = useState(1);
+  const [reporteModo, setReporteModo] = useState<null | 'acta' | 'boletin'>(null);
 
   const [modalCalificar, setModalCalificar] = useState(false);
   const [evaluando, setEvaluando] = useState<{
@@ -431,6 +433,19 @@ export default function CalificacionesPage() {
             </div>
           )}
 
+          {!esEstudiante && (
+            <button
+              onClick={() => setReporteModo('acta')}
+              disabled={!idParaleloSeleccionado || alumnosFiltrados.length === 0}
+              className="btn btn-secondary"
+              style={{ padding: '0.2rem 0.6rem', fontSize: '0.72rem', height: '28px', color: 'var(--military-gold-primary)' }}
+              title="Generar Acta Oficial de Calificaciones PDF"
+            >
+              <Printer className="w-3 h-3" />
+              <span className="hidden sm:inline">Acta PDF</span>
+            </button>
+          )}
+
           <button
             onClick={() => cargarNotasParalelo(idParaleloSeleccionado, true)}
             disabled={loading}
@@ -748,24 +763,34 @@ export default function CalificacionesPage() {
                       </div>
                     </div>
 
-                    {/* Botón de Acción Directo */}
-                    {puedeCalificar && primerLibro && (
+                    <div className="flex flex-col gap-1.5 mt-auto">
+                      {puedeCalificar && primerLibro && (
+                        <button
+                          onClick={() =>
+                            abrirModalCalificar(
+                              primerLibro.id_inscripcion_libro,
+                              alumnoSeleccionado.estudiante.nombre_completo,
+                              primerLibro.libro,
+                              primerLibro
+                            )
+                          }
+                          className="btn btn-primary w-full"
+                          style={{ padding: '0.45rem', fontSize: '0.78rem' }}
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          <span>Calificar / Asignar Nota</span>
+                        </button>
+                      )}
                       <button
-                        onClick={() =>
-                          abrirModalCalificar(
-                            primerLibro.id_inscripcion_libro,
-                            alumnoSeleccionado.estudiante.nombre_completo,
-                            primerLibro.libro,
-                            primerLibro
-                          )
-                        }
-                        className="btn btn-primary w-full mt-auto"
-                        style={{ padding: '0.45rem', fontSize: '0.78rem' }}
+                        type="button"
+                        onClick={() => setReporteModo('boletin')}
+                        className="btn btn-secondary w-full"
+                        style={{ padding: '0.38rem', fontSize: '0.75rem', color: 'var(--military-gold-primary)' }}
                       >
-                        <Edit className="w-3.5 h-3.5" />
-                        <span>Calificar / Asignar Nota</span>
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Boletín Individual PDF</span>
                       </button>
-                    )}
+                    </div>
                   </div>
                 );
               })()}
@@ -924,6 +949,136 @@ export default function CalificacionesPage() {
           </div>
         </div>
       )}
+
+      {/* MODAL DE REPORTE INSTITUCIONAL: ACTA OFICIAL O BOLETÍN INDIVIDUAL */}
+      <InstitutionalReportModal
+        isOpen={reporteModo !== null}
+        onClose={() => setReporteModo(null)}
+        title={
+          reporteModo === 'boletin'
+            ? 'BOLETÍN INDIVIDUAL DE CALIFICACIONES'
+            : 'ACTA OFICIAL DE CALIFICACIONES POR PARALELO'
+        }
+        subtitle={
+          reporteModo === 'boletin' && alumnoSeleccionado
+            ? `${alumnoSeleccionado.estudiante.grado_militar ? alumnoSeleccionado.estudiante.grado_militar + ' ' : ''}${alumnoSeleccionado.estudiante.nombre_completo} · CI ${alumnoSeleccionado.estudiante.ci}${alumnoSeleccionado.estudiante.es_mejor_promedio ? ' · ★ MEJOR PROMEDIO' : ''}`
+            : `${infoParalelo?.paralelo || 'Paralelo'} · ${infoParalelo?.nivel || ''}`
+        }
+        codigoDoc={
+          reporteModo === 'boletin' && alumnoSeleccionado
+            ? `BOL-${alumnoSeleccionado.estudiante.id_estudiante}`
+            : `ACTA-${infoParalelo?.paralelo || idParaleloSeleccionado}`
+        }
+        usuarioEmisor={usuario?.nombre || 'Docente / Jefatura'}
+        csvFilename={
+          reporteModo === 'boletin' && alumnoSeleccionado
+            ? `boletin_${alumnoSeleccionado.estudiante.ci}.csv`
+            : `acta_calificaciones_${infoParalelo?.paralelo || idParaleloSeleccionado}.csv`
+        }
+        resumen={
+          reporteModo === 'boletin' && alumnoSeleccionado
+            ? [
+                { label: 'Estudiante', valor: alumnoSeleccionado.estudiante.nombre_completo },
+                { label: 'C.I.', valor: alumnoSeleccionado.estudiante.ci },
+                { label: 'Paralelo', valor: infoParalelo?.paralelo || '-' },
+                {
+                  label: 'Distinción',
+                  valor: alumnoSeleccionado.estudiante.es_mejor_promedio ? '★ Mejor Promedio' : 'Cursante Regular',
+                  highlight: alumnoSeleccionado.estudiante.es_mejor_promedio ? 'amber' : 'default',
+                },
+              ]
+            : [
+                { label: 'Paralelo', valor: infoParalelo?.paralelo || '-' },
+                { label: 'Evaluados', valor: alumnosFiltrados.length },
+                { label: 'Aprobados (>=71)', valor: statsParalelo.aprobados, highlight: 'emerald' },
+                { label: 'Promedio Curso', valor: statsParalelo.promedio, highlight: 'amber' },
+              ]
+        }
+        columns={
+          reporteModo === 'boletin'
+            ? [
+                { key: 'numero_libro', label: 'N°', align: 'center', render: (_r, i) => i + 1 },
+                { key: 'libro', label: 'Libro / Módulo' },
+                { key: 'nota_examen', label: 'Examen (80%)', align: 'center', render: (r) => r.nota_examen ?? '—' },
+                { key: 'nota_oral', label: 'Oral (10%)', align: 'center', render: (r) => r.nota_oral ?? '—' },
+                { key: 'nota_participacion', label: 'Part. (10%)', align: 'center', render: (r) => r.nota_participacion ?? '—' },
+                {
+                  key: 'nota_final',
+                  label: 'Nota Final',
+                  align: 'center',
+                  render: (r) => <strong>{r.nota_final ?? '—'}</strong>,
+                },
+                {
+                  key: 'estado_libro',
+                  label: 'Estado',
+                  align: 'center',
+                  render: (r) => (
+                    <span className={`font-bold ${r.aprobado ? 'text-emerald-700' : 'text-red-700'}`}>
+                      {r.nota_final !== null ? (r.aprobado ? 'APROBADO' : 'REPROBADO') : r.estado_libro || 'Pendiente'}
+                    </span>
+                  ),
+                },
+                { key: 'docente_calificador', label: 'Docente', render: (r) => r.docente_calificador || '—' },
+              ]
+            : [
+                { key: 'nro', label: '#', align: 'center', render: (_r, i) => i + 1, csvValue: (_r, i) => i + 1 },
+                { key: 'ci', label: 'C.I.', render: (r) => r.estudiante.ci, csvValue: (r) => r.estudiante.ci },
+                {
+                  key: 'nombre',
+                  label: 'Estudiante',
+                  render: (r) => (
+                    <div>
+                      <span className="font-bold">
+                        {r.estudiante.es_mejor_promedio ? '★ ' : ''}
+                        {r.estudiante.nombre_completo}
+                      </span>
+                      {r.estudiante.grado_militar && (
+                        <span className="block text-[9px] text-amber-700 font-semibold">
+                          {r.estudiante.grado_militar}
+                        </span>
+                      )}
+                    </div>
+                  ),
+                  csvValue: (r) => `${r.estudiante.es_mejor_promedio ? '[★] ' : ''}${r.estudiante.nombre_completo}`,
+                },
+                { key: 'libro', label: 'Libro', render: (r) => r.libros_evaluados?.[0]?.libro || 'Sin libro', csvValue: (r) => r.libros_evaluados?.[0]?.libro || 'Sin libro' },
+                { key: 'examen', label: 'Exam.', align: 'center', render: (r) => r.libros_evaluados?.[0]?.nota_examen ?? '—', csvValue: (r) => r.libros_evaluados?.[0]?.nota_examen ?? '' },
+                { key: 'oral', label: 'Oral', align: 'center', render: (r) => r.libros_evaluados?.[0]?.nota_oral ?? '—', csvValue: (r) => r.libros_evaluados?.[0]?.nota_oral ?? '' },
+                { key: 'part', label: 'Part.', align: 'center', render: (r) => r.libros_evaluados?.[0]?.nota_participacion ?? '—', csvValue: (r) => r.libros_evaluados?.[0]?.nota_participacion ?? '' },
+                {
+                  key: 'final',
+                  label: 'Final',
+                  align: 'center',
+                  render: (r) => <strong>{r.libros_evaluados?.[0]?.nota_final ?? '—'}</strong>,
+                  csvValue: (r) => r.libros_evaluados?.[0]?.nota_final ?? '',
+                },
+                {
+                  key: 'estado',
+                  label: 'Resultado',
+                  align: 'center',
+                  render: (r) => {
+                    const lib = r.libros_evaluados?.[0];
+                    if (!lib || lib.nota_final === null) return 'Pendiente';
+                    return (
+                      <span className={`font-bold ${lib.aprobado ? 'text-emerald-700' : 'text-red-700'}`}>
+                        {lib.aprobado ? 'APROBADO' : 'REPROBADO'}
+                      </span>
+                    );
+                  },
+                  csvValue: (r) => {
+                    const lib = r.libros_evaluados?.[0];
+                    if (!lib || lib.nota_final === null) return 'Pendiente';
+                    return lib.aprobado ? 'APROBADO' : 'REPROBADO';
+                  },
+                },
+              ]
+        }
+        rows={
+          reporteModo === 'boletin' && alumnoSeleccionado
+            ? alumnoSeleccionado.libros_evaluados || []
+            : alumnosFiltrados
+        }
+      />
     </div>
   );
 }

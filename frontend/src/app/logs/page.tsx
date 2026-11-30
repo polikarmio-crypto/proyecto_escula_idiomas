@@ -31,10 +31,13 @@ import {
   Layers,
   X,
   RotateCcw,
-  ArchiveRestore
+  ArchiveRestore,
+  Printer
 } from 'lucide-react';
 import { logger } from '@/utils/logger';
 import { invalidateCache } from '@/utils/swrCache';
+import InstitutionalReportModal from '@/components/workspace/InstitutionalReportModal';
+import DatabaseBackupsPanel from '@/components/workspace/DatabaseBackupsPanel';
 
 interface LogFolder {
   id: string;
@@ -132,12 +135,13 @@ export default function LogsViewerPage() {
   const [purging, setPurging] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'bitacora' | 'bajas'>('bitacora');
+  const [activeTab, setActiveTab] = useState<'bitacora' | 'bajas' | 'respaldos'>('bitacora');
   const [bajasModulo, setBajasModulo] = useState<ModuloBajaFilter>('todos');
   const [bajasSearch, setBajasSearch] = useState<string>('');
   const [bajasList, setBajasList] = useState<BajaRecord[]>([]);
   const [loadingBajas, setLoadingBajas] = useState<boolean>(false);
   const [restoringKey, setRestoringKey] = useState<string | null>(null);
+  const [modalReporte, setModalReporte] = useState<boolean>(false);
 
   const renderFolderIcon = (iconName: string, color: string) => {
     const props = { className: 'w-4 h-4', style: { color } };
@@ -455,6 +459,18 @@ export default function LogsViewerPage() {
                 </span>
               )}
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('respaldos')}
+              className={`px-2.5 py-0.5 rounded-[2px] text-[11px] font-mono font-bold transition flex items-center gap-1 ${
+                activeTab === 'respaldos'
+                  ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              <Database className="w-3 h-3" />
+              <span>Respaldos BD</span>
+            </button>
           </div>
 
           {activeTab === 'bitacora' && (
@@ -523,22 +539,49 @@ export default function LogsViewerPage() {
               >
                 <RefreshCw className={`w-3 h-3 ${loadingEntries ? 'animate-spin' : ''}`} />
               </button>
+
+              <button
+                type="button"
+                onClick={() => setModalReporte(true)}
+                className="btn btn-secondary text-xs px-2.5 py-1"
+                style={{ color: 'var(--military-gold-primary)' }}
+                title="Exportar Reporte de Bitácora de Auditoría PDF"
+              >
+                <Printer className="w-3 h-3" />
+                <span className="hidden sm:inline">Reporte PDF</span>
+              </button>
             </>
-          ) : (
-            <button
-              onClick={loadBajas}
-              disabled={loadingBajas}
-              className="btn btn-secondary text-xs px-2.5 py-1"
-              title="Actualizar papelera de registros dados de baja"
-            >
-              <RefreshCw className={`w-3 h-3 ${loadingBajas ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Sincronizar Bajas</span>
-            </button>
-          )}
+          ) : activeTab === 'bajas' ? (
+            <>
+              <button
+                onClick={loadBajas}
+                disabled={loadingBajas}
+                className="btn btn-secondary text-xs px-2.5 py-1"
+                title="Actualizar papelera de registros dados de baja"
+              >
+                <RefreshCw className={`w-3 h-3 ${loadingBajas ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Sincronizar Bajas</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalReporte(true)}
+                className="btn btn-secondary text-xs px-2.5 py-1"
+                style={{ color: 'var(--military-gold-primary)' }}
+                title="Exportar Reporte de Registros Dados de Baja PDF"
+              >
+                <Printer className="w-3 h-3" />
+                <span className="hidden sm:inline">Reporte PDF</span>
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
 
-      {activeTab === 'bajas' ? (
+      {activeTab === 'respaldos' ? (
+        <div className="flex-1 min-h-0 p-2.5 overflow-hidden">
+          <DatabaseBackupsPanel />
+        </div>
+      ) : activeTab === 'bajas' ? (
         <>
           {/* FILTRO DE MÓDULOS + BUSCADOR DE BAJAS */}
           <div className="shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-fine)] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
@@ -950,6 +993,66 @@ export default function LogsViewerPage() {
           </div>
         </div>
       )}
+      {/* Modal Reporte Institucional de Bitácora / Bajas Lógicas */}
+      <InstitutionalReportModal
+        isOpen={modalReporte}
+        onClose={() => setModalReporte(false)}
+        title={
+          activeTab === 'bajas'
+            ? 'REPORTE DE AUDITORÍA: REGISTROS DADOS DE BAJA'
+            : 'REPORTE DE BITÁCORA DE AUDITORÍA Y SEGURIDAD'
+        }
+        subtitle={
+          activeTab === 'bajas'
+            ? `Filtro de módulo: ${bajasModulo.toUpperCase()} · Papelera y Reactivación`
+            : `Categoría: ${activeFolderMeta?.name || selectedFolder} · Archivo: ${selectedFile || 'Actual'}`
+        }
+        codigoDoc={
+          activeTab === 'bajas'
+            ? `AUD-BAJAS-${new Date().toISOString().slice(0, 10)}`
+            : `AUD-LOG-${new Date().toISOString().slice(0, 10)}`
+        }
+        usuarioEmisor="Auditoría / Jefatura SACA"
+        csvFilename={
+          activeTab === 'bajas'
+            ? `bajas_logicas_${new Date().toISOString().slice(0, 10)}.csv`
+            : `bitacora_${selectedFolder}_${new Date().toISOString().slice(0, 10)}.csv`
+        }
+        resumen={
+          activeTab === 'bajas'
+            ? [
+                { label: 'Registros en Baja', valor: bajasFiltradas.length, highlight: 'amber' },
+                { label: 'Módulo Filtrado', valor: bajasModulo.toUpperCase() },
+              ]
+            : [
+                { label: 'Eventos en Vista', valor: entries.length },
+                { label: 'Nivel Error / Crítico', valor: (counters.ERROR || 0) + (counters.CRITICAL || 0), highlight: 'red' },
+                { label: 'Auditoría', valor: counters.AUDIT || 0, highlight: 'emerald' },
+              ]
+        }
+        columns={
+          activeTab === 'bajas'
+            ? [
+                { key: 'nro', label: '#', align: 'center', render: (_r, i) => i + 1, csvValue: (_r, i) => i + 1 },
+                { key: 'modulo_label', label: 'Módulo' },
+                { key: 'identificador', label: 'Identificador' },
+                { key: 'nombre', label: 'Registro / Descripción' },
+                { key: 'detalle', label: 'Detalle' },
+                { key: 'fecha_baja', label: 'Fecha de Baja', render: (r) => r.fecha_baja || '—' },
+                { key: 'usuario_responsable', label: 'Responsable' },
+              ]
+            : [
+                { key: 'nro', label: '#', align: 'center', render: (_r, i) => i + 1, csvValue: (_r, i) => i + 1 },
+                { key: 'timestamp', label: 'Marca Temporal' },
+                { key: 'level', label: 'Nivel', align: 'center' },
+                { key: 'action', label: 'Acción / Evento' },
+                { key: 'user', label: 'Usuario' },
+                { key: 'ip', label: 'Origen IP' },
+                { key: 'message', label: 'Detalle' },
+              ]
+        }
+        rows={activeTab === 'bajas' ? bajasFiltradas : entries}
+      />
     </div>
   );
 }

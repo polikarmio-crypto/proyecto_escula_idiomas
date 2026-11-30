@@ -12,12 +12,15 @@ import {
   KeyRound,
   AlertCircle,
   ShieldCheck,
-  RefreshCw
+  RefreshCw,
+  Database
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
+import DatabaseBackupsPanel from '@/components/workspace/DatabaseBackupsPanel';
 
 export default function ConfiguracionPage() {
   const { usuario } = useAuthRole();
+  const [activeSection, setActiveSection] = useState<'preferencias' | 'respaldos'>('preferencias');
   const [theme, setTheme] = useState<'light' | 'dark' | 'high-contrast'>('light');
   const [fontSize, setFontSize] = useState<'normal' | 'medium' | 'large'>('normal');
 
@@ -141,9 +144,31 @@ export default function ConfiguracionPage() {
 
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
-          <span className="text-xs font-bold text-[var(--text-main)] truncate hidden sm:inline">
-            Configuración del Cockpit
-          </span>
+          <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveSection('preferencias')}
+              className={`px-2.5 py-0.5 rounded-[2px] text-[11px] font-mono font-bold transition ${
+                activeSection === 'preferencias'
+                  ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              Preferencias & Clave
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection('respaldos')}
+              className={`px-2.5 py-0.5 rounded-[2px] text-[11px] font-mono font-bold transition flex items-center gap-1 ${
+                activeSection === 'respaldos'
+                  ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              <Database className="w-3 h-3" />
+              <span>Respaldos y Recuperación de BD</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -155,8 +180,13 @@ export default function ConfiguracionPage() {
         </div>
       </div>
 
-      {/* 2. ÁREA DE PANELES PARALELOS (100% CERO SCROLL EXTERNO) */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-2.5 p-2.5 overflow-hidden">
+      {activeSection === 'respaldos' ? (
+        <div className="flex-1 min-h-0 p-2.5 overflow-hidden">
+          <DatabaseBackupsPanel />
+        </div>
+      ) : (
+        /* 2. ÁREA DE PANELES PARALELOS (100% CERO SCROLL EXTERNO) */
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-2.5 p-2.5 overflow-hidden">
         {/* Panel Izquierdo: Apariencia, Tema y Escala Tipográfica */}
         <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs overflow-hidden">
           <div className="space-y-3">
@@ -352,6 +382,7 @@ export default function ConfiguracionPage() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

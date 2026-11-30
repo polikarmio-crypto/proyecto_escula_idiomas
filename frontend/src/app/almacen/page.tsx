@@ -15,13 +15,15 @@ import {
   BookOpen,
   ArrowUpDown,
   Truck,
-  Trash2
+  Trash2,
+  Printer
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
+import InstitutionalReportModal from '@/components/workspace/InstitutionalReportModal';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
@@ -55,6 +57,7 @@ export default function AlmacenPage() {
   const [modalPedido, setModalPedido] = useState(false);
   const [modalBajaAlmacen, setModalBajaAlmacen] = useState<{ id: number; nombre: string } | null>(null);
   const [procesandoBaja, setProcesandoBaja] = useState(false);
+  const [modalReporte, setModalReporte] = useState(false);
 
   const [formMov, setFormMov] = useState({
     id_almacen_libro: 1,
@@ -372,6 +375,18 @@ export default function AlmacenPage() {
               />
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => setModalReporte(true)}
+            disabled={inventario.length === 0}
+            className="btn btn-secondary"
+            style={{ padding: '0.2rem 0.6rem', fontSize: '0.72rem', height: '28px', color: 'var(--military-gold-primary)' }}
+            title="Generar Reporte de Inventario, Stock Crítico y Reposición"
+          >
+            <Printer className="w-3 h-3" />
+            <span className="hidden sm:inline">Inventario PDF</span>
+          </button>
 
           <button
             onClick={() => setModalMovimiento(true)}
@@ -870,6 +885,52 @@ export default function AlmacenPage() {
         descripcion="El libro dejará de mostrarse en el inventario operativo y alertas ROP. Puede reactivarse en cualquier momento desde /logs."
         loading={procesandoBaja}
         labelBoton="Ejecutar Baja"
+      />
+
+      {/* Modal de Reporte Institucional: Inventario, Stock Crítico y Reposición */}
+      <InstitutionalReportModal
+        isOpen={modalReporte}
+        onClose={() => setModalReporte(false)}
+        title="REPORTE DE INVENTARIO ACTUAL, STOCK CRÍTICO Y REPOSICIÓN"
+        subtitle="Control Logístico de Libros y Material Bibliográfico · SACA - EIE"
+        codigoDoc={`INV-ALM-${new Date().toISOString().slice(0, 10)}`}
+        usuarioEmisor={rolConfig.titulo}
+        csvFilename={`inventario_almacen_${new Date().toISOString().slice(0, 10)}.csv`}
+        resumen={[
+          { label: 'Títulos Activos', valor: resumen?.total_titulos ?? inventario.length },
+          { label: 'Unidades en Stock', valor: resumen?.total_unidades ?? inventario.reduce((a, b) => a + (b.stock_actual || 0), 0), highlight: 'emerald' },
+          { label: 'Alertas Bajo ROP', valor: resumen?.bajo_rop ?? alertasRop.length, highlight: 'amber' },
+          { label: 'Órdenes Pendientes', valor: pedidos.filter((p) => p.estado_pedido === 'Pendiente').length, highlight: 'red' },
+        ]}
+        columns={[
+          { key: 'nro', label: '#', align: 'center', render: (_r, i) => i + 1, csvValue: (_r, i) => i + 1 },
+          { key: 'libro', label: 'Texto / Libro' },
+          {
+            key: 'idioma_nivel',
+            label: 'Idioma y Nivel',
+            render: (r) => `${r.idioma || '-'} · ${r.nivel || '-'}`,
+            csvValue: (r) => `${r.idioma || '-'} - ${r.nivel || '-'}`,
+          },
+          { key: 'stock_actual', label: 'Stock Actual', align: 'center', render: (r) => <strong>{r.stock_actual}</strong> },
+          { key: 'punto_reorden_rop', label: 'ROP', align: 'center' },
+          { key: 'stock_minimo', label: 'Mín.', align: 'center' },
+          { key: 'stock_maximo', label: 'Máx.', align: 'center' },
+          {
+            key: 'estado_stock',
+            label: 'Estado Logístico',
+            align: 'center',
+            render: (r) =>
+              r.alerta_critica ? (
+                <span className="font-bold text-red-700">CRÍTICO</span>
+              ) : r.requiere_reposicion ? (
+                <span className="font-bold text-amber-700">BAJO ROP</span>
+              ) : (
+                <span className="font-bold text-emerald-700">ÓPTIMO</span>
+              ),
+            csvValue: (r) => (r.alerta_critica ? 'CRÍTICO' : r.requiere_reposicion ? 'BAJO ROP' : 'ÓPTIMO'),
+          },
+        ]}
+        rows={inventario}
       />
     </div>
   );

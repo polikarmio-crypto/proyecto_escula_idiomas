@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AsistenciaController;
 use App\Http\Controllers\Api\MetodosNumericosController;
 use App\Http\Controllers\Api\LogViewerController;
+use App\Http\Controllers\Api\BackupController;
+use App\Http\Controllers\Api\ReporteController;
 
 Route::prefix('v1')->group(function () {
 
@@ -193,5 +195,21 @@ Route::prefix('v1')->group(function () {
         Route::delete('/clear', [LogViewerController::class, 'clear']);
         Route::get('/bajas', [LogViewerController::class, 'bajasRegistros']);
         Route::post('/bajas/{modulo}/{id}/restaurar', [LogViewerController::class, 'restaurarRegistro']);
+    });
+
+    Route::prefix('backups')->group(function () {
+        Route::get('/', [BackupController::class, 'index']);
+        Route::post('/ejecutar', [BackupController::class, 'ejecutar']);
+        Route::get('/descargar/{filename}', [BackupController::class, 'descargar']);
+    });
+
+    Route::prefix('reportes')->group(function () {
+        Route::get('/calificaciones', [ReporteController::class, 'calificaciones']);
+        Route::get('/estudiantes', [ReporteController::class, 'estudiantes']);
+        Route::get('/docentes', [ReporteController::class, 'docentes']);
+        Route::get('/cajas', [ReporteController::class, 'cajas']);
+        Route::get('/almacen', [ReporteController::class, 'almacen']);
+        Route::get('/paralelos', [ReporteController::class, 'paralelos']);
+        Route::get('/logs', [ReporteController::class, 'logs']);
     });
 });

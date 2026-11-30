@@ -30,6 +30,7 @@ import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
+import InstitutionalReportModal from '@/components/workspace/InstitutionalReportModal';
 
 interface EstudianteItem {
   id: number;
@@ -88,6 +89,34 @@ export default function EstudiantesPage() {
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modoEdicion, setModoEdicion] = useState(false);
+  const [reporteModo, setReporteModo] = useState<null | 'nomina' | 'ficha'>(null);
+  const [reporteFilas, setReporteFilas] = useState<any[]>([]);
+  const [reporteResumen, setReporteResumen] = useState<any[]>([]);
+  const [cargandoReporte, setCargandoReporte] = useState(false);
+
+  const abrirNominaOficial = async () => {
+    setReporteModo('nomina');
+    setCargandoReporte(true);
+    try {
+      const params = new URLSearchParams();
+      if (filtroTipo !== 'TODOS') params.set('tipo', filtroTipo === 'MILITAR' ? 'Militar' : 'Civil');
+      if (filtroIdioma) params.set('idioma', filtroIdioma);
+      if (filtroParalelo) params.set('paralelo', filtroParalelo);
+      if (busqueda.trim()) params.set('search', busqueda.trim());
+      const res = await fetch(`/api/v1/reportes/estudiantes?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setReporteFilas(data.filas || []);
+        setReporteResumen(data.resumen || []);
+      } else {
+        setReporteFilas([]);
+      }
+    } catch {
+      setReporteFilas([]);
+    } finally {
+      setCargandoReporte(false);
+    }
+  };
   const [idSeleccionado, setIdSeleccionado] = useState<number | null>(null);
   const [modalCredenciales, setModalCredenciales] = useState(false);
   const [credencialesCreadas, setCredencialesCreadas] = useState<any | null>(null);
@@ -465,6 +494,17 @@ export default function EstudiantesPage() {
           </form>
 
           <button
+            type="button"
+            onClick={abrirNominaOficial}
+            className="btn btn-secondary"
+            style={{ padding: '0.2rem 0.6rem', fontSize: '0.72rem', height: '28px', color: 'var(--military-gold-primary)' }}
+            title="Generar Nómina Oficial de Estudiantes (PDF / CSV)"
+          >
+            <Printer className="w-3 h-3" />
+            <span className="hidden sm:inline">Nómina PDF</span>
+          </button>
+
+          <button
             onClick={abrirModalNuevo}
             className="btn btn-primary"
             style={{ padding: '0.2rem 0.65rem', fontSize: '0.72rem', height: '28px' }}
@@ -764,6 +804,16 @@ export default function EstudiantesPage() {
                   >
                     <Edit className="w-3.5 h-3.5" />
                     <span>Editar Expediente</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setReporteModo('ficha')}
+                    className="btn btn-secondary w-full"
+                    style={{ padding: '0.35rem', fontSize: '0.72rem', color: 'var(--military-gold-primary)' }}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Ficha Individual PDF</span>
                   </button>
 
                   <button
@@ -1104,6 +1154,78 @@ export default function EstudiantesPage() {
         descripcion="Esta acción removerá físicamente el expediente del estudiante y su usuario de acceso. Solo es permitida porque el estudiante ya cuenta con baja lógica previa."
         esFisica
         labelBoton="Sí, Eliminar Definitivamente"
+      />
+
+      {/* Modal de Reporte Institucional: Nómina Oficial o Ficha Individual */}
+      <InstitutionalReportModal
+        isOpen={reporteModo !== null}
+        onClose={() => setReporteModo(null)}
+        loading={reporteModo === 'nomina' && cargandoReporte}
+        title={
+          reporteModo === 'ficha'
+            ? 'FICHA INDIVIDUAL DE ESTUDIANTE'
+            : 'NÓMINA OFICIAL DE ESTUDIANTES MATRICULADOS'
+        }
+        subtitle={
+          reporteModo === 'ficha' && estudianteSeleccionado
+            ? `${estudianteSeleccionado.codigo_eie || estudianteSeleccionado.codigoMatricula} · ${estudianteSeleccionado.nombres} ${estudianteSeleccionado.apellidos}`
+            : `Filtros: ${filtroTipo}${filtroIdioma ? ` · ${filtroIdioma}` : ''}${filtroParalelo ? ` · ${filtroParalelo}` : ''}`
+        }
+        codigoDoc={
+          reporteModo === 'ficha' && estudianteSeleccionado
+            ? `FICHA-${estudianteSeleccionado.id_estudiante || estudianteSeleccionado.id}`
+            : `NOM-EST-${new Date().toISOString().slice(0, 10)}`
+        }
+        usuarioEmisor={rolConfig.titulo}
+        csvFilename={
+          reporteModo === 'ficha' && estudianteSeleccionado
+            ? `ficha_${estudianteSeleccionado.ci}.csv`
+            : `nomina_estudiantes_${new Date().toISOString().slice(0, 10)}.csv`
+        }
+        resumen={
+          reporteModo === 'ficha' && estudianteSeleccionado
+            ? [
+                { label: 'Código EIE', valor: estudianteSeleccionado.codigo_eie || estudianteSeleccionado.codigoMatricula },
+                { label: 'C.I.', valor: estudianteSeleccionado.ci },
+                { label: 'Tipo', valor: estudianteSeleccionado.gradoMilitar || estudianteSeleccionado.tipo },
+                { label: 'Estado', valor: estudianteSeleccionado.estado, highlight: 'emerald' },
+              ]
+            : reporteResumen
+        }
+        columns={
+          reporteModo === 'ficha'
+            ? [
+                { key: 'campo', label: 'Campo del Expediente' },
+                { key: 'valor', label: 'Registro Institucional' },
+              ]
+            : [
+                { key: 'nro', label: '#', align: 'center' },
+                { key: 'codigo_eie', label: 'Código EIE' },
+                { key: 'ci', label: 'C.I.' },
+                { key: 'nombre', label: 'Apellidos y Nombres' },
+                { key: 'tipo', label: 'Tipo', align: 'center' },
+                { key: 'grado', label: 'Grado / Cat.' },
+                { key: 'idioma', label: 'Idioma' },
+                { key: 'paralelo', label: 'Paralelo' },
+                { key: 'telefono', label: 'Teléfono' },
+              ]
+        }
+        rows={
+          reporteModo === 'ficha' && estudianteSeleccionado
+            ? [
+                { campo: 'Nombre Completo', valor: `${estudianteSeleccionado.nombres} ${estudianteSeleccionado.apellidos}` },
+                { campo: 'Código Institucional (EIE)', valor: estudianteSeleccionado.codigo_eie || estudianteSeleccionado.codigoMatricula || '—' },
+                { campo: 'Cédula de Identidad', valor: estudianteSeleccionado.ci },
+                { campo: 'Categoría / Grado', valor: estudianteSeleccionado.gradoMilitar ? `${estudianteSeleccionado.tipo} (${estudianteSeleccionado.gradoMilitar})` : estudianteSeleccionado.tipo },
+                { campo: 'Unidad Militar', valor: estudianteSeleccionado.unidadMilitar || 'N/A' },
+                { campo: 'Idioma / Nivel Actual', valor: `${estudianteSeleccionado.idiomaActual || 'Sin asignar'}${estudianteSeleccionado.nivelActual ? ` - ${estudianteSeleccionado.nivelActual}` : ''}` },
+                { campo: 'Paralelo Asignado', valor: estudianteSeleccionado.paralelo || 'Sin asignar' },
+                { campo: 'Teléfono', valor: estudianteSeleccionado.telefono || '—' },
+                { campo: 'Correo Institucional', valor: estudianteSeleccionado.correo || '—' },
+                { campo: 'Dirección', valor: estudianteSeleccionado.direccion || '—' },
+              ]
+            : reporteFilas
+        }
       />
     </div>
   );

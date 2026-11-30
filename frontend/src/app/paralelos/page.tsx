@@ -20,12 +20,14 @@ import {
   UserCheck,
   UserPlus,
   Trash2,
+  Printer,
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
+import InstitutionalReportModal from '@/components/workspace/InstitutionalReportModal';
 
 export default function ParalelosPage() {
   const { rolActivo, esJefeAcademico, esDocente, esAdmin, usuario } = useAuthRole();
@@ -58,6 +60,7 @@ export default function ParalelosPage() {
   const [idDocenteSeleccionado, setIdDocenteSeleccionado] = useState('');
   const [idEstudianteSeleccionado, setIdEstudianteSeleccionado] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [modalReporte, setModalReporte] = useState(false);
 
   const [formParalelo, setFormParalelo] = useState({
     codigo_paralelo: '',
@@ -462,6 +465,17 @@ export default function ParalelosPage() {
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Sync</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setModalReporte(true)}
+          disabled={paralelosVisibles.length === 0}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[3px] border transition cursor-pointer disabled:opacity-50"
+          style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-fine)', color: 'var(--military-gold-primary)' }}
+          title="Exportar Reporte de Paralelos y Cupos PDF"
+        >
+          <Printer className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Reporte PDF</span>
         </button>
         {puedeCrear && (
           <button
@@ -1015,6 +1029,85 @@ export default function ParalelosPage() {
         descripcion="Esta acción eliminará permanentemente el paralelo y sus asignaciones docentes de la base de datos. Solo es permitida si el paralelo está inactivo y no tiene estudiantes matriculados."
         esFisica
         labelBoton="Sí, Eliminar Definitivamente"
+      />
+
+      {/* Modal Reporte Institucional de Paralelos y Cupos */}
+      <InstitutionalReportModal
+        isOpen={modalReporte}
+        onClose={() => setModalReporte(false)}
+        title="REPORTE OFICIAL DE PARALELOS, CUPOS Y ASIGNACIÓN DOCENTE"
+        subtitle="Distribución Académica de Cursos Activos · SACA - EIE"
+        codigoDoc={`REP-PAR-${new Date().toISOString().slice(0, 10)}`}
+        usuarioEmisor={usuario?.nombre || rolActivo}
+        csvFilename={`paralelos_cupos_${new Date().toISOString().slice(0, 10)}.csv`}
+        resumen={[
+          { label: 'Paralelos Listados', valor: paralelosVisibles.length },
+          {
+            label: 'Total Inscritos',
+            valor: paralelosVisibles.reduce((acc, p) => acc + Number(p.inscritos_activos ?? p.inscritos ?? 0), 0),
+            highlight: 'emerald',
+          },
+          {
+            label: 'Con Docente Asignado',
+            valor: paralelosVisibles.filter((p) => Boolean(p.docente_actual)).length,
+            highlight: 'amber',
+          },
+        ]}
+        columns={[
+          { key: 'nro', label: '#', align: 'center', render: (_r, i) => i + 1, csvValue: (_r, i) => i + 1 },
+          { key: 'codigo_paralelo', label: 'Código' },
+          {
+            key: 'idioma_nivel',
+            label: 'Idioma y Nivel',
+            render: (r) =>
+              `${typeof r.idioma === 'string' ? r.idioma : r.nivel?.programa?.idioma?.nombre_idioma || '-'} · ${
+                typeof r.nivel === 'string' ? r.nivel : r.nivel?.nombre_nivel || '-'
+              }`,
+            csvValue: (r) =>
+              `${typeof r.idioma === 'string' ? r.idioma : r.nivel?.programa?.idioma?.nombre_idioma || '-'} - ${
+                typeof r.nivel === 'string' ? r.nivel : r.nivel?.nombre_nivel || '-'
+              }`,
+          },
+          {
+            key: 'docente',
+            label: 'Docente',
+            render: (r) =>
+              typeof r.docente_actual === 'string'
+                ? r.docente_actual
+                : r.docente_actual?.nombre_docente
+                ? `${r.docente_actual.nombre_docente} ${r.docente_actual.apellido_docente}`
+                : 'Sin asignar',
+            csvValue: (r) =>
+              typeof r.docente_actual === 'string'
+                ? r.docente_actual
+                : r.docente_actual?.nombre_docente
+                ? `${r.docente_actual.nombre_docente} ${r.docente_actual.apellido_docente}`
+                : 'Sin asignar',
+          },
+          {
+            key: 'aula',
+            label: 'Aula / Horario',
+            render: (r) =>
+              `${typeof r.aula === 'string' ? r.aula : r.aula?.nombre_aula || 'Por asignar'}${
+                r.horario ? ` (${typeof r.horario === 'string' ? r.horario : `${r.horario.hora_inicio_horario}-${r.horario.hora_fin_horario}`})` : ''
+              }`,
+            csvValue: (r) => (typeof r.aula === 'string' ? r.aula : r.aula?.nombre_aula || 'Por asignar'),
+          },
+          {
+            key: 'cupos',
+            label: 'Cupos',
+            align: 'center',
+            render: (r) => `${r.inscritos_activos ?? r.inscritos ?? 0} / ${r.capacidad_maxima_paralelo ?? 30}`,
+            csvValue: (r) => `${r.inscritos_activos ?? r.inscritos ?? 0} / ${r.capacidad_maxima_paralelo ?? 30}`,
+          },
+          {
+            key: 'estado_paralelo',
+            label: 'Estado',
+            align: 'center',
+            render: (r) => <span className="font-bold text-emerald-700">{r.estado_paralelo || 'Abierto'}</span>,
+          },
+        ]}
+        rows={paralelosVisibles}
       />
     </div>
   );

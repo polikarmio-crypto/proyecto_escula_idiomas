@@ -61,3 +61,6 @@ Thumbs.db
 *.jpg
 *.png
 *.jpeg
+
+backups/*.sql
+!backups/.gitkeep

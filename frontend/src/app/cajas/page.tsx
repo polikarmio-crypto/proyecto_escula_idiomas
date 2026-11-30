@@ -28,6 +28,7 @@ import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
+import InstitutionalReportModal from '@/components/workspace/InstitutionalReportModal';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
@@ -51,6 +52,8 @@ export default function CajasPage() {
   const [turnoEnAtencion, setTurnoEnAtencion] = useState<any | null>(null);
   const [miFicha, setMiFicha] = useState<any | null>(null);
   const [tipoTramiteFicha, setTipoTramiteFicha] = useState<'regular' | 'libros'>('regular');
+  const [reporteModo, setReporteModo] = useState<null | 'arqueo' | 'recibo'>(null);
+  const [reciboSeleccionado, setReciboSeleccionado] = useState<any | null>(null);
 
   // Modal y formulario de cobro desde turno
   const [modalPago, setModalPago] = useState(false);
@@ -536,6 +539,18 @@ export default function CajasPage() {
 
         {/* Acciones de la derecha */}
         <div className="flex items-center gap-2 shrink-0">
+          {puedeOperarCaja && (
+            <button
+              type="button"
+              onClick={() => setReporteModo('arqueo')}
+              className="btn btn-secondary"
+              style={{ padding: '0.2rem 0.55rem', fontSize: '0.70rem', height: '28px', color: 'var(--military-gold-primary)' }}
+              title="Generar Reporte Oficial de Arqueo y Recaudaciones"
+            >
+              <Printer className="w-3 h-3" />
+              <span className="hidden sm:inline">Arqueo PDF</span>
+            </button>
+          )}
           <button
             onClick={() => cargarDatosCaja(undefined, undefined, true)}
             disabled={loading}
@@ -1097,9 +1112,17 @@ export default function CajasPage() {
                       <TableSkeletonRows rows={pageSizeHistorial} columns={7} rowHeight={56} />
                     ) : (
                       historialPaginado.map((p) => (
-                        <tr key={p.id_pago} className="row-2line min-h-[56px] h-[56px]">
+                        <tr
+                          key={p.id_pago}
+                          onClick={() => {
+                            setReciboSeleccionado(p);
+                            setReporteModo('recibo');
+                          }}
+                          title="Clic para imprimir Comprobante Individual de Pago"
+                          className="row-2line min-h-[56px] h-[56px] cursor-pointer hover:bg-[var(--bg-surface-hover)]"
+                        >
                           <td className="font-mono font-bold text-[#D97706] dark:text-[#F59E0B] whitespace-nowrap">
-                            #{p.id_pago}
+                            #{p.id_pago} <Printer className="w-3 h-3 inline ml-0.5 opacity-60" />
                           </td>
                           <td>
                             <div className="font-semibold text-[var(--text-main)] truncate max-w-[220px] leading-tight">
@@ -1407,15 +1430,143 @@ export default function CajasPage() {
               <p className="text-[var(--text-muted)]">Monto Cobrado: <strong className="text-emerald-600 dark:text-emerald-400 font-bold text-sm">{comprobanteEmitido.monto_pago} Bs.</strong></p>
               <p className="text-[var(--text-muted)]">Fecha de Operación: <strong className="text-[var(--text-main)]">{new Date(comprobanteEmitido.fecha_pago).toLocaleString('es-BO')}</strong></p>
             </div>
-            <button
-              onClick={() => setComprobanteEmitido(null)}
-              className="w-full py-2 bg-[#F59E0B] hover:bg-[#D97706] text-zinc-950 font-black rounded-[2px] text-xs uppercase tracking-wider shadow-sm"
-            >
-              Cerrar e Imprimir Recibo
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setReciboSeleccionado(comprobanteEmitido);
+                  setComprobanteEmitido(null);
+                  setReporteModo('recibo');
+                }}
+                className="flex-1 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-zinc-950 font-black rounded-[2px] text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimir Recibo PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => setComprobanteEmitido(null)}
+                className="px-3 py-2 border border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--text-main)] font-bold rounded-[2px] text-xs"
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      {/* Modal de Reporte Institucional: Arqueo de Caja o Recibo Individual */}
+      <InstitutionalReportModal
+        isOpen={reporteModo !== null}
+        onClose={() => setReporteModo(null)}
+        title={
+          reporteModo === 'recibo'
+            ? 'COMPROBANTE OFICIAL DE PAGO Y RECAUDACIÓN'
+            : 'REPORTE DE ARQUEO Y RECAUDACIONES DE CAJA'
+        }
+        subtitle={
+          reporteModo === 'recibo' && reciboSeleccionado
+            ? `Recibo Oficial N° ${String(reciboSeleccionado.id_pago).padStart(6, '0')} · ${reciboSeleccionado.caja?.nombre_caja || 'Ventanilla'}`
+            : `Ventanillas Activas · Filtro actual: ${busquedaHistorial || 'Todas las recaudaciones'}`
+        }
+        codigoDoc={
+          reporteModo === 'recibo' && reciboSeleccionado
+            ? `REC-${String(reciboSeleccionado.id_pago).padStart(6, '0')}`
+            : `ARQ-${new Date().toISOString().slice(0, 10)}`
+        }
+        usuarioEmisor={usuario?.nombre || rolConfig.titulo}
+        csvFilename={
+          reporteModo === 'recibo' && reciboSeleccionado
+            ? `recibo_pago_${reciboSeleccionado.id_pago}.csv`
+            : `arqueo_cajas_${new Date().toISOString().slice(0, 10)}.csv`
+        }
+        resumen={
+          reporteModo === 'recibo' && reciboSeleccionado
+            ? [
+                { label: 'N° Recibo', valor: `#${reciboSeleccionado.id_pago}` },
+                {
+                  label: 'Estudiante / Titular',
+                  valor: `${reciboSeleccionado.estudiante?.nombre_estudiante || reciboSeleccionado.estudiante?.nombre_completo || 'Estudiante'} ${reciboSeleccionado.estudiante?.apellido_estudiante || ''}`.trim(),
+                },
+                { label: 'Concepto', valor: reciboSeleccionado.tipoPago?.nombre_tipo_pago || 'Arancel' },
+                { label: 'Total Pagado', valor: `Bs. ${Number(reciboSeleccionado.monto_pago || 0).toFixed(2)}`, highlight: 'emerald' },
+              ]
+            : [
+                { label: 'Transacciones', valor: historialFiltrado.length },
+                {
+                  label: 'Total Recaudado',
+                  valor: `Bs. ${historialFiltrado.reduce((acc, p) => acc + Number(p.monto_pago || 0), 0).toFixed(2)}`,
+                  highlight: 'emerald',
+                },
+                { label: 'En Espera Cola', valor: metricas?.en_espera ?? colaEspera.length, highlight: 'amber' },
+              ]
+        }
+        columns={
+          reporteModo === 'recibo'
+            ? [
+                { key: 'detalle', label: 'Concepto / Rubro' },
+                { key: 'valor', label: 'Detalle Oficial', align: 'right' },
+              ]
+            : [
+                { key: 'id_pago', label: 'Recibo #', align: 'center', render: (r) => `#${r.id_pago}`, csvValue: (r) => r.id_pago },
+                {
+                  key: 'fecha',
+                  label: 'Fecha / Hora',
+                  render: (r) => (r.fecha_pago ? new Date(r.fecha_pago).toLocaleString('es-BO') : '—'),
+                  csvValue: (r) => r.fecha_pago || '',
+                },
+                {
+                  key: 'estudiante',
+                  label: 'Estudiante / C.I.',
+                  render: (r) => `${r.estudiante?.nombre_estudiante || r.estudiante?.nombre_completo || 'N/A'} ${r.estudiante?.apellido_estudiante || ''} (${r.estudiante?.ci_estudiante || '—'})`,
+                  csvValue: (r) => `${r.estudiante?.nombre_estudiante || ''} ${r.estudiante?.apellido_estudiante || ''}`.trim(),
+                },
+                {
+                  key: 'concepto',
+                  label: 'Concepto Arancelario',
+                  render: (r) => r.tipoPago?.nombre_tipo_pago || 'Arancel',
+                  csvValue: (r) => r.tipoPago?.nombre_tipo_pago || 'Arancel',
+                },
+                {
+                  key: 'caja',
+                  label: 'Ventanilla',
+                  render: (r) => r.caja?.nombre_caja || `Ventanilla ${r.id_caja || 1}`,
+                  csvValue: (r) => r.caja?.nombre_caja || `Ventanilla ${r.id_caja || 1}`,
+                },
+                {
+                  key: 'monto_pago',
+                  label: 'Monto (Bs.)',
+                  align: 'right',
+                  render: (r) => <strong>{Number(r.monto_pago || 0).toFixed(2)} Bs.</strong>,
+                  csvValue: (r) => Number(r.monto_pago || 0).toFixed(2),
+                },
+              ]
+        }
+        rows={
+          reporteModo === 'recibo' && reciboSeleccionado
+            ? [
+                { detalle: 'Número de Comprobante Oficial', valor: `#${reciboSeleccionado.id_pago}` },
+                {
+                  detalle: 'Beneficiario / Estudiante',
+                  valor: `${reciboSeleccionado.estudiante?.nombre_estudiante || reciboSeleccionado.estudiante?.nombre_completo || 'Estudiante'} ${reciboSeleccionado.estudiante?.apellido_estudiante || ''}`.trim(),
+                },
+                { detalle: 'Cédula de Identidad', valor: reciboSeleccionado.estudiante?.ci_estudiante || reciboSeleccionado.estudiante?.ci || '—' },
+                { detalle: 'Concepto de Pago', valor: reciboSeleccionado.tipoPago?.nombre_tipo_pago || 'Arancel Académico' },
+                { detalle: 'Ventanilla / Caja Operadora', valor: reciboSeleccionado.caja?.nombre_caja || `Ventanilla ${reciboSeleccionado.id_caja || 1}` },
+                { detalle: 'Fecha y Hora de Transacción', valor: reciboSeleccionado.fecha_pago ? new Date(reciboSeleccionado.fecha_pago).toLocaleString('es-BO') : '—' },
+                { detalle: 'IMPORTE TOTAL CANCELADO (BOLIVIANOS)', valor: `Bs. ${Number(reciboSeleccionado.monto_pago || 0).toFixed(2)}` },
+              ]
+            : historialFiltrado
+        }
+        firmas={
+          reporteModo === 'recibo'
+            ? [
+                { nombre: usuario?.nombre || 'Cajero de Turno', cargo: 'Recibí Conforme · Tesorería EIE' },
+                { nombre: 'Interesado / Estudiante', cargo: 'Entregué Conforme' },
+              ]
+            : undefined
+        }
+      />
     </div>
   );
 }

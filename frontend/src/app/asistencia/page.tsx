@@ -610,9 +610,9 @@ export default function AsistenciaPage() {
       </div>
 
       {modalPdf && reportePdf && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="printable-report-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="bg-white text-neutral-900 rounded-xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-neutral-200">
-            <div className="sticky top-0 bg-neutral-100 px-6 py-4 border-b border-neutral-300 flex items-center justify-between z-10">
+            <div className="no-print sticky top-0 bg-neutral-100 px-6 py-4 border-b border-neutral-300 flex items-center justify-between z-10">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-emerald-700" />
                 <h3 className="text-base font-bold text-neutral-900">

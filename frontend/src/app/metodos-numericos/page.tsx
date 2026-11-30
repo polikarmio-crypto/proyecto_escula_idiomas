@@ -6,7 +6,6 @@ import {
   Activity,
   FileText,
   Users,
-  GraduationCap,
   AlertTriangle,
   RefreshCw,
 } from 'lucide-react';
@@ -24,19 +23,64 @@ interface PuntoDato {
 
 interface CalificacionRegistro {
   libro: number;
+  nombre_libro?: string;
   nota: number;
+}
+
+interface IdiomaOpt {
+  id_idioma: number;
+  nombre_idioma: string;
+}
+
+interface LibroCatalogoMon {
+  id_libro: number;
+  numero_libro: number;
+  nombre_libro: string;
+  id_nivel: number;
+  numero_nivel?: number;
+  nombre_nivel: string;
+  id_idioma: number;
+  nombre_idioma: string;
+  promedio_nota: number | null;
+  evaluaciones_count: number;
 }
 
 interface ParaleloOpt {
   id_paralelo: number;
-  codigo: string;
+  codigo?: string;
+  codigo_paralelo?: string;
+  id_idioma?: number;
+  nombre_idioma?: string;
+  id_nivel?: number;
+  nombre_nivel?: string;
   idioma?: string;
   nivel?: string;
 }
 
 interface EstudianteOpt {
+  id?: number;
   id_estudiante: number;
+  codigo_eie?: string;
+  ci?: string;
   nombre_completo: string;
+  grado_categoria?: string;
+  id_paralelo?: number;
+  codigo_paralelo?: string;
+  id_nivel?: number;
+  nombre_nivel?: string;
+  id_idioma?: number;
+  nombre_idioma?: string;
+  notas_por_libro?: {
+    id_libro?: number;
+    libro: string;
+    numero_libro?: number;
+    id_nivel?: number;
+    nombre_nivel?: string;
+    id_idioma?: number;
+    nombre_idioma?: string;
+    nota: number;
+  }[];
+  promedio_actual?: number | null;
   calificaciones?: CalificacionRegistro[];
 }
 
@@ -45,12 +89,14 @@ function SparkLine({
   color = '#10B981',
   extraPoint,
   extraColor = '#F59E0B',
+  referenceY,
   height = 100,
 }: {
   series: { x: number; y: number }[];
   color?: string;
   extraPoint?: { x: number; y: number };
   extraColor?: string;
+  referenceY?: number;
   height?: number;
 }) {
   const all = extraPoint ? [...series, extraPoint] : series;
@@ -58,8 +104,10 @@ function SparkLine({
 
   const minX = Math.min(...all.map((p) => p.x));
   const maxX = Math.max(...all.map((p) => p.x));
-  const minY = Math.min(...all.map((p) => p.y));
-  const maxY = Math.max(...all.map((p) => p.y));
+  const yValues = all.map((p) => p.y);
+  if (referenceY !== undefined) yValues.push(referenceY);
+  const minY = Math.min(...yValues, 0);
+  const maxY = Math.max(...yValues, 100);
 
   const W = 400;
   const H = height;
@@ -80,6 +128,7 @@ function SparkLine({
   ].join(' ');
 
   const extraSvg = extraPoint ? toSvg(extraPoint) : null;
+  const refSvgY = referenceY !== undefined ? toSvg({ x: minX, y: referenceY }).sy : null;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-full" preserveAspectRatio="none">
@@ -88,6 +137,19 @@ function SparkLine({
         <line key={f} x1={pad} y1={H * f} x2={W - pad} y2={H * f}
           stroke="currentColor" strokeOpacity={0.1} strokeWidth={1} strokeDasharray="4 4" className="text-zinc-500" />
       ))}
+
+      {refSvgY !== null && (
+        <line
+          x1={pad}
+          y1={refSvgY}
+          x2={W - pad}
+          y2={refSvgY}
+          stroke="#F59E0B"
+          strokeOpacity={0.55}
+          strokeWidth={1.2}
+          strokeDasharray="5 3"
+        />
+      )}
       
       <polygon points={areaPoints} fill={color} fillOpacity={0.08} />
       
@@ -162,76 +224,192 @@ export default function MetodosNumericosPage() {
     return { ocupacion, tiempoEsperaMin, personasEnEspera, capacidadTotal, balance: ocupacion < 80 ? 'FLUIDO' : ocupacion < 95 ? 'ALTO FLUJO' : 'SATURADO' };
   }, [tasaEntrada, capacidadAtencion, numVentanillas]);
 
+  const [idiomasMon, setIdiomasMon] = useState<IdiomaOpt[]>([]);
+  const [librosCatalogoMon, setLibrosCatalogoMon] = useState<LibroCatalogoMon[]>([]);
   const [paralelos, setParalelos] = useState<ParaleloOpt[]>([]);
-  const [estudiantesParalelo, setEstudiantesParalelo] = useState<EstudianteOpt[]>([]);
+  const [estudiantesGlobales, setEstudiantesGlobales] = useState<EstudianteOpt[]>([]);
+
+  const [idIdiomaMon, setIdIdiomaMon] = useState<string>('');
+  const [idLibroMon, setIdLibroMon] = useState<string>('');
   const [idParaleloMon, setIdParaleloMon] = useState<string>('');
   const [idEstudianteMon, setIdEstudianteMon] = useState<string>('');
   const [calificacionesEstudiante, setCalificacionesEstudiante] = useState<CalificacionRegistro[]>([]);
   const [loadingMon, setLoadingMon] = useState(false);
   const [errorMon, setErrorMon] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch('/api/v1/paralelos')
-      .then((r) => r.ok ? r.json() : null)
-      .then((d) => {
-        if (Array.isArray(d)) setParalelos(d);
-        else if (d?.data && Array.isArray(d.data)) setParalelos(d.data);
-      })
-      .catch(() => {});
-  }, []);
-
-  const cargarEstudiantesParalelo = useCallback(async (idPar: string) => {
-    if (!idPar) { setEstudiantesParalelo([]); setCalificacionesEstudiante([]); setIdEstudianteMon(''); return; }
-    setLoadingMon(true); setErrorMon(null);
+  const cargarMonitoreoPreventivo = useCallback(async () => {
+    setLoadingMon(true);
+    setErrorMon(null);
     try {
-      const r = await fetch(`/api/v1/calificaciones/paralelo/${idPar}`);
-      const d = r.ok ? await r.json() : null;
-      const list: EstudianteOpt[] = [];
-      if (Array.isArray(d)) {
-        
-        const map = new Map<number, EstudianteOpt>();
-        for (const row of d) {
-          const id = row.id_estudiante;
-          if (!map.has(id)) map.set(id, { id_estudiante: id, nombre_completo: row.nombre_completo || `Est. ${id}`, calificaciones: [] });
-          map.get(id)!.calificaciones!.push({ libro: row.libro ?? row.numero_libro ?? 1, nota: parseFloat(row.nota ?? row.calificacion ?? 0) });
-        }
-        map.forEach((v) => list.push(v));
-      }
-      setEstudiantesParalelo(list);
-      setIdEstudianteMon('');
-      setCalificacionesEstudiante([]);
+      const r = await fetch('/api/v1/metodos-numericos/monitoreo-preventivo');
+      if (!r.ok) throw new Error('Error al cargar monitoreo');
+      const d = await r.json();
+      setIdiomasMon(Array.isArray(d?.idiomas) ? d.idiomas : []);
+      setLibrosCatalogoMon(Array.isArray(d?.libros) ? d.libros : []);
+      setParalelos(Array.isArray(d?.paralelos) ? d.paralelos : []);
+      setEstudiantesGlobales(Array.isArray(d?.estudiantes) ? d.estudiantes : []);
     } catch {
-      setErrorMon('No se pudo cargar estudiantes del paralelo.');
+      setErrorMon('No se pudo cargar los datos de monitoreo preventivo.');
     } finally {
       setLoadingMon(false);
     }
   }, []);
 
-  useEffect(() => { cargarEstudiantesParalelo(idParaleloMon); }, [idParaleloMon, cargarEstudiantesParalelo]);
+  useEffect(() => {
+    if (tabActiva === 'MONITOREO' && idiomasMon.length === 0) {
+      cargarMonitoreoPreventivo();
+    }
+  }, [tabActiva, idiomasMon.length, cargarMonitoreoPreventivo]);
+
+  const librosFiltradosMon = useMemo(() => {
+    return librosCatalogoMon.filter((l) => !idIdiomaMon || String(l.id_idioma) === idIdiomaMon);
+  }, [librosCatalogoMon, idIdiomaMon]);
+
+  const paralelosFiltradosMon = useMemo(() => {
+    const libroSel = librosCatalogoMon.find((l) => String(l.id_libro) === idLibroMon);
+    return paralelos.filter((p) => {
+      if (idIdiomaMon && String(p.id_idioma ?? '') !== idIdiomaMon) return false;
+      if (libroSel && p.id_nivel && Number(p.id_nivel) !== Number(libroSel.id_nivel)) return false;
+      return true;
+    });
+  }, [paralelos, librosCatalogoMon, idIdiomaMon, idLibroMon]);
+
+  const estudiantesFiltradosMon = useMemo(() => {
+    const libroSel = librosCatalogoMon.find((l) => String(l.id_libro) === idLibroMon);
+    return estudiantesGlobales.filter((e) => {
+      if (idIdiomaMon && String(e.id_idioma ?? '') !== idIdiomaMon) return false;
+      if (libroSel && e.id_nivel && Number(e.id_nivel) !== Number(libroSel.id_nivel)) return false;
+      if (idParaleloMon && String(e.id_paralelo ?? '') !== idParaleloMon) return false;
+      return true;
+    });
+  }, [estudiantesGlobales, librosCatalogoMon, idIdiomaMon, idLibroMon, idParaleloMon]);
+
+  const limpiarFiltrosMon = () => {
+    setIdIdiomaMon('');
+    setIdLibroMon('');
+    setIdParaleloMon('');
+    setIdEstudianteMon('');
+    setCalificacionesEstudiante([]);
+  };
 
   useEffect(() => {
-    if (!idEstudianteMon) { setCalificacionesEstudiante([]); return; }
-    const est = estudiantesParalelo.find((e) => String(e.id_estudiante) === idEstudianteMon);
-    if (est?.calificaciones && est.calificaciones.length > 0) {
+    if (!idEstudianteMon) {
+      setCalificacionesEstudiante([]);
+      return;
+    }
+    const est = estudiantesFiltradosMon.find((e) => String(e.id_estudiante) === idEstudianteMon);
+    if (est?.notas_por_libro && est.notas_por_libro.length > 0) {
+      const mapped = est.notas_por_libro
+        .filter((n) => !idLibroMon || String(n.id_libro ?? '') === idLibroMon)
+        .map((n, idx) => ({
+          libro: n.numero_libro ?? idx + 1,
+          nombre_libro: n.libro,
+          nota: Number(n.nota),
+        }))
+        .sort((a, b) => a.libro - b.libro);
+      setCalificacionesEstudiante(mapped);
+    } else if (est?.calificaciones && est.calificaciones.length > 0) {
       setCalificacionesEstudiante([...est.calificaciones].sort((a, b) => a.libro - b.libro));
     } else {
       setCalificacionesEstudiante([]);
     }
-  }, [idEstudianteMon, estudiantesParalelo]);
+  }, [idEstudianteMon, idLibroMon, estudiantesFiltradosMon]);
 
   const monitoreoEstudiante = useMemo(() => {
     const n = calificacionesEstudiante.length;
-    if (n < 2) return null;
+    if (n === 0) return null;
+    if (n === 1) {
+      const notaUnica = calificacionesEstudiante[0].nota;
+      const proyeccionExamenNivel = Math.max(0, Math.min(100, Math.round(notaUnica * 10) / 10));
+      const estado = proyeccionExamenNivel < 51 ? 'ATENCIÓN CRÍTICA' : proyeccionExamenNivel < 71 ? 'SEGUIMIENTO PREVENTIVO' : 'ÓPTIMO / REGULAR';
+      return {
+        promedioActual: Math.round(notaUnica * 10) / 10,
+        proyeccionExamenNivel,
+        tendencia: notaUnica >= 71 ? 'Favorable (Base 1 libro)' : 'En Observación (Base 1 libro)',
+        estado,
+        pend: 0,
+        inter: Math.round(notaUnica * 10) / 10,
+      };
+    }
     let sX = 0, sY = 0, sXX = 0, sXY = 0;
     for (const c of calificacionesEstudiante) { sX += c.libro; sY += c.nota; sXX += c.libro * c.libro; sXY += c.libro * c.nota; }
     const den = n * sXX - sX * sX;
-    if (Math.abs(den) < 1e-9) return null;
-    const pend = (n * sXY - sX * sY) / den;
+    const pend = Math.abs(den) < 1e-9 ? 0 : (n * sXY - sX * sY) / den;
     const inter = (sY - pend * sX) / n;
     const proyeccionExamenNivel = Math.max(0, Math.min(100, Math.round((pend * 12 + inter) * 10) / 10));
-    const estado = proyeccionExamenNivel < 51 ? 'ATENCIÓN CRÍTICA' : proyeccionExamenNivel < 65 ? 'SEGUIMIENTO PREVENTIVO' : 'REGULAR';
+    const estado = proyeccionExamenNivel < 51 ? 'ATENCIÓN CRÍTICA' : proyeccionExamenNivel < 71 ? 'SEGUIMIENTO PREVENTIVO' : 'ÓPTIMO / REGULAR';
     return { promedioActual: Math.round((sY / n) * 10) / 10, proyeccionExamenNivel, tendencia: pend < 0 ? 'Descendente' : 'Favorable', estado, pend: Math.round(pend * 100) / 100, inter: Math.round(inter * 100) / 100 };
   }, [calificacionesEstudiante]);
+
+  const monitoreoGeneral = useMemo(() => {
+    const fuente = estudiantesFiltradosMon;
+    const librosScope = librosFiltradosMon.filter((l) => !idLibroMon || String(l.id_libro) === idLibroMon);
+
+    const librosConNotas = librosScope.map((lib) => {
+      const notasLib: number[] = [];
+      for (const est of fuente) {
+        for (const n of est.notas_por_libro ?? []) {
+          if (Number(n.id_libro) === Number(lib.id_libro)) {
+            notasLib.push(Number(n.nota));
+          }
+        }
+      }
+      const promedio =
+        notasLib.length > 0
+          ? Math.round((notasLib.reduce((a, b) => a + b, 0) / notasLib.length) * 10) / 10
+          : idParaleloMon
+          ? null
+          : lib.promedio_nota;
+      return {
+        ...lib,
+        promedio_calculado: promedio,
+        evaluaciones: notasLib.length > 0 ? notasLib.length : idParaleloMon ? 0 : lib.evaluaciones_count,
+      };
+    });
+
+    const conNotasEst = fuente.filter((e) => (e.notas_por_libro && e.notas_por_libro.length > 0) || e.promedio_actual !== null);
+    const promediosEst = conNotasEst.map((e) => {
+      const notasFiltradas = (e.notas_por_libro ?? []).filter((n) => !idLibroMon || String(n.id_libro ?? '') === idLibroMon);
+      if (notasFiltradas.length > 0) {
+        return notasFiltradas.reduce((acc, item) => acc + Number(item.nota), 0) / notasFiltradas.length;
+      }
+      return Number(e.promedio_actual ?? 0);
+    });
+
+    const librosEvaluados = librosConNotas.filter((l) => l.promedio_calculado !== null);
+    if (promediosEst.length === 0 && librosEvaluados.length === 0) return null;
+
+    const promedioGeneral =
+      promediosEst.length > 0
+        ? Math.round((promediosEst.reduce((a, b) => a + b, 0) / promediosEst.length) * 10) / 10
+        : Math.round((librosEvaluados.reduce((a, b) => a + Number(b.promedio_calculado), 0) / librosEvaluados.length) * 10) / 10;
+
+    const optimos = promediosEst.filter((p) => p >= 71).length;
+    const pctOptimo = promediosEst.length > 0 ? Math.round((optimos / promediosEst.length) * 100) : 0;
+    const pctRiesgo = 100 - pctOptimo;
+
+    const librosSerie = librosEvaluados.map((l, idx) => ({
+      libro: idx + 1,
+      nombre_libro: `${l.nombre_idioma} · ${l.nombre_libro}`,
+      nota: Number(l.promedio_calculado),
+    }));
+
+    const proyeccionExamen =
+      librosSerie.length >= 2
+        ? Math.max(0, Math.min(100, Math.round(((librosSerie[librosSerie.length - 1].nota + promedioGeneral) / 2) * 10) / 10))
+        : promedioGeneral;
+
+    return {
+      totalEstudiantes: fuente.length,
+      evaluados: conNotasEst.length,
+      promedioGeneral,
+      proyeccionExamen,
+      pctOptimo,
+      pctRiesgo,
+      librosCatalogo: librosConNotas,
+      librosSerie,
+    };
+  }, [estudiantesFiltradosMon, librosFiltradosMon, idLibroMon, idParaleloMon]);
 
   const columnasPdf: ReportColumn<any>[] = useMemo(() => {
     if (tabActiva === 'PROYECCION') return [
@@ -288,19 +466,18 @@ export default function MetodosNumericosPage() {
     MONITOREO: 'Monitoreo Preventivo de Rendimiento Estudiantil',
   };
 
-  const estudianteSelec = estudiantesParalelo.find((e) => String(e.id_estudiante) === idEstudianteMon);
+  const listaEstudiantesActiva = estudiantesFiltradosMon;
+  const estudianteSelec = listaEstudiantesActiva.find((e) => String(e.id_estudiante) === idEstudianteMon);
 
   return (
-    <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
+    <div className="h-full w-full flex flex-col min-h-0 overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
 
-      <div className="strip-utility-bar">
-        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-fine)] bg-[var(--bg-card)] px-3 py-1.5 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="hidden md:flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
             <TrendingUp className="w-3.5 h-3.5" />
             <span>SACA / Modelos y Proyecciones</span>
           </div>
-
-          <div className="hidden sm:block h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
           <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] overflow-x-auto">
             {(['PROYECCION', 'CAPACIDAD', 'VENTANILLAS', 'MONITOREO'] as const).map((id) => {
@@ -309,68 +486,34 @@ export default function MetodosNumericosPage() {
                 <button
                   key={id}
                   onClick={() => setTabActiva(id)}
-                  className={`px-2.5 py-0.5 rounded text-[11px] font-bold font-mono transition ${tabActiva === id ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                  className={`px-2.5 py-1 rounded text-[11px] font-bold font-mono whitespace-nowrap transition ${tabActiva === id ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
                 >
                   {labels[id]}
                 </button>
               );
             })}
           </div>
-
-          {tabActiva === 'MONITOREO' && (
-            <>
-              <div className="hidden sm:block h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
-              <select
-                value={idParaleloMon}
-                onChange={(e) => setIdParaleloMon(e.target.value)}
-                className="bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2 py-0.5 text-[11px] font-mono text-[var(--text-main)] outline-none"
-                aria-label="Seleccionar paralelo"
-              >
-                <option value="">— Paralelo —</option>
-                {paralelos.map((p) => (
-                  <option key={p.id_paralelo} value={p.id_paralelo}>
-                    {p.codigo}{p.idioma ? ` · ${p.idioma}` : ''}{p.nivel ? ` ${p.nivel}` : ''}
-                  </option>
-                ))}
-              </select>
-              {estudiantesParalelo.length > 0 && (
-                <select
-                  value={idEstudianteMon}
-                  onChange={(e) => setIdEstudianteMon(e.target.value)}
-                  className="bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2 py-0.5 text-[11px] font-mono text-[var(--text-main)] outline-none max-w-[180px]"
-                  aria-label="Seleccionar estudiante"
-                >
-                  <option value="">— Estudiante —</option>
-                  {estudiantesParalelo.map((e) => (
-                    <option key={e.id_estudiante} value={e.id_estudiante}>{e.nombre_completo}</option>
-                  ))}
-                </select>
-              )}
-              {loadingMon && <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--color-accent)]" />}
-            </>
-          )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          
           <button
             onClick={() => setReporteAbierto(true)}
-            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] bg-[var(--bg-card)] border border-[var(--border-fine)] hover:border-[var(--color-accent)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors text-[11px] font-mono font-bold"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-fine)] hover:border-[var(--color-accent)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors text-[11px] font-mono font-bold"
             title="Generar Reporte PDF del módulo activo"
           >
             <FileText className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Reporte PDF</span>
           </button>
-          <span className="text-[10px] font-mono text-[var(--text-muted)] hidden lg:inline">
+          <span className="text-[10px] font-mono text-[var(--text-muted)] hidden xl:inline">
             CEDMIL • MODELOS MATEMÁTICOS
           </span>
         </div>
       </div>
 
-      <div className="lg:flex-1 min-h-0 p-2 sm:p-2.5 lg:overflow-hidden flex flex-col gap-2.5">
+      <div className="flex-1 min-h-0 p-2 sm:p-2.5 overflow-y-auto flex flex-col gap-2.5">
 
         {tabActiva === 'PROYECCION' && resultadoTendencia && (
-          <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto">
             
             <div className="lg:h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
               <div className="grid grid-cols-2 md:grid-cols-4 lg:h-full divide-y sm:divide-y-0 divide-x divide-[var(--border-fine)]">
@@ -406,7 +549,6 @@ export default function MetodosNumericosPage() {
                 </div>
                 <div className="p-2.5 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-fine)] space-y-1 font-mono text-[11px] text-[var(--text-muted)]">
                   <p className="font-bold text-[var(--text-main)]">Mínimos Cuadrados</p>
-                  <p>ŷ = {resultadoTendencia.m > 0 ? '+' : ''}{resultadoTendencia.m}x {resultadoTendencia.b >= 0 ? '+' : ''}{resultadoTendencia.b}</p>
                   <p className="text-[10px]">Ajuste lineal continuo sobre serie histórica semestral.</p>
                 </div>
                 <div className="mt-auto pt-2 border-t border-[var(--border-fine)] text-[10px] font-mono text-[var(--text-muted)]">Simulación de demanda CEDMIL</div>
@@ -461,7 +603,7 @@ export default function MetodosNumericosPage() {
         )}
 
         {tabActiva === 'CAPACIDAD' && (
-          <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
+          <div className="flex-1 min-h-0 grid grid-cols-12 gap-2.5 overflow-y-auto">
             
             <div className="col-span-12 lg:col-span-5 flex flex-col gap-2.5">
               {[
@@ -510,7 +652,7 @@ export default function MetodosNumericosPage() {
         )}
 
         {tabActiva === 'VENTANILLAS' && (
-          <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto">
             
             <div className="lg:h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
               <div className="grid grid-cols-2 md:grid-cols-4 lg:h-full divide-y sm:divide-y-0 divide-x divide-[var(--border-fine)]">
@@ -570,76 +712,212 @@ export default function MetodosNumericosPage() {
         )}
 
         {tabActiva === 'MONITOREO' && (
-          <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
-            
-            {monitoreoEstudiante && (
-              <div className="lg:h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:h-full divide-y md:divide-y-0 md:divide-x divide-[var(--border-fine)]">
-                  <div className="px-3 py-1 flex flex-col justify-between">
+          <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto">
+            <div className="flex flex-wrap items-center gap-2 shrink-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] px-3 py-2">
+              <select
+                value={idIdiomaMon}
+                onChange={(e) => {
+                  setIdIdiomaMon(e.target.value);
+                  setIdLibroMon('');
+                  setIdParaleloMon('');
+                  setIdEstudianteMon('');
+                }}
+                className="w-full sm:w-auto max-w-[220px] h-8 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 text-xs font-mono text-[var(--text-main)] outline-none focus:border-amber-500"
+                aria-label="Seleccionar idioma"
+              >
+                <option value="">Todos los idiomas (Vista General)</option>
+                {idiomasMon.map((idm) => (
+                  <option key={idm.id_idioma} value={idm.id_idioma}>
+                    {idm.nombre_idioma}
+                  </option>
+                ))}
+              </select>
+
+              {idIdiomaMon && (
+                <>
+                  <select
+                    value={idLibroMon}
+                    onChange={(e) => {
+                      setIdLibroMon(e.target.value);
+                      setIdParaleloMon('');
+                      setIdEstudianteMon('');
+                    }}
+                    className="w-full sm:w-auto max-w-[260px] h-8 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 text-xs font-mono text-[var(--text-main)] outline-none focus:border-amber-500"
+                    aria-label="Seleccionar nivel o libro"
+                  >
+                    <option value="">Todos los niveles / libros</option>
+                    {librosFiltradosMon.map((lib) => (
+                      <option key={lib.id_libro} value={lib.id_libro}>
+                        {lib.nombre_nivel} · {lib.nombre_libro}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={idParaleloMon}
+                    onChange={(e) => {
+                      setIdParaleloMon(e.target.value);
+                      setIdEstudianteMon('');
+                    }}
+                    className="w-full sm:w-auto max-w-[220px] h-8 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 text-xs font-mono text-[var(--text-main)] outline-none focus:border-amber-500"
+                    aria-label="Seleccionar paralelo"
+                  >
+                    <option value="">Todos los paralelos</option>
+                    {paralelosFiltradosMon.map((p) => (
+                      <option key={p.id_paralelo} value={p.id_paralelo}>
+                        {p.codigo_paralelo || p.codigo}{p.nombre_nivel ? ` · ${p.nombre_nivel}` : ''}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={idEstudianteMon}
+                    onChange={(e) => setIdEstudianteMon(e.target.value)}
+                    disabled={listaEstudiantesActiva.length === 0}
+                    className="w-full sm:w-auto max-w-[260px] h-8 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 text-xs font-mono text-[var(--text-main)] outline-none focus:border-amber-500 disabled:opacity-50"
+                    aria-label="Seleccionar estudiante"
+                  >
+                    <option value="">
+                      {loadingMon ? 'Cargando estudiantes…' : `Todos los estudiantes (${listaEstudiantesActiva.length})`}
+                    </option>
+                    {listaEstudiantesActiva.map((e) => (
+                      <option key={e.id_estudiante} value={e.id_estudiante}>
+                        {e.codigo_eie ? `${e.codigo_eie} - ` : ''}{e.nombre_completo}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={limpiarFiltrosMon}
+                    className="h-8 px-2.5 rounded-[2px] border border-[var(--border-fine)] bg-[var(--bg-surface)] hover:border-amber-500 text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                  >
+                    Limpiar filtros
+                  </button>
+                </>
+              )}
+
+              {loadingMon && <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--color-accent)]" />}
+              {errorMon && <span className="text-[11px] font-mono text-red-500">{errorMon}</span>}
+            </div>
+
+            {idEstudianteMon && monitoreoEstudiante ? (
+              <div className="shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-fine)]">
+                  <div className="px-3 py-1.5 flex flex-col justify-between">
                     <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Promedio Parcial Actual</span>
-                    <p className="text-2xl font-black font-mono text-[var(--text-main)] tabular-nums">{monitoreoEstudiante.promedioActual}</p>
+                    <p className="text-2xl font-black font-mono text-[var(--text-main)] tabular-nums">{monitoreoEstudiante.promedioActual} pts</p>
                   </div>
-                  <div className="px-3 py-1 flex flex-col justify-between">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Proyección Examen Nivel</span>
-                    <p className={`text-2xl font-black font-mono tabular-nums ${monitoreoEstudiante.proyeccionExamenNivel >= 65 ? 'text-emerald-500' : monitoreoEstudiante.proyeccionExamenNivel >= 51 ? 'text-amber-500' : 'text-red-500'}`}>
-                      {monitoreoEstudiante.proyeccionExamenNivel}
+                  <div className="px-3 py-1.5 flex flex-col justify-between">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Proyección Examen Final</span>
+                    <p className={`text-2xl font-black font-mono tabular-nums ${monitoreoEstudiante.proyeccionExamenNivel >= 71 ? 'text-emerald-500' : monitoreoEstudiante.proyeccionExamenNivel >= 51 ? 'text-amber-500' : 'text-red-500'}`}>
+                      {monitoreoEstudiante.proyeccionExamenNivel} pts
                     </p>
                   </div>
-                  <div className="px-3 py-1 flex flex-col justify-between">
+                  <div className="px-3 py-1.5 flex flex-col justify-between">
                     <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Diagnóstico Preventivo</span>
                     <p className="text-xs font-bold text-[var(--color-accent)] font-mono">{monitoreoEstudiante.estado}</p>
                   </div>
                 </div>
               </div>
-            )}
+            ) : !idEstudianteMon && monitoreoGeneral ? (
+              <div className="shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-fine)]">
+                  <div className="px-3 py-1.5 flex flex-col justify-between">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Promedio General ({monitoreoGeneral.evaluados} eval.)</span>
+                    <p className="text-2xl font-black font-mono text-[var(--text-main)] tabular-nums">{monitoreoGeneral.promedioGeneral} pts</p>
+                  </div>
+                  <div className="px-3 py-1.5 flex flex-col justify-between">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Proyección Examen de Nivel</span>
+                    <p className={`text-2xl font-black font-mono tabular-nums ${monitoreoGeneral.proyeccionExamen >= 71 ? 'text-emerald-500' : 'text-amber-500'}`}>
+                      {monitoreoGeneral.proyeccionExamen} pts
+                    </p>
+                  </div>
+                  <div className="px-3 py-1.5 flex flex-col justify-between">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Estado Óptimo vs. Riesgo (≥71 pts)</span>
+                    <p className="text-xs font-bold font-mono">
+                      <span className="text-emerald-500">{monitoreoGeneral.pctOptimo}% Óptimo</span>
+                      <span className="mx-1.5 text-[var(--text-muted)]">/</span>
+                      <span className={monitoreoGeneral.pctRiesgo > 0 ? 'text-amber-500' : 'text-[var(--text-muted)]'}>{monitoreoGeneral.pctRiesgo}% Riesgo</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
-            <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
-              <div className="col-span-12 lg:col-span-5 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col shadow-xs lg:overflow-hidden">
+            <div className="flex-1 min-h-0 grid grid-cols-12 gap-2.5">
+              <div className="col-span-12 lg:col-span-5 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col shadow-xs min-h-0 overflow-hidden">
                 <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider pb-2 border-b border-[var(--border-fine)] font-sans shrink-0">
-                  Notas por Texto Curricular
+                  {idEstudianteMon ? 'Notas por Texto Curricular' : 'Consolidado por Libro / Nivel'}
                   {estudianteSelec && <span className="ml-2 font-normal text-[var(--text-muted)]">— {estudianteSelec.nombre_completo}</span>}
                 </h3>
 
-                {!idParaleloMon && (
-                  <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs font-mono text-[var(--text-muted)]">
-                    <GraduationCap className="w-8 h-8 opacity-30" />
-                    <span>Seleccione un paralelo para comenzar</span>
-                  </div>
-                )}
-
-                {idParaleloMon && !idEstudianteMon && (
-                  <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs font-mono text-[var(--text-muted)]">
-                    <Users className="w-8 h-8 opacity-30" />
-                    <span>{loadingMon ? 'Cargando estudiantes…' : errorMon ?? 'Seleccione un estudiante'}</span>
-                  </div>
-                )}
-
-                {idEstudianteMon && calificacionesEstudiante.length === 0 && !loadingMon && (
-                  <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs font-mono text-[var(--text-muted)]">
-                    <AlertTriangle className="w-6 h-6 opacity-40" />
-                    <span>Sin calificaciones registradas para este estudiante</span>
-                  </div>
-                )}
-
-                {calificacionesEstudiante.length > 0 && (
+                {idEstudianteMon ? (
+                  calificacionesEstudiante.length === 0 && !loadingMon ? (
+                    <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs font-mono text-[var(--text-muted)]">
+                      <AlertTriangle className="w-6 h-6 opacity-40" />
+                      <span>Sin calificaciones registradas para este estudiante</span>
+                    </div>
+                  ) : (
+                    <div className="flex-1 min-h-0 overflow-y-auto mt-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {calificacionesEstudiante.map((c) => {
+                          const color = c.nota >= 71 ? 'text-emerald-600 dark:text-emerald-400' : c.nota >= 51 ? 'text-amber-500' : 'text-red-500';
+                          return (
+                            <div key={c.libro} className="bg-[var(--bg-surface)] p-2.5 rounded-[2px] border border-[var(--border-fine)] text-center">
+                              <span className="text-[10px] text-[var(--text-muted)] font-mono block truncate" title={c.nombre_libro || `Libro ${c.libro}`}>
+                                {c.nombre_libro || `Libro ${c.libro}`}
+                              </span>
+                              <span className={`text-lg font-black font-mono tabular-nums block mt-1 ${color}`}>{c.nota}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {monitoreoEstudiante && (
+                        <div className="mt-2 p-2 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded-[2px] text-[11px] font-mono text-[var(--text-muted)]">
+                          Tendencia: <span className="text-[var(--text-main)] font-bold">{monitoreoEstudiante.tendencia}</span> · Mínimo aprobación: <span className="text-amber-500 font-bold">71 pts</span>
+                        </div>
+                      )}
+                    </div>
+                  )
+                ) : monitoreoGeneral && monitoreoGeneral.librosCatalogo.length > 0 ? (
                   <div className="flex-1 min-h-0 overflow-y-auto mt-2">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {calificacionesEstudiante.map((c) => {
-                        const color = c.nota >= 65 ? 'text-emerald-600 dark:text-emerald-400' : c.nota >= 51 ? 'text-amber-500' : 'text-red-500';
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {monitoreoGeneral.librosCatalogo.map((lib) => {
+                        const nota = lib.promedio_calculado;
+                        const color =
+                          nota === null
+                            ? 'text-[var(--text-muted)]'
+                            : nota >= 71
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : nota >= 51
+                            ? 'text-amber-500'
+                            : 'text-red-500';
                         return (
-                          <div key={c.libro} className="bg-[var(--bg-surface)] p-2.5 rounded-[2px] border border-[var(--border-fine)] text-center">
-                            <span className="text-[10px] text-[var(--text-muted)] font-mono block">Libro {c.libro}</span>
-                            <span className={`text-lg font-black font-mono tabular-nums block mt-1 ${color}`}>{c.nota}</span>
+                          <div key={lib.id_libro} className="bg-[var(--bg-surface)] p-2.5 rounded-[2px] border border-[var(--border-fine)]">
+                            <div className="flex items-center justify-between gap-1 text-[9.5px] font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                              <span className="truncate">{lib.nombre_idioma} · {lib.nombre_nivel}</span>
+                              {lib.evaluaciones > 0 && (
+                                <span className="text-[var(--text-muted)] shrink-0">{lib.evaluaciones} eval.</span>
+                              )}
+                            </div>
+                            <div className="flex items-baseline justify-between gap-2 mt-1">
+                              <span className="text-[11px] font-medium text-[var(--text-main)] truncate" title={lib.nombre_libro}>
+                                {lib.nombre_libro}
+                              </span>
+                              <span className={`text-base font-black font-mono tabular-nums shrink-0 ${color}`}>
+                                {nota !== null ? nota : 'S/N'}
+                              </span>
+                            </div>
                           </div>
                         );
                       })}
                     </div>
-                    {monitoreoEstudiante && (
-                      <div className="mt-2 p-2 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded-[2px] text-[11px] font-mono text-[var(--text-muted)]">
-                        Ecuación: ŷ = {monitoreoEstudiante.pend > 0 ? '+' : ''}{monitoreoEstudiante.pend}x {monitoreoEstudiante.inter >= 0 ? '+' : ''}{monitoreoEstudiante.inter}
-                        <span className="ml-2 text-[var(--text-main)] font-bold">({monitoreoEstudiante.tendencia})</span>
-                      </div>
-                    )}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs font-mono text-[var(--text-muted)]">
+                    <Users className="w-8 h-8 opacity-30" />
+                    <span>{loadingMon ? 'Cargando datos consolidados…' : 'Sin evaluaciones registradas en la selección'}</span>
                   </div>
                 )}
 
@@ -648,34 +926,57 @@ export default function MetodosNumericosPage() {
                 </div>
               </div>
 
-              <div className="col-span-12 lg:col-span-7 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col shadow-xs lg:overflow-hidden">
+              <div className="col-span-12 lg:col-span-7 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col shadow-xs min-h-0 overflow-hidden">
                 <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider pb-2 border-b border-[var(--border-fine)] font-sans shrink-0">
-                  Curva de Tendencia Académica
+                  {idEstudianteMon ? 'Curva de Tendencia Académica Individual' : 'Gráfica General de Rendimiento por Libro / Nivel'}
                 </h3>
-                <div className="flex-1 min-h-0 flex items-center justify-center py-2" style={{ minHeight: 100 }}>
-                  {calificacionesEstudiante.length >= 2 && monitoreoEstudiante ? (
+                <div className="flex-1 min-h-0 flex items-center justify-center py-2" style={{ minHeight: 140 }}>
+                  {idEstudianteMon && calificacionesEstudiante.length >= 1 && monitoreoEstudiante ? (
                     <SparkLine
                       series={calificacionesEstudiante.map((c) => ({ x: c.libro, y: c.nota }))}
-                      color={monitoreoEstudiante.proyeccionExamenNivel >= 65 ? '#10B981' : monitoreoEstudiante.proyeccionExamenNivel >= 51 ? '#F59E0B' : '#EF4444'}
-                      extraPoint={{ x: 12, y: monitoreoEstudiante.proyeccionExamenNivel }}
+                      color={monitoreoEstudiante.proyeccionExamenNivel >= 71 ? '#10B981' : monitoreoEstudiante.proyeccionExamenNivel >= 51 ? '#F59E0B' : '#EF4444'}
+                      extraPoint={{
+                        x: Math.max(calificacionesEstudiante[calificacionesEstudiante.length - 1].libro + 1, 12),
+                        y: calificacionesEstudiante.length === 1 ? 71 : monitoreoEstudiante.proyeccionExamenNivel,
+                      }}
                       extraColor="#F59E0B"
-                      height={120}
+                      referenceY={71}
+                      height={140}
+                    />
+                  ) : !idEstudianteMon && monitoreoGeneral && monitoreoGeneral.librosSerie.length >= 1 ? (
+                    <SparkLine
+                      series={monitoreoGeneral.librosSerie.map((c) => ({ x: c.libro, y: c.nota }))}
+                      color={monitoreoGeneral.promedioGeneral >= 71 ? '#10B981' : '#F59E0B'}
+                      extraPoint={{
+                        x: Math.max(monitoreoGeneral.librosSerie[monitoreoGeneral.librosSerie.length - 1].libro + 1, 12),
+                        y: monitoreoGeneral.proyeccionExamen,
+                      }}
+                      extraColor="#F59E0B"
+                      referenceY={71}
+                      height={140}
                     />
                   ) : (
                     <div className="flex flex-col items-center gap-2 text-xs font-mono text-[var(--text-muted)] opacity-40">
                       <Activity className="w-8 h-8" />
-                      <span>Seleccione estudiante para visualizar la curva</span>
+                      <span>{loadingMon ? 'Generando gráfica…' : 'Sin calificaciones registradas para graficar'}</span>
                     </div>
                   )}
                 </div>
-                {monitoreoEstudiante && (
+                {idEstudianteMon && monitoreoEstudiante ? (
                   <div className="tactical-pagination shrink-0">
-                    <span className="font-mono text-xs">PROYECCIÓN EXAMEN NIVEL</span>
-                    <span className={`font-mono text-xs font-bold ${monitoreoEstudiante.proyeccionExamenNivel >= 65 ? 'text-emerald-500' : monitoreoEstudiante.proyeccionExamenNivel >= 51 ? 'text-amber-500' : 'text-red-500'}`}>
+                    <span className="font-mono text-xs">PROYECCIÓN EXAMEN NIVEL (META ≥ 71 PTS)</span>
+                    <span className={`font-mono text-xs font-bold ${monitoreoEstudiante.proyeccionExamenNivel >= 71 ? 'text-emerald-500' : monitoreoEstudiante.proyeccionExamenNivel >= 51 ? 'text-amber-500' : 'text-red-500'}`}>
                       {monitoreoEstudiante.proyeccionExamenNivel} pts — {monitoreoEstudiante.estado}
                     </span>
                   </div>
-                )}
+                ) : !idEstudianteMon && monitoreoGeneral ? (
+                  <div className="tactical-pagination shrink-0">
+                    <span className="font-mono text-xs">CONSOLIDADO GENERAL (META ≥ 71 PTS)</span>
+                    <span className="font-mono text-xs font-bold text-emerald-500">
+                      Promedio {monitoreoGeneral.promedioGeneral} pts · {monitoreoGeneral.pctOptimo}% Óptimo
+                    </span>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -740,7 +740,7 @@ export default function DocentesPage() {
                   <div className="flex gap-1.5">
                     <button
                       onClick={() => setModalBajaDocente({ id: doc.id_docente, nombre: doc.nombre_completo, estado: doc.estado })}
-                      className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-semibold rounded-[2px] transition ${doc.estado === 'Activo' ? 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30' : 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'}`}
+                      className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-semibold rounded-[2px] transition ${doc.estado === 'Activo' ? 'bg-amber-500/20 dark:bg-amber-500/15 text-amber-400 hover:bg-amber-500/30' : 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'}`}
                     >
                       <ShieldAlert className="w-3 h-3" />
                       {doc.estado === 'Activo' ? 'Dar Baja' : 'Reactivar'}
@@ -994,7 +994,7 @@ export default function DocentesPage() {
       )}
       {modalResultadoAsignacion && resultadoAsignacion && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-neutral-900 border border-amber-500/40 rounded-xl max-w-lg w-full p-6 shadow-2xl space-y-4 text-white animate-solemn-fade">
+          <div className="bg-neutral-900 border border-amber-500/40 dark:border-amber-500/60 rounded-xl max-w-lg w-full p-6 shadow-2xl space-y-4 text-white animate-solemn-fade">
             <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
               <div className="flex items-center gap-2 text-amber-400">
                 <Wand2 className="w-5 h-5" />
@@ -1193,7 +1193,7 @@ export default function DocentesPage() {
             align: 'center',
             render: (r) =>
               r.alerta_rotacion_15_dias ? (
-                <span className="font-bold text-amber-700">RELEVO PENDIENTE</span>
+                <span className="font-bold text-amber-700 dark:text-amber-300">RELEVO PENDIENTE</span>
               ) : (
                 <span className="font-bold text-emerald-700">{r.estado || 'Activo'}</span>
               ),

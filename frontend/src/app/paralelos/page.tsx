@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -701,7 +701,7 @@ export default function ParalelosPage() {
                     <div className="flex gap-1.5">
                       <button
                         onClick={() => setModalBajaParalelo({ id: p.id_paralelo, codigo: p.codigo_paralelo, estado: p.estado || 'Abierto' })}
-                        className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-semibold rounded-[2px] transition ${p.estado === 'Inactivo' ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30' : 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'}`}
+                        className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-semibold rounded-[2px] transition ${p.estado === 'Inactivo' ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30' : 'bg-amber-500/20 dark:bg-amber-500/15 text-amber-400 hover:bg-amber-500/30'}`}
                       >
                         <ShieldAlert className="w-3 h-3" />
                         {p.estado === 'Inactivo' ? 'Reactivar' : 'Dar Baja'}
@@ -1101,3 +1101,4 @@ export default function ParalelosPage() {
     </div>
   );
 }
+

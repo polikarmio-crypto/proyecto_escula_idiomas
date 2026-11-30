@@ -472,6 +472,19 @@ export default function CalificacionesPage() {
         </div>
       )}
 
+      {esEstudiante && alumnos.some((a) => a.estudiante.es_mejor_promedio) && (
+        <div className="flex items-center gap-2 px-3 py-2 rounded mb-2 text-xs font-mono font-bold shrink-0 bg-amber-500/15 border border-amber-500/40 text-amber-800 dark:text-amber-300">
+          <span className="text-amber-500 text-sm leading-none">★</span>
+          <span>
+            ESTUDIANTE ESTRELLA — MEJOR PROMEDIO DE{' '}
+            {(
+              alumnos.find((a) => a.estudiante.es_mejor_promedio)?.estudiante.mejor_promedio_idioma ||
+              'IDIOMA'
+            ).toUpperCase()}
+          </span>
+        </div>
+      )}
+
       <div className="split-workspace">
         
         <div ref={containerRef} className="workspace-main-panel flex flex-col justify-between">
@@ -505,7 +518,7 @@ export default function CalificacionesPage() {
                         className={`cursor-pointer transition row-2line min-h-[56px] h-[56px] ${esActivo ? 'selected' : ''}`}
                       >
                         <td>
-                          <div className="flex items-center gap-1.5 max-w-[240px]">
+                          <div className="flex flex-wrap items-center gap-1.5 max-w-[320px]">
                             {item.estudiante.es_mejor_promedio && (
                               <span
                                 className="text-amber-500 text-xs shrink-0"
@@ -517,9 +530,9 @@ export default function CalificacionesPage() {
                             <span className="font-bold text-[var(--text-main)] truncate leading-tight">
                               {item.estudiante.nombre_completo}
                             </span>
-                            {item.estudiante.es_mejor_promedio && item.estudiante.mejor_promedio_badge && (
-                              <span className="px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9px] font-black shrink-0">
-                                ★ {item.estudiante.mejor_promedio_badge}
+                            {item.estudiante.es_mejor_promedio && (
+                              <span className="px-1.5 py-0.5 rounded-[2px] bg-amber-500/20 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 dark:border-amber-500/60 font-mono text-[9px] font-black shrink-0">
+                                ★ Mejor promedio {item.estudiante.mejor_promedio_idioma || ''}
                               </span>
                             )}
                           </div>
@@ -690,7 +703,7 @@ export default function CalificacionesPage() {
                     </h3>
                   </div>
                   {alumnoSeleccionado.estudiante.es_mejor_promedio && alumnoSeleccionado.estudiante.mejor_promedio_badge && (
-                    <span className="inline-block mt-1 px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9px] font-black">
+                    <span className="inline-block mt-1 px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 dark:border-amber-500/60 font-mono text-[9px] font-black">
                       ★ {alumnoSeleccionado.estudiante.mejor_promedio_badge}
                     </span>
                   )}
@@ -1026,7 +1039,7 @@ export default function CalificacionesPage() {
                         {r.estudiante.nombre_completo}
                       </span>
                       {r.estudiante.grado_militar && (
-                        <span className="block text-[9px] text-amber-700 font-semibold">
+                        <span className="block text-[9px] text-amber-700 dark:text-amber-300 font-semibold">
                           {r.estudiante.grado_militar}
                         </span>
                       )}
@@ -1075,3 +1088,4 @@ export default function CalificacionesPage() {
     </div>
   );
 }
+

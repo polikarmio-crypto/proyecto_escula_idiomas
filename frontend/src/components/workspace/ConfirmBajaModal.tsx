@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, Trash2, X, ShieldAlert } from 'lucide-react';
@@ -39,7 +39,7 @@ export function ConfirmBajaModal({
   const isConfirmed = confirmText.trim() === 'CONFIRMAR';
   const accentBorder = esFisica
     ? 'border-red-500/50 dark:border-red-500/40'
-    : 'border-amber-500/50 dark:border-amber-500/40';
+    : 'border-amber-500/50 dark:border-amber-500/40 dark:border-amber-500/60';
   const badgeBg = esFisica
     ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
     : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300';
@@ -67,7 +67,7 @@ export function ConfirmBajaModal({
               className={`w-9 h-9 rounded-[2px] flex items-center justify-center shrink-0 border ${
                 esFisica
                   ? 'bg-red-500/15 border-red-500/40 text-red-600 dark:text-red-400'
-                  : 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400'
+                  : 'bg-amber-500/15 border-amber-500/40 dark:border-amber-500/60 text-amber-600 dark:text-amber-400'
               }`}
             >
               {esFisica ? <Trash2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -177,3 +177,4 @@ export function ConfirmBajaModal({
     </div>
   );
 }
+

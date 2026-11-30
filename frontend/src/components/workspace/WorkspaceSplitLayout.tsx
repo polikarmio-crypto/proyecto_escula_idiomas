@@ -164,7 +164,7 @@ export default function WorkspaceSplitLayout({
   return (
     <div className="min-h-0 lg:h-full w-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] font-sans">
       
-      <header className="min-h-[48px] lg:h-12 lg:max-h-[48px] bg-white dark:bg-[#121614] border-b border-[#D4D4D0] dark:border-[#242B27] px-3 sm:px-4 py-2 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 sm:gap-3 shrink-0 z-10 shadow-xs">
+      <header className="min-h-[48px] bg-white dark:bg-[#121614] border-b border-[#D4D4D0] dark:border-[#242B27] px-3 sm:px-4 py-2 xl:py-1.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 sm:gap-3 shrink-0 z-10 shadow-xs">
         
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">

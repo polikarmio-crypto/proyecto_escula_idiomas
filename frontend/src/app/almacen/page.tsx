@@ -32,7 +32,7 @@ export default function AlmacenPage() {
   const puedeOperarAlmacen = esAlmacenero || esAdmin;
 
   const [tab, setTab] = useState<'stock' | 'alertas' | 'pedidos'>('stock');
-  
+
   const activeRowHeight: 44 | 56 = tab === 'stock' ? 56 : 44;
   const { pageSize, containerRef } = useDynamicPagination({
     rowHeight: activeRowHeight,
@@ -68,8 +68,46 @@ export default function AlmacenPage() {
 
   const [formPed, setFormPed] = useState({
     id_almacen_libro: 1,
-    cantidad: 50,
+    cantidad: 1,
   });
+
+  const esEstadoCerrado = (estado: string | undefined | null) => {
+    const e = String(estado || '').toLowerCase();
+    return ['recibido', 'recibida', 'completado', 'completada', 'cancelado', 'cancelada'].includes(e);
+  };
+
+  const obtenerOrdenActiva = (idAlmacenLibro: number) => {
+    const item = inventario.find((i) => i.id_almacen_libro === idAlmacenLibro);
+    if (item?.orden_activa && !esEstadoCerrado(item.orden_activa.estado_pedido)) {
+      return item.orden_activa;
+    }
+    const ped = pedidos.find(
+      (p) => Number(p.id_almacen_libro) === Number(idAlmacenLibro) && !esEstadoCerrado(p.estado_pedido)
+    );
+    return ped ? { id_pedido: ped.id_pedido, estado_pedido: ped.estado_pedido, cantidad_pedido: ped.cantidad_pedido } : null;
+  };
+
+  const calcularDatosReposicion = (idAlmacenLibro: number) => {
+    const item = inventario.find((i) => i.id_almacen_libro === idAlmacenLibro);
+    const alertaItem = alertasRop.find((a) => a.id_almacen_libro === idAlmacenLibro);
+    const stockActual = Number(item?.stock_actual ?? alertaItem?.stock_actual ?? 0);
+    const rop = Number(item?.punto_reorden_rop ?? alertaItem?.punto_reorden ?? 10);
+    const stockMax = Number(item?.stock_maximo ?? alertaItem?.stock_maximo ?? Math.max(rop * 2, 1));
+    const stockObjetivo = Math.max(stockMax, rop * 2, 1);
+    const deficitReal = Number(item?.deficit_real ?? alertaItem?.deficit_real ?? Math.max(1, stockObjetivo - stockActual));
+    const loteOptimoEOQ = Number(item?.lote_optimo_eoq ?? alertaItem?.lote_optimo_eoq ?? Math.max(1, Math.round(Math.sqrt(2 * Math.max(1, rop) * 12))));
+    const sugerencia = Math.max(loteOptimoEOQ, deficitReal, 1);
+    return { stockActual, deficitReal, loteOptimoEOQ, sugerencia };
+  };
+
+  const abrirModalReposicion = (idAlmacenLibro: number, cantidadSugerida?: number) => {
+    const datos = calcularDatosReposicion(idAlmacenLibro);
+    setFormPed({
+      id_almacen_libro: idAlmacenLibro,
+      cantidad: cantidadSugerida && cantidadSugerida > 0 ? cantidadSugerida : datos.sugerencia,
+    });
+    setModalPedido(true);
+  };
 
   const mostrarMensaje = (tipo: 'ok' | 'error', mensaje: string) => {
     setAlerta({ tipo, mensaje });
@@ -161,10 +199,10 @@ export default function AlmacenPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          id_almacen_libro:    formMov.id_almacen_libro,
-          tipo_movimiento:     formMov.tipo,
+          id_almacen_libro: formMov.id_almacen_libro,
+          tipo_movimiento: formMov.tipo,
           cantidad_movimiento: formMov.cantidad,
-          motivo_movimiento:   motivoTrim,
+          motivo_movimiento: motivoTrim,
         }),
       });
       const data = await res.json();
@@ -189,7 +227,7 @@ export default function AlmacenPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id_almacen_libro: formPed.id_almacen_libro,
-          cantidad_pedido:  formPed.cantidad,
+          cantidad_pedido: formPed.cantidad,
         }),
       });
       const data = await res.json();
@@ -303,7 +341,7 @@ export default function AlmacenPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
-      
+
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -316,21 +354,19 @@ export default function AlmacenPage() {
           <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] max-w-full overflow-x-auto">
             <button
               onClick={() => setTab('stock')}
-              className={`px-3 py-1 rounded text-[11px] font-mono font-bold transition-all duration-200 ${
-                tab === 'stock'
-                  ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
-              }`}
+              className={`px-3 py-1 rounded text-[11px] font-mono font-bold transition-all duration-200 ${tab === 'stock'
+                ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
+                }`}
             >
               Inventario ({inventario.length})
             </button>
             <button
               onClick={() => setTab('alertas')}
-              className={`px-3 py-1 rounded text-[11px] font-mono font-bold transition-all duration-200 flex items-center gap-1.5 ${
-                tab === 'alertas'
-                  ? 'bg-[#D97706] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
-              }`}
+              className={`px-3 py-1 rounded text-[11px] font-mono font-bold transition-all duration-200 flex items-center gap-1.5 ${tab === 'alertas'
+                ? 'bg-[#D97706] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
+                }`}
             >
               <span>Alertas</span>
               {alertasRop.length > 0 && (
@@ -341,11 +377,10 @@ export default function AlmacenPage() {
             </button>
             <button
               onClick={() => setTab('pedidos')}
-              className={`px-3 py-1 rounded text-[11px] font-mono font-bold transition-all duration-200 ${
-                tab === 'pedidos'
-                  ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
-              }`}
+              className={`px-3 py-1 rounded text-[11px] font-mono font-bold transition-all duration-200 ${tab === 'pedidos'
+                ? 'bg-[#1B3B2B] text-white dark:bg-[#F59E0B] dark:text-zinc-950 shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
+                }`}
             >
               Órdenes ({pedidosValidos.length})
             </button>
@@ -409,11 +444,10 @@ export default function AlmacenPage() {
 
       {alerta && (
         <div
-          className={`flex items-center gap-2 px-3 py-1.5 rounded mb-2 text-xs font-semibold shrink-0 border ${
-            alerta.tipo === 'ok'
-              ? 'bg-emerald-950/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
-              : 'bg-red-950/20 border-red-500/40 text-red-600 dark:text-red-400'
-          }`}
+          className={`flex items-center gap-2 px-3 py-1.5 rounded mb-2 text-xs font-semibold shrink-0 border ${alerta.tipo === 'ok'
+            ? 'bg-emerald-950/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+            : 'bg-red-950/20 border-red-500/40 text-red-600 dark:text-red-400'
+            }`}
         >
           {alerta.tipo === 'ok' ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
           <span>{alerta.mensaje}</span>
@@ -430,7 +464,7 @@ export default function AlmacenPage() {
                     <th>Título / Texto Guía</th>
                     <th>Idioma & Nivel</th>
                     <th className="text-center">Stock Físico</th>
-                    <th className="text-center">Umbral ROP</th>
+                    <th className="text-center">Umbral</th>
                     <th className="text-center">Mínimo</th>
                     <th className="text-center">Estado</th>
                     <th className="text-right">Acción</th>
@@ -480,19 +514,30 @@ export default function AlmacenPage() {
                         </td>
                         <td className="text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1.5">
-                            {item.requiere_reposicion ? (
-                              <button
-                                onClick={() => {
-                                  setFormPed({ id_almacen_libro: item.id_almacen_libro, cantidad: 50 });
-                                  setModalPedido(true);
-                                }}
-                                className="btn btn-secondary text-[10px] font-mono font-bold py-1 px-2"
-                              >
-                                + Reposición
-                              </button>
-                            ) : (
-                              <span className="text-[10.5px] font-mono text-[var(--text-muted)]">Normal</span>
-                            )}
+                            {(() => {
+                              const ordenActiva = obtenerOrdenActiva(item.id_almacen_libro);
+                              if (ordenActiva) {
+                                return (
+                                  <span
+                                    className="px-1.5 py-0.5 rounded-[2px] bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-mono text-[10px] font-bold"
+                                    title={`Orden #${ordenActiva.id_pedido} (${ordenActiva.estado_pedido}) por ${ordenActiva.cantidad_pedido} unids.`}
+                                  >
+                                    Orden Activa (#{ordenActiva.id_pedido})
+                                  </span>
+                                );
+                              }
+                              if (item.requiere_reposicion) {
+                                return (
+                                  <button
+                                    onClick={() => abrirModalReposicion(item.id_almacen_libro, item.sugerencia_pedido)}
+                                    className="btn btn-secondary text-[10px] font-mono font-bold py-1 px-2"
+                                  >
+                                    + Reposición
+                                  </button>
+                                );
+                              }
+                              return <span className="text-[10.5px] font-mono text-[var(--text-muted)]">Normal</span>;
+                            })()}
                             <button
                               type="button"
                               onClick={() => setModalBajaAlmacen({ id: item.id_almacen_libro, nombre: item.libro })}
@@ -557,7 +602,7 @@ export default function AlmacenPage() {
                     <th>Texto Guía</th>
                     <th>Idioma</th>
                     <th className="text-center">Stock Actual</th>
-                    <th className="text-center">Umbral ROP</th>
+                    <th className="text-center">Umbral</th>
                     <th className="text-center">Déficit</th>
                     <th className="text-center">Sugerencia Compra</th>
                     <th className="text-right">Acción</th>
@@ -576,15 +621,27 @@ export default function AlmacenPage() {
                         <td className="text-center font-mono text-[var(--text-main)] whitespace-nowrap">{a.deficit_unidades} unids.</td>
                         <td className="text-center font-mono font-bold text-[var(--color-accent)] whitespace-nowrap">{a.sugerencia_pedido} unids.</td>
                         <td className="text-right whitespace-nowrap">
-                          <button
-                            onClick={() => {
-                              setFormPed({ id_almacen_libro: a.id_almacen_libro, cantidad: a.sugerencia_pedido || 50 });
-                              setModalPedido(true);
-                            }}
-                            className="btn btn-primary text-xs font-bold py-1 px-2.5"
-                          >
-                            Emitir Orden
-                          </button>
+                          {(() => {
+                            const ordenActiva = obtenerOrdenActiva(a.id_almacen_libro);
+                            if (ordenActiva) {
+                              return (
+                                <span
+                                  className="px-2 py-0.5 rounded-[2px] bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-mono text-[10px] font-bold"
+                                  title={`Debe recibirse o cerrarse la orden #${ordenActiva.id_pedido} antes de emitir otra`}
+                                >
+                                  Orden Activa (#{ordenActiva.id_pedido})
+                                </span>
+                              );
+                            }
+                            return (
+                              <button
+                                onClick={() => abrirModalReposicion(a.id_almacen_libro, a.sugerencia_pedido)}
+                                className="btn btn-primary text-xs font-bold py-1 px-2.5"
+                              >
+                                Emitir Orden
+                              </button>
+                            );
+                          })()}
                         </td>
                       </tr>
                     ))
@@ -650,11 +707,10 @@ export default function AlmacenPage() {
                         <td className="text-center font-mono font-bold text-[var(--text-main)] whitespace-nowrap">{p.cantidad_pedido} unids.</td>
                         <td className="font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">{p.fecha_pedido}</td>
                         <td className="text-center whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                            p.estado_pedido === 'Recibido'
-                              ? 'bg-emerald-950/30 text-emerald-500 border border-emerald-500/30'
-                              : 'bg-amber-950/30 text-amber-500 border border-amber-500/30'
-                          }`}>
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${p.estado_pedido === 'Recibido'
+                            ? 'bg-emerald-950/30 text-emerald-500 border border-emerald-500/30'
+                            : 'bg-amber-950/30 text-amber-500 border border-amber-500/30'
+                            }`}>
                             {p.estado_pedido}
                           </span>
                         </td>
@@ -740,22 +796,20 @@ export default function AlmacenPage() {
                   <button
                     type="button"
                     onClick={() => setFormMov({ ...formMov, tipo: 'Salida' })}
-                    className={`py-1.5 rounded font-bold border text-center transition font-mono text-xs ${
-                      formMov.tipo === 'Salida'
-                        ? 'bg-red-600 text-white border-red-500'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-fine)]'
-                    }`}
+                    className={`py-1.5 rounded font-bold border text-center transition font-mono text-xs ${formMov.tipo === 'Salida'
+                      ? 'bg-red-600 text-white border-red-500'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-fine)]'
+                      }`}
                   >
                     Salida (Entrega)
                   </button>
                   <button
                     type="button"
                     onClick={() => setFormMov({ ...formMov, tipo: 'Entrada' })}
-                    className={`py-1.5 rounded font-bold border text-center transition font-mono text-xs ${
-                      formMov.tipo === 'Entrada'
-                        ? 'bg-emerald-600 text-white border-emerald-500'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-fine)]'
-                    }`}
+                    className={`py-1.5 rounded font-bold border text-center transition font-mono text-xs ${formMov.tipo === 'Entrada'
+                      ? 'bg-emerald-600 text-white border-emerald-500'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-fine)]'
+                      }`}
                   >
                     Entrada (Ingreso)
                   </button>
@@ -826,46 +880,72 @@ export default function AlmacenPage() {
                 <label className="text-[var(--text-muted)] block mb-1 font-mono text-[11px]">Texto a Solicitar</label>
                 <select
                   value={formPed.id_almacen_libro}
-                  onChange={(e) => setFormPed({ ...formPed, id_almacen_libro: parseInt(e.target.value) || 1 })}
+                  onChange={(e) => {
+                    const idLib = parseInt(e.target.value, 10) || 1;
+                    const datos = calcularDatosReposicion(idLib);
+                    setFormPed({ id_almacen_libro: idLib, cantidad: datos.sugerencia });
+                  }}
                   className="w-full bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 py-1.5 text-xs text-[var(--text-main)] font-mono"
                 >
-                  {inventario.map((i) => (
-                    <option key={i.id_almacen_libro} value={i.id_almacen_libro}>
-                      {i.libro} — Stock: {i.stock_actual}
-                    </option>
-                  ))}
+                  {inventario.map((i) => {
+                    const ord = obtenerOrdenActiva(i.id_almacen_libro);
+                    return (
+                      <option key={i.id_almacen_libro} value={i.id_almacen_libro}>
+                        {i.libro} — Stock: {i.stock_actual}{ord ? ` [Orden Activa #${ord.id_pedido}]` : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
-              <div>
-                <label className="text-[var(--text-muted)] block mb-1 font-mono text-[11px]">Cantidad Requerida</label>
-                <input
-                  type="number"
-                  min="10"
-                  max="500"
-                  step="10"
-                  value={formPed.cantidad}
-                  onChange={(e) => setFormPed({ ...formPed, cantidad: parseInt(e.target.value) || 10 })}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 py-1.5 text-xs text-[var(--text-main)] font-mono font-bold"
-                  required
-                />
-              </div>
+              {(() => {
+                const ordenModal = obtenerOrdenActiva(formPed.id_almacen_libro);
+                const datosModal = calcularDatosReposicion(formPed.id_almacen_libro);
+                return (
+                  <>
+                    {ordenModal && (
+                      <div className="p-2.5 rounded-[3px] bg-amber-500/10 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] font-mono">
+                        Ya existe una <strong>Orden Activa (#{ordenModal.id_pedido} - {ordenModal.estado_pedido})</strong> para este producto. Debe recibirse o cerrarse antes de emitir otra.
+                      </div>
+                    )}
 
-              <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-[var(--border-fine)]">
-                <button
-                  type="button"
-                  onClick={() => setModalPedido(false)}
-                  className="btn btn-secondary text-xs px-3 py-1"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary text-xs font-bold px-4 py-1"
-                >
-                  Emitir Orden
-                </button>
-              </div>
+                    <div>
+                      <label className="text-[var(--text-muted)] block mb-1 font-mono text-[11px]">Cantidad Requerida</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={5000}
+                        step={1}
+                        value={formPed.cantidad}
+                        onChange={(e) => setFormPed({ ...formPed, cantidad: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                        disabled={Boolean(ordenModal)}
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 py-1.5 text-xs text-[var(--text-main)] font-mono font-bold disabled:opacity-50"
+                        required
+                      />
+                      <p className="mt-1.5 text-[10.5px] font-mono text-[var(--text-muted)]">
+                        Stock actual: <strong className="text-[var(--text-main)]">{datosModal.stockActual}</strong> | Déficit real estimado: <strong className="text-amber-500">{datosModal.deficitReal}</strong> | Sugerencia EOQ: <strong className="text-emerald-500">{datosModal.loteOptimoEOQ}</strong>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-[var(--border-fine)]">
+                      <button
+                        type="button"
+                        onClick={() => setModalPedido(false)}
+                        className="btn btn-secondary text-xs px-3 py-1"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={Boolean(ordenModal)}
+                        className="btn btn-primary text-xs font-bold px-4 py-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        Emitir Orden
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </form>
           </div>
         </div>
@@ -916,7 +996,7 @@ export default function AlmacenPage() {
               r.alerta_critica ? (
                 <span className="font-bold text-red-700">CRÍTICO</span>
               ) : r.requiere_reposicion ? (
-                <span className="font-bold text-amber-700">BAJO ROP</span>
+                <span className="font-bold text-amber-700 dark:text-amber-300">BAJO </span>
               ) : (
                 <span className="font-bold text-emerald-700">ÓPTIMO</span>
               ),
@@ -928,3 +1008,4 @@ export default function AlmacenPage() {
     </div>
   );
 }
+

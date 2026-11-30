@@ -31,10 +31,15 @@ class AlmacenController extends Controller
                 'libro.nivel:id_nivel,id_programa,nombre_nivel',
                 'libro.nivel.programa:id_programa,id_idioma,nombre_programa',
                 'libro.nivel.programa.idioma:id_idioma,nombre_idioma',
+                'pedidosReposicion' => function ($q) {
+                    $q->select(['id_pedido', 'id_almacen_libro', 'cantidad_pedido', 'estado_pedido'])
+                      ->whereRaw("LOWER(estado_pedido) NOT IN ('recibido', 'recibida', 'completado', 'completada', 'cancelado', 'cancelada')")
+                      ->orderByDesc('id_pedido');
+                },
             ])
             ->withCount([
                 'pedidosReposicion as pedidos_pendientes_count' => function ($q) {
-                    $q->where('estado_pedido', 'Pendiente');
+                    $q->whereRaw("LOWER(estado_pedido) NOT IN ('recibido', 'recibida', 'completado', 'completada', 'cancelado', 'cancelada')");
                 },
             ])
             ->orderBy('id_almacen_libro')
@@ -43,9 +48,14 @@ class AlmacenController extends Controller
                 $porcentajeStock = $item->stock_maximo_almacen > 0
                     ? round(($item->stock_actual_almacen / $item->stock_maximo_almacen) * 100, 1)
                     : 0;
+                $ordenActiva = $item->pedidosReposicion->first();
+                $stockObjetivo = max($item->stock_maximo_almacen, $item->punto_reorden_almacen * 2, 1);
+                $deficitReal = max(1, $stockObjetivo - $item->stock_actual_almacen);
+                $loteOptimoEoq = max(1, (int) round(sqrt(2 * max(1, $item->punto_reorden_almacen) * 12)));
 
                 return [
                     'id_almacen_libro'      => $item->id_almacen_libro,
+                    'id_libro'              => $item->id_libro,
                     'libro'                 => $item->libro?->nombre_libro ?? 'Libro',
                     'numero_libro'          => $item->libro?->numero_libro ?? 0,
                     'nivel'                 => $item->libro?->nivel?->nombre_nivel ?? 'Nivel',
@@ -59,6 +69,14 @@ class AlmacenController extends Controller
                     'requiere_reposicion'   => $item->requiere_reposicion,
                     'alerta_critica'        => $item->stock_actual_almacen <= $item->stock_minimo_almacen,
                     'pedidos_pendientes'    => (int) ($item->pedidos_pendientes_count ?? 0),
+                    'orden_activa'          => $ordenActiva ? [
+                        'id_pedido'       => $ordenActiva->id_pedido,
+                        'estado_pedido'   => $ordenActiva->estado_pedido,
+                        'cantidad_pedido' => $ordenActiva->cantidad_pedido,
+                    ] : null,
+                    'deficit_real'          => $deficitReal,
+                    'lote_optimo_eoq'       => $loteOptimoEoq,
+                    'sugerencia_pedido'     => max($loteOptimoEoq, $deficitReal),
                 ];
             });
 
@@ -93,23 +111,41 @@ class AlmacenController extends Controller
                 'libro.nivel:id_nivel,id_programa',
                 'libro.nivel.programa:id_programa,id_idioma',
                 'libro.nivel.programa.idioma:id_idioma,nombre_idioma',
+                'pedidosReposicion' => function ($q) {
+                    $q->select(['id_pedido', 'id_almacen_libro', 'cantidad_pedido', 'estado_pedido'])
+                      ->whereRaw("LOWER(estado_pedido) NOT IN ('recibido', 'recibida', 'completado', 'completada', 'cancelado', 'cancelada')")
+                      ->orderByDesc('id_pedido');
+                },
             ])
             ->orderBy('id_almacen_libro')
             ->get()
             ->map(function ($item) {
-                $deficit = $item->punto_reorden_almacen - $item->stock_actual_almacen;
+                $deficit = max(1, $item->punto_reorden_almacen - $item->stock_actual_almacen);
                 $esCritico = $item->stock_actual_almacen <= $item->stock_minimo_almacen;
+                $ordenActiva = $item->pedidosReposicion->first();
+                $stockObjetivo = max($item->stock_maximo_almacen, $item->punto_reorden_almacen * 2, 1);
+                $deficitReal = max(1, $stockObjetivo - $item->stock_actual_almacen);
+                $loteOptimoEoq = max(1, (int) round(sqrt(2 * max(1, $item->punto_reorden_almacen) * 12)));
 
                 return [
                     'id_almacen_libro'   => $item->id_almacen_libro,
+                    'id_libro'           => $item->id_libro,
                     'libro'              => $item->libro?->nombre_libro ?? 'Libro',
                     'idioma'             => $item->libro?->nivel?->programa?->idioma?->nombre_idioma ?? 'Idioma',
                     'stock_actual'       => $item->stock_actual_almacen,
                     'punto_reorden'      => $item->punto_reorden_almacen,
                     'stock_minimo'       => $item->stock_minimo_almacen,
+                    'stock_maximo'       => $item->stock_maximo_almacen,
                     'deficit_unidades'   => $deficit,
+                    'deficit_real'       => $deficitReal,
+                    'lote_optimo_eoq'    => $loteOptimoEoq,
                     'nivel_alerta'       => $esCritico ? 'CRÍTICO' : 'ADVERTENCIA',
-                    'sugerencia_pedido'  => max(10, $item->stock_maximo_almacen - $item->stock_actual_almacen),
+                    'sugerencia_pedido'  => max($loteOptimoEoq, $deficitReal),
+                    'orden_activa'       => $ordenActiva ? [
+                        'id_pedido'       => $ordenActiva->id_pedido,
+                        'estado_pedido'   => $ordenActiva->estado_pedido,
+                        'cantidad_pedido' => $ordenActiva->cantidad_pedido,
+                    ] : null,
                 ];
             });
 
@@ -234,6 +270,17 @@ class AlmacenController extends Controller
             'cantidad_pedido'  => 'required|integer|min:1|max:5000',
             'fecha_pedido'     => 'nullable|date|before_or_equal:today',
         ]);
+
+        $ordenActiva = PedidoReposicion::where('id_almacen_libro', $validated['id_almacen_libro'])
+            ->whereRaw("LOWER(estado_pedido) NOT IN ('recibido', 'recibida', 'completado', 'completada', 'cancelado', 'cancelada')")
+            ->orderByDesc('id_pedido')
+            ->first();
+
+        if ($ordenActiva) {
+            return response()->json([
+                'error' => "Ya existe una orden de reposición activa (#{$ordenActiva->id_pedido} - {$ordenActiva->estado_pedido}) para este producto. Debe recibirse o cerrarse antes de emitir otra.",
+            ], 422);
+        }
 
         $pedido = PedidoReposicion::create([
             'id_almacen_libro' => $validated['id_almacen_libro'],

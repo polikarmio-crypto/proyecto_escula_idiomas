@@ -13,9 +13,11 @@ use App\Models\Libro;
 use App\Models\LogAuditoria;
 use App\Models\Nivel;
 use App\Models\Paralelo;
+use App\Models\PersonalAdministrativo;
 use App\Models\Programa;
 use App\Models\TipoPago;
 use App\Models\TipoPrograma;
+use App\Models\Usuario;
 use App\Services\AuditLogger;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -788,6 +790,7 @@ class LogViewerController extends Controller
                 'CATALOGO_BAJA_LOGICA',
                 'ESTRUCTURA_BAJA_LOGICA',
                 'ALMACEN_BAJA_LOGICA',
+                'PERSONAL_BAJA_LOGICA',
             ])
             ->orderByDesc('created_at')
             ->limit(500)
@@ -1029,6 +1032,33 @@ class LogViewerController extends Controller
                 });
         }
 
+        if ($modulo === 'todos' || $modulo === 'usuarios') {
+            PersonalAdministrativo::onlyTrashed()
+                ->orderByDesc('deleted_at')
+                ->get()
+                ->each(function ($p) use (&$registros, $resolveResp) {
+                    $nombreCompleto = trim(($p->grado_cargo ? "{$p->grado_cargo} " : '') . "{$p->nombres} {$p->apellidos}");
+                    $rolLabel = match ($p->rol) {
+                        'administrador' => 'Administrador',
+                        'jefe_academico' => 'Jefe Académico',
+                        'cajero' => 'Cajero',
+                        'almacenero' => 'Almacenero',
+                        default => ucfirst($p->rol),
+                    };
+                    $registros->push([
+                        'id' => $p->id,
+                        'modulo' => 'usuarios',
+                        'submodulo' => 'usuarios',
+                        'modulo_label' => 'Personal / Usuarios',
+                        'nombre' => $nombreCompleto,
+                        'identificador' => "{$rolLabel} • CI: {$p->ci}",
+                        'detalle' => $p->area_asignada ?? 'Sin área asignada',
+                        'fecha_baja' => $p->deleted_at?->toDateTimeString() ?? $p->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('personal_administrativo', $p->id),
+                    ]);
+                });
+        }
+
         if ($search !== '') {
             $registros = $registros->filter(function ($item) use ($search) {
                 return str_contains(mb_strtolower($item['nombre'] ?? ''), $search)
@@ -1182,6 +1212,20 @@ class LogViewerController extends Controller
                 $item->update(['estado_almacen' => 'Activo']);
                 $nombre = $item->libro?->nombre_libro ?? "Ítem Almacén #{$id}";
                 $tabla = 'almacen_libro';
+                break;
+
+            case 'usuarios':
+            case 'usuario':
+                $item = PersonalAdministrativo::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado' => 'activo']);
+                if ($item->usuario_id) {
+                    Usuario::where('id_usuario', $item->usuario_id)->update(['estado_usuario' => 'Activo']);
+                }
+                $nombre = trim(($item->grado_cargo ? "{$item->grado_cargo} " : '') . "{$item->nombres} {$item->apellidos}");
+                $tabla = 'personal_administrativo';
                 break;
 
             default:

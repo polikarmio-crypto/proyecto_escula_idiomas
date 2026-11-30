@@ -188,7 +188,7 @@ export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
 
   if (key.includes('ingles')) {
     return {
-      flag: 'EN', flagCode: 'EN',
+      flag: '🇺🇸', flagCode: 'EN',
       gradient: 'linear-gradient(90deg, #012169 0%, #012169 34%, #F8FAFC 34%, #F8FAFC 66%, #C8102E 66%, #C8102E 100%)',
       accent: '#1D4ED8',
       pais: 'EE.UU. / Reino Unido',
@@ -196,7 +196,7 @@ export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
   }
   if (key.includes('frances')) {
     return {
-      flag: 'FR', flagCode: 'FR',
+      flag: '🇫🇷', flagCode: 'FR',
       gradient: 'linear-gradient(90deg, #0055A4 0%, #0055A4 33%, #F8FAFC 33%, #F8FAFC 67%, #EF4135 67%, #EF4135 100%)',
       accent: '#0055A4',
       pais: 'Francia',
@@ -204,7 +204,7 @@ export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
   }
   if (key.includes('portugues')) {
     return {
-      flag: 'PT', flagCode: 'PT',
+      flag: '🇧🇷', flagCode: 'PT',
       gradient: 'linear-gradient(90deg, #009739 0%, #009739 45%, #FEDD00 45%, #FEDD00 78%, #012169 78%, #012169 100%)',
       accent: '#009739',
       pais: 'Brasil',
@@ -212,7 +212,7 @@ export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
   }
   if (key.includes('aleman')) {
     return {
-      flag: 'DE', flagCode: 'DE',
+      flag: '🇩🇪', flagCode: 'DE',
       gradient: 'linear-gradient(90deg, #18181B 0%, #18181B 33%, #DD0000 33%, #DD0000 67%, #FFCE00 67%, #FFCE00 100%)',
       accent: '#DD0000',
       pais: 'Alemania',
@@ -220,7 +220,7 @@ export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
   }
   if (key.includes('ruso')) {
     return {
-      flag: 'RU', flagCode: 'RU',
+      flag: '🇷🇺', flagCode: 'RU',
       gradient: 'linear-gradient(90deg, #F8FAFC 0%, #F8FAFC 33%, #0039A6 33%, #0039A6 67%, #D52B1E 67%, #D52B1E 100%)',
       accent: '#0039A6',
       pais: 'Rusia',
@@ -228,7 +228,7 @@ export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
   }
   if (key.includes('mandarin') || key.includes('chino')) {
     return {
-      flag: 'CN', flagCode: 'CN',
+      flag: '🇨🇳', flagCode: 'CN',
       gradient: 'linear-gradient(90deg, #DE2910 0%, #DE2910 72%, #FFDE00 72%, #FFDE00 100%)',
       accent: '#DE2910',
       pais: 'China',
@@ -236,7 +236,7 @@ export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
   }
   if (key.includes('italiano')) {
     return {
-      flag: 'IT', flagCode: 'IT',
+      flag: '🇮🇹', flagCode: 'IT',
       gradient: 'linear-gradient(90deg, #009246 0%, #009246 33%, #F8FAFC 33%, #F8FAFC 67%, #CE2B37 67%, #CE2B37 100%)',
       accent: '#009246',
       pais: 'Italia',
@@ -244,14 +244,14 @@ export function getIdiomaFlagTheme(nombreIdioma: string): FlagTheme {
   }
   if (key.includes('quechua') || key.includes('aymara') || key.includes('guarani')) {
     return {
-      flag: 'BO', flagCode: 'BO',
+      flag: '🇧🇴', flagCode: 'BO',
       gradient: 'linear-gradient(90deg, #D52B1E 0%, #D52B1E 33%, #F9E300 33%, #F9E300 67%, #007934 67%, #007934 100%)',
       accent: '#007934',
       pais: 'Bolivia (Originario)',
     };
   }
   return {
-    flag: '--', flagCode: '--',
+    flag: '🏳️', flagCode: '--',
     gradient: 'linear-gradient(90deg, #1B3B2B 0%, #D97706 100%)',
     accent: '#D97706',
     pais: 'Institucional',
@@ -301,7 +301,7 @@ export function FlagProgressList({
           >
             <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <FlagStripe gradient={theme.gradient} pais={theme.pais} size="sm" />
+                <span className="text-base leading-none shrink-0" aria-hidden="true">{theme.flag}</span>
                 <span className="font-bold text-[var(--text-main)] font-sans truncate">
                   {item.idioma}
                 </span>

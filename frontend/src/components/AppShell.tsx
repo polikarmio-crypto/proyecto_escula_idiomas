@@ -43,7 +43,8 @@ import {
   CheckCircle2,
   Sliders,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  UserCog
 } from 'lucide-react';
 import { useAuthRole, RolUsuario, ROLES_CONFIG } from '@/context/AuthRoleContext';
 import { logger } from '@/utils/logger';
@@ -129,6 +130,7 @@ const CATEGORIZED_NAV_ITEMS: NavCategory[] = [
       { href: '/catalogos', label: 'Catálogos Base', icon: Database },
       { href: '/estructura', label: 'Estructura Académica', icon: FolderTree },
       { href: '/metodos-numericos', label: 'Modelos & Proyecciones', icon: LineChart },
+      { href: '/personal', label: 'Personal y Roles', icon: UserCog },
       { href: '/logs', label: 'Logs del Sistema', icon: ShieldAlert },
       { href: '/configuracion', label: 'Configuración', icon: Sliders },
     ],
@@ -137,6 +139,34 @@ const CATEGORIZED_NAV_ITEMS: NavCategory[] = [
 
 export type ThemeMode = 'dark' | 'light' | 'high-contrast';
 export type TextScale = 'normal' | 'medium' | 'large';
+
+const ROUTE_BREADCRUMB_LABELS: Record<string, string> = {
+  '/dashboard': 'DASHBOARD',
+  '/paralelos': 'PARALELOS',
+  '/estudiantes': 'ESTUDIANTES',
+  '/docentes': 'DOCENTES',
+  '/inscripciones': 'INSCRIPCIONES',
+  '/calificaciones': 'CALIFICACIONES',
+  '/asistencia': 'CONTROL ASISTENCIA',
+  '/cajas': 'CAJAS Y RECAUDACIONES',
+  '/almacen': 'ALMACÉN DE LIBROS',
+  '/catalogos': 'CATÁLOGOS BASE',
+  '/estructura': 'ESTRUCTURA ACADÉMICA',
+  '/metodos-numericos': 'MODELOS & PROYECCIONES',
+  '/personal': 'PERSONAL Y ROLES',
+  '/logs': 'LOGS DEL SISTEMA',
+  '/configuracion': 'CONFIGURACIÓN',
+};
+
+function getBreadcrumbLabel(pathname: string): string {
+  const exact = ROUTE_BREADCRUMB_LABELS[pathname];
+  if (exact) return exact;
+  const prefix = Object.entries(ROUTE_BREADCRUMB_LABELS).find(
+    ([route]) => pathname.startsWith(route + '/')
+  );
+  if (prefix) return prefix[1];
+  return pathname.replace('/', '').toUpperCase() || 'DASHBOARD';
+}
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -387,6 +417,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     '/almacen': ['/api/v1/almacen/stock', '/api/v1/almacen/alertas-rop', '/api/v1/almacen/pedidos'],
     '/cajas': ['/api/v1/cajas', '/api/v1/cajas/metricas', '/api/v1/cajas/pagos?per_page=100'],
     '/logs': ['/api/v1/logs/folders'],
+    '/personal': ['/api/v1/personal?per_page=200'],
   };
 
   const handleNavHover = (href: string) => {
@@ -761,8 +792,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="hidden sm:inline text-[#F59E0B] font-bold">&gt;</span>
                 <span className="hidden md:inline text-zinc-200 font-semibold">{rolConfig.titulo.split(' ')[0].toUpperCase()}</span>
                 <span className="hidden md:inline text-[#F59E0B] font-bold">&gt;</span>
-                <span className="text-[#F4F4F0] font-black uppercase truncate max-w-[110px] sm:max-w-[160px] lg:max-w-none">
-                  {pathname.replace('/', '') || 'DASHBOARD'}
+                <span className="text-[#F4F4F0] font-black uppercase truncate max-w-[140px] sm:max-w-[220px] lg:max-w-none">
+                  {getBreadcrumbLabel(pathname)}
                 </span>
               </div>
             </div>
@@ -892,30 +923,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
               <div className="p-2 border-t border-[#D4D4D0] dark:border-[#242B27] bg-[#EAE8E1]/80 dark:bg-[#0A0C0B] shrink-0">
                 {!sidebarCollapsed ? (
-                  <div className="space-y-2">
-                    <div className="p-2 bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27]">
-                      <div className="flex items-center justify-between text-[9px] font-mono mb-1">
-                        <span className="text-[#D97706] dark:text-[#F59E0B] font-bold uppercase truncate">
-                          ROL 
-                        </span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">● ACTIVO</span>
-                      </div>
-                      <p className="text-[11px] font-bold text-zinc-900 dark:text-white truncate">
-                        {usuario?.nombre || session?.user?.name || rolConfig.nombrePorDefecto}
-                      </p>
-                      <p className="text-[9px] font-mono text-zinc-600 dark:text-zinc-400 truncate">
-                        {usuario?.email || session?.user?.email || rolConfig.emailPorDefecto}
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={handleLogout}
-                      className="w-full py-1.5 px-2 bg-red-100 hover:bg-red-200 dark:bg-red-950/40 dark:hover:bg-red-900/60 border border-red-300 dark:border-red-900/60 text-red-700 dark:text-red-400 text-[10px] font-mono font-bold uppercase flex items-center justify-center gap-1.5 transition"
-                    >
-                      <LogOut size={12} />
-                      <span>TERMINAR SESIÓN</span>
-                    </button>
-                  </div>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full py-1.5 px-2 bg-red-100 hover:bg-red-200 dark:bg-red-950/40 dark:hover:bg-red-900/60 border border-red-300 dark:border-red-900/60 text-red-700 dark:text-red-400 text-[10px] font-mono font-bold uppercase flex items-center justify-center gap-1.5 transition"
+                  >
+                    <LogOut size={12} />
+                    <span>TERMINAR SESIÓN</span>
+                  </button>
                 ) : (
                   <button
                     onClick={handleLogout}

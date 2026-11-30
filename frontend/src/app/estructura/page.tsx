@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -465,7 +465,7 @@ export default function EstructuraAcademicaPage() {
       </div>
 
       {esSoloLectura && gestionActivaObj && (
-        <div className="mx-2 mt-2 px-3 py-1.5 rounded-[2px] bg-amber-500/15 border border-amber-500/40 text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2 text-xs font-mono shrink-0">
+        <div className="mx-2 mt-2 px-3 py-1.5 rounded-[2px] bg-amber-500/15 border border-amber-500/40 dark:border-amber-500/60 text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2 text-xs font-mono shrink-0">
           <div className="flex items-center gap-2">
             <Lock className="w-3.5 h-3.5 shrink-0" />
             <span>
@@ -978,7 +978,7 @@ export default function EstructuraAcademicaPage() {
                   onClick={() => setModoApertura('automatico')}
                   className={`p-2 rounded-[2px] border font-mono font-bold text-center transition flex items-center justify-center gap-1.5 ${
                     modoApertura === 'automatico'
-                      ? 'bg-[#1B3B2B] text-white border-[#1B3B2B] dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500'
+                      ? 'bg-[#1B3B2B] text-white border-[#1B3B2B] dark:bg-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500'
                       : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-fine)]'
                   }`}
                 >
@@ -990,7 +990,7 @@ export default function EstructuraAcademicaPage() {
                   onClick={() => setModoApertura('manual')}
                   className={`p-2 rounded-[2px] border font-mono font-bold text-center transition ${
                     modoApertura === 'manual'
-                      ? 'bg-[#1B3B2B] text-white border-[#1B3B2B] dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500'
+                      ? 'bg-[#1B3B2B] text-white border-[#1B3B2B] dark:bg-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500'
                       : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-fine)]'
                   }`}
                 >
@@ -1076,3 +1076,4 @@ export default function EstructuraAcademicaPage() {
     </div>
   );
 }
+

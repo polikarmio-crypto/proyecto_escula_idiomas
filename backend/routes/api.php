@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\MetodosNumericosController;
 use App\Http\Controllers\Api\LogViewerController;
 use App\Http\Controllers\Api\BackupController;
 use App\Http\Controllers\Api\ReporteController;
+use App\Http\Controllers\Api\PersonalAdministrativoController;
 
 Route::prefix('v1')->group(function () {
 
@@ -181,6 +182,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/prediccion-rendimiento', [MetodosNumericosController::class, 'prediccionRendimiento']);
         Route::get('/prediccion-rendimiento/validacion-h3', [MetodosNumericosController::class, 'validacionH3']);
         Route::post('/prediccion-rendimiento/lote', [MetodosNumericosController::class, 'recalcularLote']);
+        Route::get('/paralelo/{id}/estudiantes', [MetodosNumericosController::class, 'estudiantesParalelo']);
+        Route::get('/monitoreo-preventivo', [MetodosNumericosController::class, 'monitoreoPreventivo']);
     });
 
     Route::prefix('logs')->group(function () {
@@ -200,6 +203,17 @@ Route::prefix('v1')->group(function () {
         Route::get('/', [BackupController::class, 'index']);
         Route::post('/ejecutar', [BackupController::class, 'ejecutar']);
         Route::get('/descargar/{filename}', [BackupController::class, 'descargar']);
+    });
+
+    Route::prefix('personal')->group(function () {
+        Route::get('/', [PersonalAdministrativoController::class, 'index']);
+        Route::post('/', [PersonalAdministrativoController::class, 'store']);
+        Route::get('/{id}', [PersonalAdministrativoController::class, 'show']);
+        Route::put('/{id}', [PersonalAdministrativoController::class, 'update']);
+        Route::delete('/{id}', [PersonalAdministrativoController::class, 'destroy']);
+        Route::post('/{id}/baja', [PersonalAdministrativoController::class, 'baja']);
+        Route::post('/{id}/reactivar', [PersonalAdministrativoController::class, 'reactivar']);
+        Route::post('/{id}/reset-password', [PersonalAdministrativoController::class, 'resetPassword']);
     });
 
     Route::prefix('reportes')->group(function () {

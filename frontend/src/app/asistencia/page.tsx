@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -572,7 +572,7 @@ export default function AsistenciaPage() {
                   <div className="text-[9px] uppercase font-bold text-amber-600 dark:text-amber-400">Atrasos</div>
                   <div className="text-lg font-mono font-bold text-[var(--text-main)]">{conteoLocal.atrasos}</div>
                 </div>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-400">A</span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400">A</span>
               </div>
 
               <div className="bg-[var(--bg-surface-elevated)] p-2 rounded border border-[var(--border-fine)] flex items-center justify-between">
@@ -683,7 +683,7 @@ export default function AsistenciaPage() {
                       <th className="p-2 border border-neutral-300 text-center">Clases</th>
                       <th className="p-2 border border-neutral-300 text-center text-emerald-800">P</th>
                       <th className="p-2 border border-neutral-300 text-center text-red-800">F</th>
-                      <th className="p-2 border border-neutral-300 text-center text-amber-800">A</th>
+                      <th className="p-2 border border-neutral-300 text-center text-amber-800 dark:text-amber-200">A</th>
                       <th className="p-2 border border-neutral-300 text-center text-sky-800">L</th>
                       <th className="p-2 border border-neutral-300 text-center">% Asist.</th>
                       <th className="p-2 border border-neutral-300 text-center">Estado</th>
@@ -696,12 +696,12 @@ export default function AsistenciaPage() {
                         <td className="p-2 border border-neutral-300 font-mono">{alu.codigo}</td>
                         <td className="p-2 border border-neutral-300 font-medium">
                           {alu.estudiante}
-                          {alu.grado && <span className="block text-[10px] text-amber-700 font-semibold">{alu.grado}</span>}
+                          {alu.grado && <span className="block text-[10px] text-amber-700 dark:text-amber-300 font-semibold">{alu.grado}</span>}
                         </td>
                         <td className="p-2 border border-neutral-300 text-center">{alu.total_clases}</td>
                         <td className="p-2 border border-neutral-300 text-center font-bold text-emerald-700">{alu.presentes}</td>
                         <td className="p-2 border border-neutral-300 text-center font-bold text-red-700">{alu.faltas}</td>
-                        <td className="p-2 border border-neutral-300 text-center font-bold text-amber-700">{alu.atrasos}</td>
+                        <td className="p-2 border border-neutral-300 text-center font-bold text-amber-700 dark:text-amber-300">{alu.atrasos}</td>
                         <td className="p-2 border border-neutral-300 text-center font-bold text-sky-700">{alu.licencias}</td>
                         <td className="p-2 border border-neutral-300 text-center font-bold">{alu.porcentaje_asistencia}%</td>
                         <td className="p-2 border border-neutral-300 text-center">
@@ -710,7 +710,7 @@ export default function AsistenciaPage() {
                               alu.estado_asistencia_general === 'REGULAR'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : alu.estado_asistencia_general === 'OBSERVADO'
-                                ? 'bg-amber-100 text-amber-800'
+                                ? 'bg-amber-100 text-amber-800 dark:text-amber-200'
                                 : 'bg-red-100 text-red-800'
                             }`}
                           >
@@ -756,3 +756,4 @@ export default function AsistenciaPage() {
     </div>
   );
 }
+

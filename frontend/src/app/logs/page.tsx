@@ -32,7 +32,8 @@ import {
   X,
   RotateCcw,
   ArchiveRestore,
-  Printer
+  Printer,
+  UserCog
 } from 'lucide-react';
 import { logger } from '@/utils/logger';
 import { invalidateCache } from '@/utils/swrCache';
@@ -98,7 +99,7 @@ interface BajaRecord {
   usuario_responsable: string;
 }
 
-type ModuloBajaFilter = 'todos' | 'estudiantes' | 'docentes' | 'paralelos' | 'catalogos' | 'almacen';
+type ModuloBajaFilter = 'todos' | 'estudiantes' | 'docentes' | 'paralelos' | 'catalogos' | 'almacen' | 'usuarios';
 
 export default function LogsViewerPage() {
   const [folders, setFolders] = useState<LogFolder[]>([]);
@@ -452,7 +453,7 @@ export default function LogsViewerPage() {
               <ArchiveRestore className="w-3 h-3" />
               <span>Registros Dados de Baja</span>
               {bajasList.length > 0 && (
-                <span className="px-1 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 text-[9.5px]">
+                <span className="px-1 rounded bg-amber-500/20 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9.5px]">
                   {bajasList.length}
                 </span>
               )}
@@ -589,13 +590,14 @@ export default function LogsViewerPage() {
               </span>
               {(
                 [
-                  { id: 'todos', label: 'Todos' },
-                  { id: 'estudiantes', label: 'Estudiantes' },
-                  { id: 'docentes', label: 'Docentes' },
-                  { id: 'paralelos', label: 'Paralelos' },
-                  { id: 'catalogos', label: 'Idiomas/Catálogos' },
-                  { id: 'almacen', label: 'Almacén' },
-                ] as { id: ModuloBajaFilter; label: string }[]
+                  { id: 'todos', label: 'Todos', icon: null },
+                  { id: 'estudiantes', label: 'Estudiantes', icon: null },
+                  { id: 'docentes', label: 'Docentes', icon: null },
+                  { id: 'paralelos', label: 'Paralelos', icon: null },
+                  { id: 'catalogos', label: 'Idiomas/Catálogos', icon: null },
+                  { id: 'almacen', label: 'Almacén', icon: null },
+                  { id: 'usuarios', label: 'Personal / Usuarios', icon: <UserCog className="w-3 h-3" /> },
+                ] as { id: ModuloBajaFilter; label: string; icon: React.ReactNode }[]
               ).map((mod) => {
                 const isSelected = bajasModulo === mod.id;
                 return (
@@ -603,12 +605,13 @@ export default function LogsViewerPage() {
                     key={mod.id}
                     type="button"
                     onClick={() => setBajasModulo(mod.id)}
-                    className={`px-2.5 py-0.5 rounded-[2px] text-[10.5px] font-mono font-bold transition shrink-0 ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] text-[10.5px] font-mono font-bold transition shrink-0 ${
                       isSelected
                         ? 'bg-[var(--military-green-primary)] text-white shadow-xs'
                         : 'bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-fine)]'
                     }`}
                   >
+                    {mod.icon}
                     {mod.label}
                   </button>
                 );
@@ -1045,3 +1048,4 @@ export default function LogsViewerPage() {
     </div>
   );
 }
+

@@ -1900,3 +1900,37 @@ html.dark .report-modal-toolbar h3 {
     break-inside: avoid;
   }
 }
+
+
+/* ── AMBER / GOLD BADGE HIGH CONTRAST (dark mode fix) ──────────────────────── */
+/* Any element using text-amber-700 inside a semi-transparent amber bg
+   would be near-invisible on dark backgrounds. Force amber-300 in dark mode. */
+html[data-theme="dark"] .text-amber-700,
+html.dark .text-amber-700 {
+  color: #FCD34D !important; /* amber-300 — readable on dark */
+}
+html[data-theme="dark"] .text-amber-800,
+html.dark .text-amber-800 {
+  color: #FDE68A !important; /* amber-200 */
+}
+html[data-theme="dark"] .text-amber-900,
+html.dark .text-amber-900 {
+  color: #FEF3C7 !important; /* amber-100 */
+}
+/* Ensure amber-500/20 backgrounds in dark mode are legible */
+html[data-theme="dark"] .bg-amber-500\/20,
+html.dark .bg-amber-500\/20 {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+/* badge-gold in dark mode: bright amber text on subtle dark bg */
+html[data-theme="dark"] .badge-gold,
+html.dark .badge-gold {
+  background: rgba(245, 158, 11, 0.15) !important;
+  color: #F59E0B !important;
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+/* Amber border elements */
+html[data-theme="dark"] .border-amber-400,
+html.dark .border-amber-400 {
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}

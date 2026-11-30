@@ -569,7 +569,7 @@ export default function EstudiantesPage() {
                           {est.codigoMatricula}
                         </td>
                         <td>
-                          <div className="flex items-center gap-1.5 max-w-[230px]">
+                          <div className="flex flex-wrap items-center gap-1.5 max-w-[300px]">
                             {est.es_mejor_promedio && (
                               <span
                                 className="text-amber-500 text-xs shrink-0"
@@ -581,9 +581,9 @@ export default function EstudiantesPage() {
                             <span className="font-bold text-[var(--text-main)] truncate leading-tight">
                               {est.nombres} {est.apellidos}
                             </span>
-                            {est.es_mejor_promedio && est.mejor_promedio_badge && (
-                              <span className="px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9px] font-black shrink-0">
-                                ★ {est.mejor_promedio_badge}
+                            {est.es_mejor_promedio && (
+                              <span className="px-1.5 py-0.5 rounded-[2px] bg-amber-500/20 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 dark:border-amber-500/60 font-mono text-[9px] font-black shrink-0">
+                                ★ Mejor promedio {est.mejor_promedio_idioma || ''}
                               </span>
                             )}
                           </div>
@@ -728,7 +728,7 @@ export default function EstudiantesPage() {
                     </h3>
                   </div>
                   {estudianteSeleccionado.es_mejor_promedio && estudianteSeleccionado.mejor_promedio_badge && (
-                    <span className="inline-block mt-1 px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9px] font-black">
+                    <span className="inline-block mt-1 px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 dark:border-amber-500/60 font-mono text-[9px] font-black">
                       ★ {estudianteSeleccionado.mejor_promedio_badge}
                     </span>
                   )}
@@ -1051,7 +1051,7 @@ export default function EstudiantesPage() {
       )}
       {modalCredenciales && credencialesCreadas && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-neutral-900 border border-amber-500/40 rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4 text-white animate-solemn-fade">
+          <div className="bg-neutral-900 border border-amber-500/40 dark:border-amber-500/60 rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4 text-white animate-solemn-fade">
             <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
               <div className="flex items-center gap-2 text-amber-400">
                 <KeyRound className="w-5 h-5" />

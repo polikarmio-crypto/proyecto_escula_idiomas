@@ -424,7 +424,7 @@ export default function DashboardSacaPage() {
                   return (
                     <div
                       key={`${h.id_idioma}-${h.id_estudiante}`}
-                      className="p-2 rounded-[2px] bg-[var(--bg-surface)] border border-amber-500/40 flex items-center justify-between gap-2 text-xs"
+                      className="p-2 rounded-[2px] bg-[var(--bg-surface)] border border-amber-500/40 dark:border-amber-500/60 flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 font-bold text-[var(--text-main)] truncate">
@@ -645,7 +645,7 @@ export default function DashboardSacaPage() {
         <option value="">Todos los idiomas</option>
         {idiomasCatalogo.map((idm) => (
           <option key={idm.id_idioma} value={idm.id_idioma}>
-            [{getIdiomaFlagTheme(idm.nombre_idioma).flagCode}] {idm.nombre_idioma}
+            {getIdiomaFlagTheme(idm.nombre_idioma).flag} {idm.nombre_idioma}
           </option>
         ))}
       </select>
@@ -767,7 +767,7 @@ export default function DashboardSacaPage() {
                 return (
                   <div
                     key={`${h.id_idioma}-${h.id_estudiante}`}
-                    className="p-2 rounded-[2px] bg-[var(--bg-surface)] border border-amber-500/40 flex items-center justify-between gap-2 text-xs"
+                    className="p-2 rounded-[2px] bg-[var(--bg-surface)] border border-amber-500/40 dark:border-amber-500/60 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 font-bold text-[var(--text-main)] truncate">
@@ -775,8 +775,8 @@ export default function DashboardSacaPage() {
                         <span className="truncate">{h.nombre_completo}</span>
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className="px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-mono text-[9.5px] font-black flex items-center gap-1">
-                          <FlagStripe gradient={f.gradient} pais={f.pais} size="xs" /> {h.badge}
+                        <span className="px-1.5 py-0.2 rounded-[2px] bg-amber-500/20 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 dark:border-amber-500/60 font-mono text-[9.5px] font-black flex items-center gap-1.5">
+                          <span className="text-sm leading-none shrink-0" aria-hidden="true" title={f.pais}>{f.flag}</span> {h.badge}
                         </span>
                       </div>
                     </div>
@@ -892,3 +892,4 @@ export default function DashboardSacaPage() {
     </div>
   );
 }
+

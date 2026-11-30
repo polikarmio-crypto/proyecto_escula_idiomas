@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useMemo } from 'react';
 import { Printer, X, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
@@ -106,7 +106,7 @@ export default function InstitutionalReportModal({
 
   const highlightClasses = (h?: ReportSummaryItem['highlight']) => {
     if (h === 'emerald') return 'text-emerald-700';
-    if (h === 'amber') return 'text-amber-700';
+    if (h === 'amber') return 'text-amber-700 dark:text-amber-300';
     if (h === 'red') return 'text-red-700';
     return 'text-neutral-900';
   };
@@ -318,3 +318,4 @@ export default function InstitutionalReportModal({
     </div>
   );
 }
+

@@ -338,6 +338,12 @@ class CajaPagoController extends Controller
             'id_ficha'            => 'nullable|exists:ficha_atencion,id_ficha',
             'monto_pago'          => 'required|numeric|min:0|max:50000',
             'fecha_pago'          => 'nullable|date|before_or_equal:today',
+            'observacion'         => 'nullable|string|min:3|max:250',
+        ], [
+            'monto_pago.min'  => 'El monto de pago no puede ser negativo.',
+            'monto_pago.max'  => 'El monto de pago no debe exceder 50.000 Bs.',
+            'observacion.min' => 'La observación debe tener al menos 3 caracteres.',
+            'observacion.max' => 'La observación no debe exceder 250 caracteres.',
         ]);
 
         return DB::transaction(function () use ($validated) {

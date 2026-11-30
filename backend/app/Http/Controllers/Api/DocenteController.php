@@ -429,14 +429,31 @@ class DocenteController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->filled('ci_docente')) {
+            $ciNorm = preg_replace('/\s+/', ' ', str_replace('.', '', strtoupper(trim((string) $request->input('ci_docente')))));
+            $request->merge(['ci_docente' => $ciNorm]);
+        }
+        if ($request->filled('telefono_docente')) {
+            $telNorm = preg_replace('/\D/', '', preg_replace('/^\+?591\s*/', '', trim((string) $request->input('telefono_docente'))));
+            $request->merge(['telefono_docente' => $telNorm]);
+        }
+
         $validated = $request->validate([
-            'ci_docente' => ['required', 'string', 'min:5', 'max:15', 'unique:docente,ci_docente', 'regex:/^\d{5,}(\s[A-Z]{2})?$/'],
-            'nombre_docente' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[\p{L}\s]+$/u'],
-            'apellido_docente' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[\p{L}\s]+$/u'],
-            'telefono_docente' => ['nullable', 'string', 'min:7', 'max:20', 'regex:/^[0-9\+\-\s]{7,}$/'],
+            'ci_docente' => ['required', 'string', 'min:6', 'max:13', 'unique:docente,ci_docente', 'regex:/^\d{6,10}(\s?[A-Z0-9]{2})?$/'],
+            'nombre_docente' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[\p{L}\s]+$/u'],
+            'apellido_docente' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[\p{L}\s]+$/u'],
+            'telefono_docente' => ['required', 'digits:8', 'regex:/^[67][0-9]{7}$/'],
             'email_docente' => 'nullable|email|max:100',
             'idiomas_ids' => 'required|array|min:1',
             'idiomas_ids.*' => 'exists:idioma,id_idioma',
+        ], [
+            'ci_docente.regex'       => 'El CI debe tener entre 6 y 10 dígitos más complemento opcional de 2 caracteres.',
+            'nombre_docente.min'     => 'El nombre del docente debe tener entre 2 y 60 caracteres alfabéticos.',
+            'nombre_docente.regex'   => 'El nombre del docente solo admite letras y espacios.',
+            'apellido_docente.min'   => 'El apellido del docente debe tener entre 2 y 60 caracteres alfabéticos.',
+            'apellido_docente.regex' => 'El apellido del docente solo admite letras y espacios.',
+            'telefono_docente.digits'=> 'El celular del docente debe tener exactamente 8 dígitos numéricos.',
+            'telefono_docente.regex' => 'El celular debe tener 8 dígitos e iniciar con 6 o 7.',
         ]);
 
         $docente = DB::transaction(function () use ($validated) {
@@ -471,15 +488,28 @@ class DocenteController extends Controller
     public function update(Request $request, $id)
     {
         $docente = Docente::findOrFail($id);
+        if ($request->filled('ci_docente')) {
+            $ciNorm = preg_replace('/\s+/', ' ', str_replace('.', '', strtoupper(trim((string) $request->input('ci_docente')))));
+            $request->merge(['ci_docente' => $ciNorm]);
+        }
+        if ($request->filled('telefono_docente')) {
+            $telNorm = preg_replace('/\D/', '', preg_replace('/^\+?591\s*/', '', trim((string) $request->input('telefono_docente'))));
+            $request->merge(['telefono_docente' => $telNorm]);
+        }
+
         $validated = $request->validate([
-            'ci_docente'       => ['sometimes', 'string', 'min:5', 'max:15', 'regex:/^\d{5,}(\s[A-Z]{2})?$/'],
-            'nombre_docente'   => ['sometimes', 'string', 'min:3', 'max:60', 'regex:/^[\p{L}\s]+$/u'],
-            'apellido_docente' => ['sometimes', 'string', 'min:3', 'max:60', 'regex:/^[\p{L}\s]+$/u'],
-            'telefono_docente' => ['nullable', 'string', 'min:7', 'max:20', 'regex:/^[0-9\+\-\s]{7,}$/'],
+            'ci_docente'       => ['sometimes', 'string', 'min:6', 'max:13', 'regex:/^\d{6,10}(\s?[A-Z0-9]{2})?$/'],
+            'nombre_docente'   => ['sometimes', 'string', 'min:2', 'max:60', 'regex:/^[\p{L}\s]+$/u'],
+            'apellido_docente' => ['sometimes', 'string', 'min:2', 'max:60', 'regex:/^[\p{L}\s]+$/u'],
+            'telefono_docente' => ['nullable', 'digits:8', 'regex:/^[67][0-9]{7}$/'],
             'email_docente'    => 'nullable|email|max:100',
             'estado_docente'   => 'sometimes|in:Activo,Inactivo,Licencia',
             'idiomas_ids'      => 'nullable|array',
             'idiomas_ids.*'    => 'exists:idioma,id_idioma',
+        ], [
+            'ci_docente.regex'       => 'El CI debe tener entre 6 y 10 dígitos más complemento opcional de 2 caracteres.',
+            'telefono_docente.digits'=> 'El celular debe tener exactamente 8 dígitos numéricos.',
+            'telefono_docente.regex' => 'El celular debe tener 8 dígitos e iniciar con 6 o 7.',
         ]);
 
         DB::transaction(function () use ($docente, $validated) {

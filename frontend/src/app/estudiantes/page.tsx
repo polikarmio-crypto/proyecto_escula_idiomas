@@ -34,10 +34,13 @@ import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
 interface EstudianteItem {
   id: number;
   id_estudiante: number;
+  codigo_eie?: string;
   codigoMatricula: string;
+  codigoMilitar?: string;
   nombres: string;
   apellidos: string;
   ci: string;
+  ci_estudiante?: string;
   expedido?: string;
   tipo: 'MILITAR' | 'CIVIL';
   gradoMilitar?: string;
@@ -222,18 +225,19 @@ export default function EstudiantesPage() {
   const abrirModalEditar = (est: EstudianteItem) => {
     setModoEdicion(true);
     setIdSeleccionado(est.id_estudiante || est.id);
+    const telClean = (est.telefono || '').replace(/^\+?591\s*/, '').replace(/\D/g, '').slice(-8);
     setFormData({
-      ci_estudiante: est.ci,
+      ci_estudiante: est.ci_estudiante || est.ci,
       nombre_estudiante: est.nombres,
       apellido_estudiante: est.apellidos,
       fecha_nacimiento_estudiante: '2000-01-01',
-      telefono_estudiante: est.telefono,
+      telefono_estudiante: telClean,
       email_estudiante: est.correo,
       direccion_estudiante: est.direccion || '',
       tipo_estudiante: est.tipo === 'MILITAR' ? 'Militar' : 'Civil',
       grado_militar: est.gradoMilitar || '',
       unidad_militar: est.unidadMilitar || '',
-      id_militar_estudiante: est.codigoMatricula || '',
+      id_militar_estudiante: (est as any).codigoMilitar || est.codigoMatricula || '',
     });
     setModalAbierto(true);
   };
@@ -241,35 +245,37 @@ export default function EstudiantesPage() {
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const ci = formData.ci_estudiante.trim();
-    if (ci.length < 5 || !/^\d{5,}/.test(ci)) {
-      mostrarMensaje('error', 'El CI debe contener al menos 5 dígitos numéricos.');
+    const ci = formData.ci_estudiante.replace(/\./g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!/^\d{6,10}(\s?[A-Z0-9]{2})?$/.test(ci)) {
+      mostrarMensaje('error', 'El CI debe tener entre 6 y 10 dígitos numéricos (más complemento opcional de 2 caracteres).');
       return;
     }
     const nom = formData.nombre_estudiante.trim();
     const ape = formData.apellido_estudiante.trim();
-    if (nom.length < 3 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nom)) {
-      mostrarMensaje('error', 'El nombre debe tener al menos 3 caracteres alfabéticos.');
+    if (nom.length < 2 || nom.length > 60 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nom)) {
+      mostrarMensaje('error', 'El nombre debe tener entre 2 y 60 caracteres alfabéticos.');
       return;
     }
-    if (ape.length < 3 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(ape)) {
-      mostrarMensaje('error', 'El apellido debe tener al menos 3 caracteres alfabéticos.');
+    if (ape.length < 2 || ape.length > 60 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(ape)) {
+      mostrarMensaje('error', 'El apellido debe tener entre 2 y 60 caracteres alfabéticos.');
       return;
     }
-    if (formData.telefono_estudiante) {
-      const tel = formData.telefono_estudiante.trim();
-      if (tel.length < 7 || !/^[0-9\+\-\s]{7,}$/.test(tel)) {
-        mostrarMensaje('error', 'El teléfono debe contener al menos 7 dígitos.');
-        return;
-      }
+    const tel = formData.telefono_estudiante.replace(/\D/g, '');
+    if (!/^[67][0-9]{7}$/.test(tel)) {
+      mostrarMensaje('error', 'El celular debe tener exactamente 8 dígitos numéricos e iniciar con 6 o 7.');
+      return;
+    }
+    if (formData.direccion_estudiante && (formData.direccion_estudiante.trim().length < 4 || formData.direccion_estudiante.trim().length > 250)) {
+      mostrarMensaje('error', 'La dirección debe tener entre 4 y 250 caracteres.');
+      return;
     }
     if (formData.tipo_estudiante === 'Militar') {
-      if (!formData.grado_militar || formData.grado_militar.trim().length < 2) {
-        mostrarMensaje('error', 'Debe especificar el grado militar del estudiante.');
+      if (!formData.grado_militar || formData.grado_militar.trim().length < 3 || formData.grado_militar.trim().length > 40) {
+        mostrarMensaje('error', 'El grado militar debe tener entre 3 y 40 caracteres.');
         return;
       }
-      if (!formData.unidad_militar || formData.unidad_militar.trim().length < 3) {
-        mostrarMensaje('error', 'Debe especificar la unidad militar de procedencia.');
+      if (!formData.unidad_militar || formData.unidad_militar.trim().length < 3 || formData.unidad_militar.trim().length > 80) {
+        mostrarMensaje('error', 'La unidad militar debe tener entre 3 y 80 caracteres.');
         return;
       }
     }
@@ -281,30 +287,33 @@ export default function EstudiantesPage() {
       const method = modoEdicion ? 'PUT' : 'POST';
 
       const payload: any = {
-        ci_estudiante: formData.ci_estudiante,
-        nombre_estudiante: formData.nombre_estudiante,
-        apellido_estudiante: formData.apellido_estudiante,
+        ci_estudiante: ci,
+        nombre_estudiante: nom,
+        apellido_estudiante: ape,
         fecha_nacimiento_estudiante: formData.fecha_nacimiento_estudiante,
-        telefono_estudiante: formData.telefono_estudiante,
-        email_estudiante: formData.email_estudiante,
-        direccion_estudiante: formData.direccion_estudiante,
+        telefono_estudiante: tel,
+        email_estudiante: formData.email_estudiante.trim(),
+        direccion_estudiante: formData.direccion_estudiante.trim(),
         tipo_estudiante: formData.tipo_estudiante,
       };
 
       if (formData.tipo_estudiante === 'Militar') {
-        payload.grado_militar = formData.grado_militar;
-        payload.unidad_militar = formData.unidad_militar;
-        payload.id_militar_estudiante = formData.id_militar_estudiante;
+        payload.grado_militar = formData.grado_militar.trim();
+        payload.unidad_militar = formData.unidad_militar.trim();
+        payload.id_militar_estudiante = formData.id_militar_estudiante.trim();
       }
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al procesar estudiante.');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || data.message || 'Error al procesar estudiante.');
+      }
 
       mostrarMensaje('ok', data.message || 'Operación completada exitosamente.');
       setModalAbierto(false);
@@ -812,14 +821,15 @@ export default function EstudiantesPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-neutral-300 block mb-1">Cédula de Identidad (CI) * (mín. 5 dígitos)</label>
+                  <label className="text-neutral-300 block mb-1">Cédula de Identidad (CI) * (6-10 dígitos + comp.)</label>
                   <input
                     type="text"
-                    placeholder="Ej: 6849201"
-                    minLength={5}
+                    placeholder="Ej: 6849201 LP"
+                    minLength={6}
+                    maxLength={13}
                     value={formData.ci_estudiante}
                     onChange={(e) => setFormData({ ...formData, ci_estudiante: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-white"
+                    className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-white font-mono"
                     required
                   />
                 </div>
@@ -837,11 +847,12 @@ export default function EstudiantesPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-neutral-300 block mb-1">Nombres * (mín. 3 letras)</label>
+                  <label className="text-neutral-300 block mb-1">Nombres * (2-60 letras)</label>
                   <input
                     type="text"
                     placeholder="Ej: Carlos Fernando"
-                    minLength={3}
+                    minLength={2}
+                    maxLength={60}
                     value={formData.nombre_estudiante}
                     onChange={(e) => setFormData({ ...formData, nombre_estudiante: e.target.value })}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-white"
@@ -849,11 +860,12 @@ export default function EstudiantesPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-neutral-300 block mb-1">Apellidos * (mín. 3 letras)</label>
+                  <label className="text-neutral-300 block mb-1">Apellidos * (2-60 letras)</label>
                   <input
                     type="text"
                     placeholder="Ej: Mamani Quispe"
-                    minLength={3}
+                    minLength={2}
+                    maxLength={60}
                     value={formData.apellido_estudiante}
                     onChange={(e) => setFormData({ ...formData, apellido_estudiante: e.target.value })}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-white"
@@ -864,14 +876,17 @@ export default function EstudiantesPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-neutral-300 block mb-1">Teléfono / Celular (mín. 7 dígitos)</label>
+                  <label className="text-neutral-300 block mb-1">Celular * (8 dígitos exactos, 6 o 7)</label>
                   <input
                     type="text"
+                    inputMode="numeric"
                     placeholder="Ej: 71548920"
-                    minLength={7}
+                    minLength={8}
+                    maxLength={8}
+                    pattern="[67][0-9]{7}"
                     value={formData.telefono_estudiante}
-                    onChange={(e) => setFormData({ ...formData, telefono_estudiante: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-white"
+                    onChange={(e) => setFormData({ ...formData, telefono_estudiante: e.target.value.replace(/\D/g, '').slice(0, 8) })}
+                    className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-white font-mono"
                     required
                   />
                 </div>
@@ -879,6 +894,7 @@ export default function EstudiantesPage() {
                   <label className="text-neutral-300 block mb-1">Correo Electrónico</label>
                   <input
                     type="email"
+                    maxLength={100}
                     placeholder="Ej: alumno@ejercito.mil.bo"
                     value={formData.email_estudiante}
                     onChange={(e) => setFormData({ ...formData, email_estudiante: e.target.value })}
@@ -889,9 +905,10 @@ export default function EstudiantesPage() {
               </div>
 
               <div>
-                <label className="text-neutral-300 block mb-1">Dirección Domiciliaria</label>
+                <label className="text-neutral-300 block mb-1">Dirección Domiciliaria (máx. 250 car.)</label>
                 <input
                   type="text"
+                  maxLength={250}
                   placeholder="Ej: Av. Saavedra N° 1420, Miraflores"
                   value={formData.direccion_estudiante}
                   onChange={(e) => setFormData({ ...formData, direccion_estudiante: e.target.value })}
@@ -983,6 +1000,12 @@ export default function EstudiantesPage() {
             </p>
 
             <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800 space-y-2.5 font-mono text-xs">
+              {credencialesCreadas.codigo_eie && (
+                <div>
+                  <span className="text-neutral-500 block">Código Institucional EIE:</span>
+                  <span className="text-amber-300 font-black select-all">{credencialesCreadas.codigo_eie}</span>
+                </div>
+              )}
               <div>
                 <span className="text-neutral-500 block">Estudiante:</span>
                 <span className="text-white font-bold">{credencialesCreadas.nombre_completo}</span>

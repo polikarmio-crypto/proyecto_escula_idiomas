@@ -40,7 +40,7 @@ export default function CatalogosPage() {
   const [tiposPago, setTiposPago] = useState<any[]>([]);
 
   const [formGestion, setFormGestion] = useState({ anio: new Date().getFullYear(), estado: 'Activa' });
-  const [formIdioma, setFormIdioma] = useState({ nombre: '' });
+  const [formIdioma, setFormIdioma] = useState({ nombre: '', codigo: '' });
   const [formAula, setFormAula] = useState({ nombre: '', capacidad: 30 });
   const [formHorario, setFormHorario] = useState({ inicio: '08:00', fin: '09:30' });
   const [formTipoProg, setFormTipoProg] = useState({ nombre: '' });
@@ -85,14 +85,27 @@ export default function CatalogosPage() {
 
   const handleCrearGestion = async (e: React.FormEvent) => {
     e.preventDefault();
+    const anioActual = new Date().getFullYear();
+    const anioMax = anioActual + 1;
+    if (formGestion.anio < anioActual) {
+      mostrarMensaje('error', `No se pueden aperturar gestiones de años pasados (mínimo ${anioActual}).`);
+      return;
+    }
+    if (formGestion.anio > anioMax) {
+      mostrarMensaje('error', `Solo se permite aperturar hasta 1 año adicional al actual (máximo ${anioMax}).`);
+      return;
+    }
     try {
       const res = await fetch('/api/v1/catalogos/gestiones', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ anio_gestion: formGestion.anio, estado_gestion: formGestion.estado }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al crear gestión');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || 'Error al crear gestión');
+      }
       mostrarMensaje('ok', data.message);
       cargarCatalogos();
     } catch (err: any) {
@@ -103,20 +116,31 @@ export default function CatalogosPage() {
   const handleCrearIdioma = async (e: React.FormEvent) => {
     e.preventDefault();
     const nombre = formIdioma.nombre.trim();
-    if (nombre.length < 3 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nombre)) {
-      mostrarMensaje('error', 'El nombre del idioma debe tener al menos 3 letras y solo contener caracteres alfabéticos.');
+    const codigo = formIdioma.codigo.trim().toUpperCase();
+    if (nombre.length < 4 || nombre.length > 40 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nombre)) {
+      mostrarMensaje('error', 'El nombre del idioma debe tener entre 4 y 40 letras (sin números ni siglas sueltas).');
+      return;
+    }
+    if (codigo && (codigo.length < 2 || codigo.length > 10 || !/^[A-Z0-9\-]+$/.test(codigo))) {
+      mostrarMensaje('error', 'El código del idioma debe tener entre 2 y 10 caracteres alfanuméricos.');
       return;
     }
     try {
       const res = await fetch('/api/v1/catalogos/idiomas', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre_idioma: formIdioma.nombre }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          nombre_idioma: nombre,
+          ...(codigo ? { codigo_idioma: codigo } : {}),
+        }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error.');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || 'Error.');
+      }
       mostrarMensaje('ok', data.message);
-      setFormIdioma({ nombre: '' });
+      setFormIdioma({ nombre: '', codigo: '' });
       cargarCatalogos();
     } catch (err: any) {
       mostrarMensaje('error', err.message);
@@ -126,18 +150,21 @@ export default function CatalogosPage() {
   const handleCrearAula = async (e: React.FormEvent) => {
     e.preventDefault();
     const nombre = formAula.nombre.trim();
-    if (nombre.length < 2) {
-      mostrarMensaje('error', 'El nombre del aula debe tener al menos 2 caracteres.');
+    if (nombre.length < 3 || nombre.length > 80) {
+      mostrarMensaje('error', 'El nombre del aula debe tener entre 3 y 80 caracteres.');
       return;
     }
     try {
       const res = await fetch('/api/v1/catalogos/aulas', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre_aula: formAula.nombre, capacidad_aula: formAula.capacidad }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ nombre_aula: nombre, capacidad_aula: formAula.capacidad }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al crear aula.');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || 'Error al crear aula.');
+      }
       mostrarMensaje('ok', data.message || 'Aula registrada.');
       setFormAula({ nombre: '', capacidad: 30 });
       cargarCatalogos();
@@ -148,14 +175,21 @@ export default function CatalogosPage() {
 
   const handleCrearHorario = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formHorario.fin <= formHorario.inicio) {
+      mostrarMensaje('error', 'La hora de finalización debe ser posterior a la hora de inicio.');
+      return;
+    }
     try {
       const res = await fetch('/api/v1/catalogos/horarios', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ hora_inicio_horario: formHorario.inicio, hora_fin_horario: formHorario.fin }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al registrar franja horaria.');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || 'Error al registrar franja horaria.');
+      }
       mostrarMensaje('ok', data.message || 'Horario registrado.');
       cargarCatalogos();
     } catch (err: any) {
@@ -166,18 +200,21 @@ export default function CatalogosPage() {
   const handleCrearTipoPrograma = async (e: React.FormEvent) => {
     e.preventDefault();
     const nombre = formTipoProg.nombre.trim();
-    if (nombre.length < 3 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nombre)) {
-      mostrarMensaje('error', 'El tipo de programa debe tener al menos 3 letras.');
+    if (nombre.length < 4 || nombre.length > 80 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nombre)) {
+      mostrarMensaje('error', 'El tipo de programa debe tener entre 4 y 80 letras.');
       return;
     }
     try {
       const res = await fetch('/api/v1/catalogos/tipos-programa', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre_tipo_programa: formTipoProg.nombre }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ nombre_tipo_programa: nombre }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error.');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || 'Error.');
+      }
       mostrarMensaje('ok', data.message);
       setFormTipoProg({ nombre: '' });
       cargarCatalogos();
@@ -189,18 +226,21 @@ export default function CatalogosPage() {
   const handleCrearTipoPago = async (e: React.FormEvent) => {
     e.preventDefault();
     const nombre = formTipoPago.nombre.trim();
-    if (nombre.length < 3) {
-      mostrarMensaje('error', 'El concepto de pago debe tener al menos 3 caracteres.');
+    if (nombre.length < 4 || nombre.length > 80) {
+      mostrarMensaje('error', 'El concepto de pago debe tener entre 4 y 80 caracteres.');
       return;
     }
     try {
       const res = await fetch('/api/v1/catalogos/tipos-pago', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre_tipo_pago: formTipoPago.nombre }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ nombre_tipo_pago: nombre }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error.');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || 'Error.');
+      }
       mostrarMensaje('ok', data.message);
       setFormTipoPago({ nombre: '' });
       cargarCatalogos();
@@ -635,13 +675,15 @@ export default function CatalogosPage() {
             {tab === 'gestiones' && (
               <form onSubmit={handleCrearGestion} className="space-y-3">
                 <div>
-                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">Año de Gestión</label>
+                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">
+                    Año de Gestión ({new Date().getFullYear()} - {new Date().getFullYear() + 1})
+                  </label>
                   <input
                     type="number"
-                    min="2020"
-                    max="2040"
+                    min={new Date().getFullYear()}
+                    max={new Date().getFullYear() + 1}
                     value={formGestion.anio}
-                    onChange={(e) => setFormGestion({ ...formGestion, anio: parseInt(e.target.value) || 2026 })}
+                    onChange={(e) => setFormGestion({ ...formGestion, anio: parseInt(e.target.value) || new Date().getFullYear() })}
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 py-1.5 text-xs text-[var(--text-main)] font-mono font-bold"
                     required
                   />
@@ -666,14 +708,32 @@ export default function CatalogosPage() {
             {tab === 'idiomas' && (
               <form onSubmit={handleCrearIdioma} className="space-y-3">
                 <div>
-                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">Nombre del Idioma</label>
+                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">
+                    Nombre del Idioma (4 a 40 letras)
+                  </label>
                   <input
                     type="text"
+                    minLength={4}
+                    maxLength={40}
                     placeholder="Ej: Italiano, Ruso..."
                     value={formIdioma.nombre}
-                    onChange={(e) => setFormIdioma({ nombre: e.target.value })}
+                    onChange={(e) => setFormIdioma({ ...formIdioma, nombre: e.target.value })}
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 py-1.5 text-xs text-[var(--text-main)]"
                     required
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">
+                    Código Institucional (2 a 10 car., opcional)
+                  </label>
+                  <input
+                    type="text"
+                    minLength={2}
+                    maxLength={10}
+                    placeholder="Ej: ING, FRA, RUS"
+                    value={formIdioma.codigo}
+                    onChange={(e) => setFormIdioma({ ...formIdioma, codigo: e.target.value.toUpperCase() })}
+                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded px-2.5 py-1.5 text-xs text-[var(--text-main)] font-mono"
                   />
                 </div>
                 <button type="submit" className="w-full btn btn-primary text-xs font-bold py-2 mt-2">
@@ -685,9 +745,11 @@ export default function CatalogosPage() {
             {tab === 'aulas' && (
               <form onSubmit={handleCrearAula} className="space-y-3">
                 <div>
-                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">Nombre / Código de Aula</label>
+                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">Nombre / Código de Aula (3-80 car.)</label>
                   <input
                     type="text"
+                    minLength={3}
+                    maxLength={80}
                     placeholder="Ej: Aula 104 - Pabellón A"
                     value={formAula.nombre}
                     onChange={(e) => setFormAula({ ...formAula, nombre: e.target.value })}
@@ -746,9 +808,11 @@ export default function CatalogosPage() {
             {tab === 'tipos_programa' && (
               <form onSubmit={handleCrearTipoPrograma} className="space-y-3">
                 <div>
-                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">Nombre Tipo Programa</label>
+                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">Nombre Tipo Programa (4-80 letras)</label>
                   <input
                     type="text"
+                    minLength={4}
+                    maxLength={80}
                     placeholder="Ej: Regular, Niños, Intensivo"
                     value={formTipoProg.nombre}
                     onChange={(e) => setFormTipoProg({ nombre: e.target.value })}
@@ -765,9 +829,11 @@ export default function CatalogosPage() {
             {tab === 'tipos_pago' && (
               <form onSubmit={handleCrearTipoPago} className="space-y-3">
                 <div>
-                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">Concepto Arancelario</label>
+                  <label className="text-[11px] font-mono text-[var(--text-muted)] block mb-1">Concepto Arancelario (4-80 car.)</label>
                   <input
                     type="text"
+                    minLength={4}
+                    maxLength={80}
                     placeholder="Ej: Matrícula Regular, Mensualidad"
                     value={formTipoPago.nombre}
                     onChange={(e) => setFormTipoPago({ nombre: e.target.value })}

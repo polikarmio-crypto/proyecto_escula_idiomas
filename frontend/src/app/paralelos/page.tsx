@@ -737,11 +737,13 @@ export default function ParalelosPage() {
 
             <form onSubmit={handleAperturarParalelo} className="space-y-3 text-xs">
               <div>
-                <label className="text-neutral-300 block mb-1">Código del Paralelo * (mín. 5 caracteres, ej: ING-101-A)</label>
+                <label className="text-neutral-300 block mb-1">Código del Paralelo * (5 a 20 caracteres, ej: ING-101-A)</label>
                 <input
                   type="text"
                   placeholder="Ej: ING-101-A, FRA-201-B"
                   minLength={5}
+                  maxLength={20}
+                  pattern="[A-Za-z0-9\-_]{5,20}"
                   value={formParalelo.codigo_paralelo}
                   onChange={(e) => setFormParalelo({ ...formParalelo, codigo_paralelo: e.target.value.toUpperCase() })}
                   className="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-white font-mono font-bold"

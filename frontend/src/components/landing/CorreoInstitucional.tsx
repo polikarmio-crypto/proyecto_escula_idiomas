@@ -33,57 +33,37 @@ export default function CorreoInstitucional() {
     setCopiado(false);
 
     const q = ciBusqueda.trim();
-    if (!q || q.length < 4) {
-      setErrorCorreo('Por favor ingrese un número de C.I. o Código de Inscripción válido (al menos 4 caracteres).');
+    if (!q || q.length < 4 || q.length > 40) {
+      setErrorCorreo('Ingrese un número de C.I. (6-10 dígitos) o Código EIE válido (entre 4 y 40 caracteres).');
       return;
     }
 
     setLoading(true);
 
     try {
-      const res = await fetch(`/api/v1/estudiantes?q=${encodeURIComponent(q)}`);
-      if (!res.ok) throw new Error('No se pudo verificar la inscripción en la base de datos');
-      const json = await res.json();
-      const lista = json.data || [];
-      const coincidencia = lista.length > 0 ? lista[0] : null;
+      const res = await fetch('/api/v1/auth/consultar-credenciales', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query: q }),
+      });
 
-      if (!coincidencia) {
-        setErrorCorreo(
-          'No se encontró ninguna inscripción activa con ese documento o código. Verifique su número de C.I. o realice primero su preinscripción digital.'
+      const data = await res.json();
+      if (!res.ok) {
+        const firstErr = data?.errors
+          ? Object.values(data.errors).flat().find((m) => typeof m === 'string')
+          : null;
+        throw new Error(
+          (firstErr as string) ||
+            data?.error ||
+            data?.message ||
+            'No se encontró ninguna inscripción activa con ese documento o código.'
         );
-        return;
-      }
-
-      const nombres = coincidencia.nombre_estudiante || coincidencia.nombres || '';
-      const apellidos = coincidencia.apellido_estudiante || coincidencia.apellidos || '';
-      const ci = coincidencia.ci_estudiante || coincidencia.ci || '';
-
-      const primerNombre = (nombres.split(' ')[0] || 'est').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const primerApellido = (apellidos.split(' ')[0] || 'militar').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const emailOficial = `est.${primerNombre}.${primerApellido}@idiomas.ejercito.mil.bo`;
-
-      const ciNumerico = ci.replace(/\D/g, '').slice(-4) || '2026';
-      const passTemporal = `Eie.${ciNumerico}*!`;
-
-      // Activar la cuenta de usuario en el backend
-      try {
-        await fetch('/api/v1/auth/activar-cuenta-estudiante', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id_estudiante: coincidencia.id_estudiante || coincidencia.id,
-            email: emailOficial,
-            password: passTemporal,
-          }),
-        });
-      } catch (actErr) {
-        console.warn('Advertencia en vinculación backend inmediata', actErr);
       }
 
       setResultado({
-        estudiante: coincidencia,
-        emailGenerado: emailOficial,
-        passwordTemporal: passTemporal,
+        estudiante: data.estudiante,
+        emailGenerado: data.email_institucional,
+        passwordTemporal: data.password_temporal,
         fechaEmision: new Date().toLocaleDateString('es-BO', { day: '2-digit', month: 'long', year: 'numeric' }),
       });
     } catch (err: any) {
@@ -136,7 +116,9 @@ export default function CorreoInstitucional() {
               <div className="flex flex-col sm:flex-row gap-3">
                 <input
                   type="text"
-                  placeholder="Ej: 6849201 LP o EIE-2026-..."
+                  minLength={4}
+                  maxLength={40}
+                  placeholder="Ej: 6849201 LP o EIE-2026-00012"
                   value={ciBusqueda}
                   onChange={(e) => {
                     setCiBusqueda(e.target.value);
@@ -175,6 +157,11 @@ export default function CorreoInstitucional() {
                   <h4 className="text-sm sm:text-base font-bold text-[#111312] dark:text-white font-display">
                     {resultado.estudiante.nombre_estudiante} {resultado.estudiante.apellido_estudiante}
                   </h4>
+                  {resultado.estudiante.codigo_eie && (
+                    <span className="text-[11px] font-mono text-zinc-500">
+                      Código EIE: <strong className="text-[#111312] dark:text-zinc-200">{resultado.estudiante.codigo_eie}</strong> • C.I.: {resultado.estudiante.ci_estudiante}
+                    </span>
+                  )}
                 </div>
                 <span className="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-500/50 text-[#1B3B2B] dark:text-emerald-400 text-[10px] font-mono font-bold uppercase">
                   ACTIVO

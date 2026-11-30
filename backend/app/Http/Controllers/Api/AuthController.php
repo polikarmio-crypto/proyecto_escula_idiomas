@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Usuario;
 use App\Services\AuditLogger;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class AuthController extends Controller
@@ -305,6 +306,116 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Contraseña actualizada exitosamente. Sus nuevas credenciales ya están activas.',
+        ]);
+    }
+
+    /**
+     * Consulta y activa credenciales institucionales @idiomas.ejercito.mil.bo
+     * buscando por Código EIE (insensible a mayúsculas/espacios) o por dígitos exactos de CI.
+     */
+    public function consultarCredencialesEstudiante(Request $request)
+    {
+        $validated = $request->validate([
+            'query' => 'required|string|min:4|max:40',
+        ], [
+            'query.required' => 'Ingrese su Cédula de Identidad (C.I.) o Código Institucional EIE.',
+            'query.min'      => 'La búsqueda debe tener al menos 4 caracteres.',
+        ]);
+
+        $raw = trim($validated['query']);
+        $compactUpper = str_replace([' ', '.'], '', strtoupper($raw));
+        $digitsOnly = preg_replace('/\D/', '', $raw);
+
+        $estudiante = null;
+
+        // 1. Búsqueda por Código EIE (insensible a mayúsculas y espacios)
+        if (str_contains($compactUpper, 'EIE')) {
+            $estudiante = \App\Models\Estudiante::query()
+                ->whereRaw("REPLACE(UPPER(COALESCE(codigo_eie, '')), ' ', '') = ?", [$compactUpper])
+                ->first();
+
+            if (!$estudiante && preg_match('/^EIE-?\d{4}-?(\d+)$/i', $compactUpper, $matches)) {
+                $estudiante = \App\Models\Estudiante::find((int) $matches[1]);
+            }
+        }
+
+        // 2. Búsqueda por CI exacto (con o sin departamento LP/CB/etc., ignorando puntos y espacios)
+        if (!$estudiante && strlen($digitsOnly) >= 6) {
+            $estudiante = \App\Models\Estudiante::query()
+                ->whereRaw("REPLACE(UPPER(REPLACE(ci_estudiante, '.', '')), ' ', '') = ?", [$compactUpper])
+                ->orWhereRaw("SPLIT_PART(REPLACE(ci_estudiante, '.', ''), ' ', 1) = ?", [$digitsOnly])
+                ->first();
+        }
+
+        if (!$estudiante) {
+            return response()->json([
+                'error' => 'No se encontró ningún estudiante activo con ese Código EIE o Cédula de Identidad. Verifique los datos o realice primero su preinscripción digital.'
+            ], 404);
+        }
+
+        $codigoEie = $estudiante->codigo_eie ?: sprintf('EIE-%s-%05d', date('Y'), $estudiante->id_estudiante);
+        if (!$estudiante->codigo_eie) {
+            $estudiante->update(['codigo_eie' => $codigoEie]);
+        }
+
+        $primerNombre = strtolower(preg_replace('/[^a-z0-9]/i', '', Str::ascii(explode(' ', trim($estudiante->nombre_estudiante))[0] ?: 'est')));
+        $primerApellido = strtolower(preg_replace('/[^a-z0-9]/i', '', Str::ascii(explode(' ', trim($estudiante->apellido_estudiante))[0] ?: 'eie')));
+        $baseEmail = "est.{$primerNombre}.{$primerApellido}@idiomas.ejercito.mil.bo";
+
+        $usuario = Usuario::where('id_estudiante', $estudiante->id_estudiante)->first();
+        $ciDigits = preg_replace('/\D/', '', $estudiante->ci_estudiante);
+        $passwordTemporal = 'Eie.' . (substr($ciDigits, -4) ?: '2026') . '*!';
+
+        if ($usuario) {
+            $emailOficial = str_ends_with(strtolower($usuario->email_usuario), '@idiomas.ejercito.mil.bo')
+                ? strtolower($usuario->email_usuario)
+                : (Usuario::whereRaw('LOWER(email_usuario) = ?', [$baseEmail])
+                    ->where('id_usuario', '!=', $usuario->id_usuario)
+                    ->exists()
+                    ? "est.{$primerNombre}.{$primerApellido}.{$estudiante->id_estudiante}@idiomas.ejercito.mil.bo"
+                    : $baseEmail);
+
+            $usuario->update([
+                'email_usuario'    => $emailOficial,
+                'password_usuario' => Hash::make($passwordTemporal),
+                'estado_usuario'   => 'Activo',
+            ]);
+        } else {
+            $emailOficial = Usuario::whereRaw('LOWER(email_usuario) = ?', [$baseEmail])->exists()
+                ? "est.{$primerNombre}.{$primerApellido}.{$estudiante->id_estudiante}@idiomas.ejercito.mil.bo"
+                : $baseEmail;
+
+            $usuario = Usuario::create([
+                'nombre_usuario'        => "{$estudiante->nombre_estudiante} {$estudiante->apellido_estudiante}",
+                'email_usuario'         => $emailOficial,
+                'password_usuario'      => Hash::make($passwordTemporal),
+                'rol_usuario'           => 'ESTUDIANTE',
+                'id_estudiante'         => $estudiante->id_estudiante,
+                'id_docente'            => null,
+                'estado_usuario'        => 'Activo',
+                'ultimo_acceso_usuario' => Carbon::now(),
+            ]);
+        }
+
+        AuditLogger::auth(AuditLogger::LEVEL_INFO, 'CREDENCIALES_CONSULTADAS_ACTIVADAS', [
+            'id_estudiante' => $estudiante->id_estudiante,
+            'codigo_eie'    => $codigoEie,
+            'email'         => $emailOficial,
+        ], $usuario->id_usuario);
+
+        return response()->json([
+            'success' => true,
+            'estudiante' => [
+                'id_estudiante'       => $estudiante->id_estudiante,
+                'codigo_eie'          => $codigoEie,
+                'nombre_estudiante'   => $estudiante->nombre_estudiante,
+                'apellido_estudiante' => $estudiante->apellido_estudiante,
+                'ci_estudiante'       => $estudiante->ci_estudiante,
+                'tipo_estudiante'     => $estudiante->tipo_estudiante,
+            ],
+            'codigo_eie'          => $codigoEie,
+            'email_institucional' => $emailOficial,
+            'password_temporal'   => $passwordTemporal,
         ]);
     }
 }

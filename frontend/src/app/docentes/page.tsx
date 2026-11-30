@@ -213,11 +213,13 @@ export default function DocentesPage() {
       return match ? match.id_idioma : null;
     }).filter(Boolean);
 
+    const telClean = (doc.telefono || '').replace(/^\+?591\s*/, '').replace(/\D/g, '').slice(-8);
+
     setFormDoc({
       ci_docente: doc.ci_docente || '',
       nombre_docente: doc.nombre_docente || primerNombre,
       apellido_docente: doc.apellido_docente || restoApellidos,
-      telefono_docente: doc.telefono || '',
+      telefono_docente: telClean,
       email_docente: doc.email || '',
       estado_docente: doc.estado || 'Activo',
       idiomas_ids: idsIdiomas.length > 0 ? idsIdiomas : (idiomasCatalogo.length > 0 ? [idiomasCatalogo[0].id_idioma] : []),
@@ -228,27 +230,25 @@ export default function DocentesPage() {
   const handleGuardarDocente = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const ci = formDoc.ci_docente.trim();
-    if (ci.length < 5 || !/^\d{5,}/.test(ci)) {
-      mostrarMensaje('error', 'El CI debe contener al menos 5 dígitos numéricos.');
+    const ci = formDoc.ci_docente.replace(/\./g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!/^\d{6,10}(\s?[A-Z0-9]{2})?$/.test(ci)) {
+      mostrarMensaje('error', 'El CI debe tener entre 6 y 10 dígitos numéricos (más complemento opcional de 2 caracteres).');
       return;
     }
     const nom = formDoc.nombre_docente.trim();
     const ape = formDoc.apellido_docente.trim();
-    if (nom.length < 3 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nom)) {
-      mostrarMensaje('error', 'El nombre debe contener al menos 3 letras (sin caracteres especiales).');
+    if (nom.length < 2 || nom.length > 60 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nom)) {
+      mostrarMensaje('error', 'El nombre debe contener entre 2 y 60 letras (sin caracteres especiales).');
       return;
     }
-    if (ape.length < 3 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(ape)) {
-      mostrarMensaje('error', 'El apellido debe contener al menos 3 letras (sin caracteres especiales).');
+    if (ape.length < 2 || ape.length > 60 || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(ape)) {
+      mostrarMensaje('error', 'El apellido debe contener entre 2 y 60 letras (sin caracteres especiales).');
       return;
     }
-    if (formDoc.telefono_docente) {
-      const tel = formDoc.telefono_docente.trim();
-      if (tel.length < 7 || !/^[0-9\+\-\s]{7,}$/.test(tel)) {
-        mostrarMensaje('error', 'El teléfono debe contener al menos 7 dígitos numéricos.');
-        return;
-      }
+    const tel = formDoc.telefono_docente.replace(/\D/g, '');
+    if (!/^[67][0-9]{7}$/.test(tel)) {
+      mostrarMensaje('error', 'El celular del docente debe tener exactamente 8 dígitos e iniciar con 6 o 7.');
+      return;
     }
     if (formDoc.idiomas_ids.length === 0) {
       mostrarMensaje('error', 'Debe seleccionar al menos un idioma de habilitación.');
@@ -263,12 +263,21 @@ export default function DocentesPage() {
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formDoc),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          ...formDoc,
+          ci_docente: ci,
+          nombre_docente: nom,
+          apellido_docente: ape,
+          telefono_docente: tel,
+        }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al procesar docente.');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || data.message || 'Error al procesar docente.');
+      }
 
       mostrarMensaje('ok', data.message || 'Docente guardado con éxito.');
       setModalDocente(false);
@@ -770,14 +779,15 @@ export default function DocentesPage() {
             <form onSubmit={handleGuardarDocente} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-neutral-300 block mb-1">Cédula de Identidad (CI) * (mín. 5 dígitos)</label>
+                  <label className="text-neutral-300 block mb-1">Cédula de Identidad (6-10 dígitos) *</label>
                   <input
                     type="text"
-                    placeholder="Ej: 5849201"
-                    minLength={5}
+                    placeholder="Ej: 5849201 LP"
+                    minLength={6}
+                    maxLength={13}
                     value={formDoc.ci_docente}
                     onChange={(e) => setFormDoc({ ...formDoc, ci_docente: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-white"
+                    className="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-white font-mono"
                     required
                   />
                 </div>
@@ -796,11 +806,12 @@ export default function DocentesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-neutral-300 block mb-1">Nombres * (mín. 3 letras)</label>
+                  <label className="text-neutral-300 block mb-1">Nombres * (2-60 letras)</label>
                   <input
                     type="text"
                     placeholder="Ej: Fernando"
-                    minLength={3}
+                    minLength={2}
+                    maxLength={60}
                     value={formDoc.nombre_docente}
                     onChange={(e) => setFormDoc({ ...formDoc, nombre_docente: e.target.value })}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-white"
@@ -808,11 +819,12 @@ export default function DocentesPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-neutral-300 block mb-1">Apellidos * (mín. 3 letras)</label>
+                  <label className="text-neutral-300 block mb-1">Apellidos * (2-60 letras)</label>
                   <input
                     type="text"
                     placeholder="Ej: Ríos Torrico"
-                    minLength={3}
+                    minLength={2}
+                    maxLength={60}
                     value={formDoc.apellido_docente}
                     onChange={(e) => setFormDoc({ ...formDoc, apellido_docente: e.target.value })}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-white"
@@ -823,14 +835,17 @@ export default function DocentesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-neutral-300 block mb-1">Teléfono (mín. 7 dígitos)</label>
+                  <label className="text-neutral-300 block mb-1">Celular * (8 dígitos, 6 o 7)</label>
                   <input
                     type="text"
+                    inputMode="numeric"
                     placeholder="Ej: 71548920"
-                    minLength={7}
+                    minLength={8}
+                    maxLength={8}
+                    pattern="[67][0-9]{7}"
                     value={formDoc.telefono_docente}
-                    onChange={(e) => setFormDoc({ ...formDoc, telefono_docente: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-white"
+                    onChange={(e) => setFormDoc({ ...formDoc, telefono_docente: e.target.value.replace(/\D/g, '').slice(0, 8) })}
+                    className="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-white font-mono"
                     required
                   />
                 </div>
@@ -838,6 +853,7 @@ export default function DocentesPage() {
                   <label className="text-neutral-300 block mb-1">Correo Electrónico</label>
                   <input
                     type="email"
+                    maxLength={100}
                     placeholder="Ej: f.rios@ejercito.mil.bo"
                     value={formDoc.email_docente}
                     onChange={(e) => setFormDoc({ ...formDoc, email_docente: e.target.value })}

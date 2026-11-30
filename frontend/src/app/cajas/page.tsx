@@ -330,16 +330,26 @@ export default function CajasPage() {
       mostrarMensaje('error', 'Seleccione un postulante o estudiante válido de la búsqueda.');
       return;
     }
+    if (formDirecto.monto < 0 || formDirecto.monto > 50000) {
+      mostrarMensaje('error', 'El monto debe estar entre 0 y 50.000 Bs.');
+      return;
+    }
+    const obsTrim = formDirecto.observacion.trim();
+    if (obsTrim && (obsTrim.length < 3 || obsTrim.length > 250)) {
+      mostrarMensaje('error', 'La observación debe tener entre 3 y 250 caracteres.');
+      return;
+    }
 
     try {
       const res = await fetch(`${API_BASE}/cajas/pago`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           id_estudiante: idEstudianteCobroDirecto,
           id_caja: cajaActivaId,
           id_tipo_pago: formDirecto.id_tipo_pago,
           monto_pago: formDirecto.monto,
+          ...(obsTrim ? { observacion: obsTrim } : {}),
         }),
       });
       const data = await res.json();
@@ -1008,6 +1018,21 @@ export default function CajasPage() {
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-[var(--text-main)] uppercase block mb-1">
+                    Observación / Glosa (Opcional, 3-250 car.)
+                  </label>
+                  <input
+                    type="text"
+                    minLength={3}
+                    maxLength={250}
+                    placeholder="Ej: Pago correspondiente a inscripción II-2026"
+                    value={formDirecto.observacion}
+                    onChange={(e) => setFormDirecto({ ...formDirecto, observacion: e.target.value })}
+                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded-[2px] px-3 py-2 text-[var(--text-main)] text-xs font-sans"
+                  />
                 </div>
 
                 <div className="pt-3 border-t border-[var(--border-fine)] flex items-center justify-end">

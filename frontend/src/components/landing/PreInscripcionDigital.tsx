@@ -64,47 +64,48 @@ export default function PreInscripcionDigital() {
     const errors: Record<string, string> = {};
 
     const nombres = formInscripcion.nombre_estudiante.trim();
-    if (!nombres || nombres.length < 3) {
-      errors.nombre_estudiante = 'El nombre debe tener al menos 3 caracteres.';
+    if (!nombres || nombres.length < 2 || nombres.length > 60) {
+      errors.nombre_estudiante = 'El nombre debe tener entre 2 y 60 caracteres.';
     } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nombres)) {
       errors.nombre_estudiante = 'El campo nombres solo admite letras y espacios.';
     }
 
     const apellidos = formInscripcion.apellido_estudiante.trim();
-    if (!apellidos || apellidos.length < 3) {
-      errors.apellido_estudiante = 'Los apellidos deben tener al menos 3 caracteres.';
+    if (!apellidos || apellidos.length < 2 || apellidos.length > 60) {
+      errors.apellido_estudiante = 'Los apellidos deben tener entre 2 y 60 caracteres.';
     } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(apellidos)) {
       errors.apellido_estudiante = 'El campo apellidos solo admite letras y espacios.';
     }
 
     const ci = formInscripcion.ci_estudiante.trim();
-    if (!ci || ci.length < 5 || ci.length > 10) {
-      errors.ci_estudiante = 'La C.I. debe tener entre 5 y 10 dígitos numéricos.';
-    } else if (!/^\d+$/.test(ci)) {
-      errors.ci_estudiante = 'La C.I. solo admite números sin letras.';
+    if (!ci || ci.length < 6 || ci.length > 10) {
+      errors.ci_estudiante = 'La C.I. debe tener entre 6 y 10 dígitos numéricos.';
+    } else if (!/^\d{6,10}$/.test(ci)) {
+      errors.ci_estudiante = 'La C.I. solo admite números (6 a 10 dígitos).';
     }
 
     const tel = formInscripcion.telefono_estudiante.trim();
-    if (!tel || tel.length !== 8) {
-      errors.telefono_estudiante = 'El teléfono WhatsApp debe tener exactamente 8 dígitos.';
-    } else if (!/^\d+$/.test(tel)) {
-      errors.telefono_estudiante = 'El teléfono solo admite números.';
+    if (!tel || !/^[67][0-9]{7}$/.test(tel)) {
+      errors.telefono_estudiante = 'El celular WhatsApp debe tener exactamente 8 dígitos e iniciar con 6 o 7.';
     }
 
     const email = formInscripcion.email_estudiante.trim();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.email_estudiante = 'Ingrese una dirección de correo electrónico válida.';
+    if (!email || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.email_estudiante = 'Ingrese una dirección de correo electrónico válida (máx. 100 caracteres).';
     }
 
     if (formInscripcion.tipo_estudiante === 'Militar') {
-      if (!formInscripcion.grado_militar.trim() || formInscripcion.grado_militar.trim().length < 3) {
-        errors.grado_militar = 'Indique su grado militar completo (mínimo 3 caracteres).';
+      const grado = formInscripcion.grado_militar.trim();
+      const unidad = formInscripcion.unidad_militar.trim();
+      const carnet = formInscripcion.id_militar_estudiante.trim();
+      if (!grado || grado.length < 3 || grado.length > 40) {
+        errors.grado_militar = 'Indique su grado militar (entre 3 y 40 caracteres).';
       }
-      if (!formInscripcion.unidad_militar.trim() || formInscripcion.unidad_militar.trim().length < 3) {
-        errors.unidad_militar = 'Indique su unidad o recinto militar (mínimo 3 caracteres).';
+      if (!unidad || unidad.length < 3 || unidad.length > 80) {
+        errors.unidad_militar = 'Indique su unidad militar (entre 3 y 80 caracteres).';
       }
-      if (!formInscripcion.id_militar_estudiante.trim()) {
-        errors.id_militar_estudiante = 'Indique su carnet militar o código de escalafón.';
+      if (!carnet || carnet.length < 3 || carnet.length > 25) {
+        errors.id_militar_estudiante = 'Indique su carnet militar o código (entre 3 y 25 caracteres).';
       }
     }
 
@@ -168,8 +169,12 @@ export default function PreInscripcionDigital() {
 
       const estudianteCreado = data.data || data;
       const codigoMat =
+        data.codigo_eie ||
+        data.codigoMatricula ||
+        data.credenciales_iniciales?.codigo_eie ||
+        estudianteCreado.codigo_eie ||
         estudianteCreado.codigoMatricula ||
-        `EIE-2026-${estudianteCreado.id_estudiante || Math.floor(1000 + Math.random() * 9000)}`;
+        `EIE-${new Date().getFullYear()}-${String(estudianteCreado.id_estudiante || 0).padStart(5, '0')}`;
 
       setComprobanteInscripcion({
         codigo: codigoMat,
@@ -356,10 +361,16 @@ export default function PreInscripcionDigital() {
                       Grado Militar *
                     </label>
                     <input
+                      id="preinscripcion-grado"
                       type="text"
+                      minLength={3}
+                      maxLength={40}
                       placeholder="Ej: Sbtte., Tte., Cap."
                       value={formInscripcion.grado_militar}
-                      onChange={(e) => setFormInscripcion({ ...formInscripcion, grado_militar: e.target.value })}
+                      onChange={(e) => {
+                        clearFieldError('grado_militar');
+                        setFormInscripcion({ ...formInscripcion, grado_militar: e.target.value });
+                      }}
                       className="w-full bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27] px-3 py-2 text-xs text-[#111312] dark:text-white font-mono"
                     />
                     {erroresFormulario.grado_militar && (
@@ -371,10 +382,16 @@ export default function PreInscripcionDigital() {
                       Unidad / Repartición *
                     </label>
                     <input
+                      id="preinscripcion-unidad"
                       type="text"
+                      minLength={3}
+                      maxLength={80}
                       placeholder="Ej: RI-1 Colorados, EMG"
                       value={formInscripcion.unidad_militar}
-                      onChange={(e) => setFormInscripcion({ ...formInscripcion, unidad_militar: e.target.value })}
+                      onChange={(e) => {
+                        clearFieldError('unidad_militar');
+                        setFormInscripcion({ ...formInscripcion, unidad_militar: e.target.value });
+                      }}
                       className="w-full bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27] px-3 py-2 text-xs text-[#111312] dark:text-white font-mono"
                     />
                     {erroresFormulario.unidad_militar && (
@@ -383,15 +400,24 @@ export default function PreInscripcionDigital() {
                   </div>
                   <div>
                     <label className="text-[10px] font-mono uppercase text-zinc-600 dark:text-zinc-400 block mb-1">
-                      Carnet Militar / Escalafón
+                      Carnet Militar / Escalafón *
                     </label>
                     <input
+                      id="preinscripcion-carnet-militar"
                       type="text"
+                      minLength={3}
+                      maxLength={25}
                       placeholder="Ej: MIL-84920"
                       value={formInscripcion.id_militar_estudiante}
-                      onChange={(e) => setFormInscripcion({ ...formInscripcion, id_militar_estudiante: e.target.value })}
+                      onChange={(e) => {
+                        clearFieldError('id_militar_estudiante');
+                        setFormInscripcion({ ...formInscripcion, id_militar_estudiante: e.target.value });
+                      }}
                       className="w-full bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27] px-3 py-2 text-xs text-[#111312] dark:text-white font-mono"
                     />
+                    {erroresFormulario.id_militar_estudiante && (
+                      <span className="text-[10px] text-red-500 dark:text-red-400 font-mono">{erroresFormulario.id_militar_estudiante}</span>
+                    )}
                   </div>
                 </div>
               )}
@@ -403,10 +429,16 @@ export default function PreInscripcionDigital() {
                     Nombres del Postulante *
                   </label>
                   <input
+                    id="preinscripcion-nombres"
                     type="text"
+                    minLength={2}
+                    maxLength={60}
                     placeholder="Ej: Juan Carlos"
                     value={formInscripcion.nombre_estudiante}
-                    onChange={(e) => setFormInscripcion({ ...formInscripcion, nombre_estudiante: e.target.value })}
+                    onChange={(e) => {
+                      clearFieldError('nombre_estudiante');
+                      setFormInscripcion({ ...formInscripcion, nombre_estudiante: e.target.value });
+                    }}
                     required
                     className="w-full bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27] focus:border-[#D97706] dark:focus:border-[#F59E0B] px-3 py-2.5 text-xs text-[#111312] dark:text-white font-sans outline-none"
                   />
@@ -420,10 +452,16 @@ export default function PreInscripcionDigital() {
                     Apellidos Completos *
                   </label>
                   <input
+                    id="preinscripcion-apellidos"
                     type="text"
+                    minLength={2}
+                    maxLength={60}
                     placeholder="Ej: Pérez Mamani"
                     value={formInscripcion.apellido_estudiante}
-                    onChange={(e) => setFormInscripcion({ ...formInscripcion, apellido_estudiante: e.target.value })}
+                    onChange={(e) => {
+                      clearFieldError('apellido_estudiante');
+                      setFormInscripcion({ ...formInscripcion, apellido_estudiante: e.target.value });
+                    }}
                     required
                     className="w-full bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27] focus:border-[#D97706] dark:focus:border-[#F59E0B] px-3 py-2.5 text-xs text-[#111312] dark:text-white font-sans outline-none"
                   />
@@ -434,7 +472,7 @@ export default function PreInscripcionDigital() {
 
                 <div>
                   <label className="text-[11px] font-mono uppercase text-[#111312] dark:text-zinc-300 block mb-1">
-                    Cédula de Identidad y Expedido *
+                    Cédula de Identidad (6-10 dígitos) y Expedido *
                   </label>
                   <div className="flex gap-2 min-w-0 input-flex-row">
                     <input
@@ -445,10 +483,13 @@ export default function PreInscripcionDigital() {
                       autoCorrect="off"
                       autoCapitalize="none"
                       spellCheck={false}
-                      placeholder="Número CI (solo números)"
+                      minLength={6}
+                      maxLength={10}
+                      placeholder="Ej: 6849201"
                       value={formInscripcion.ci_estudiante}
                       onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '');
+                        clearFieldError('ci_estudiante');
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 10);
                         setFormInscripcion({ ...formInscripcion, ci_estudiante: val });
                       }}
                       required
@@ -480,11 +521,19 @@ export default function PreInscripcionDigital() {
                     WhatsApp de Contacto (8 dígitos) *
                   </label>
                   <input
+                    id="preinscripcion-telefono"
                     type="text"
+                    inputMode="numeric"
+                    minLength={8}
                     maxLength={8}
+                    pattern="[67][0-9]{7}"
                     placeholder="Ej: 72005358"
                     value={formInscripcion.telefono_estudiante}
-                    onChange={(e) => setFormInscripcion({ ...formInscripcion, telefono_estudiante: e.target.value })}
+                    onChange={(e) => {
+                      clearFieldError('telefono_estudiante');
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 8);
+                      setFormInscripcion({ ...formInscripcion, telefono_estudiante: val });
+                    }}
                     required
                     className="w-full bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27] focus:border-[#D97706] dark:focus:border-[#F59E0B] px-3 py-2.5 text-xs text-[#111312] dark:text-white font-mono outline-none"
                   />
@@ -498,10 +547,15 @@ export default function PreInscripcionDigital() {
                     Correo Electrónico Personal *
                   </label>
                   <input
+                    id="preinscripcion-email"
                     type="email"
+                    maxLength={100}
                     placeholder="correo@ejemplo.com"
                     value={formInscripcion.email_estudiante}
-                    onChange={(e) => setFormInscripcion({ ...formInscripcion, email_estudiante: e.target.value })}
+                    onChange={(e) => {
+                      clearFieldError('email_estudiante');
+                      setFormInscripcion({ ...formInscripcion, email_estudiante: e.target.value });
+                    }}
                     required
                     className="w-full bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27] focus:border-[#D97706] dark:focus:border-[#F59E0B] px-3 py-2.5 text-xs text-[#111312] dark:text-white font-sans outline-none"
                   />

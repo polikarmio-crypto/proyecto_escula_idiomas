@@ -32,6 +32,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/usuarios', [AuthController::class, 'usuarios']);
         Route::post('/activar-cuenta-estudiante', [AuthController::class, 'activarCuentaEstudiante']);
+        Route::post('/consultar-credenciales', [AuthController::class, 'consultarCredencialesEstudiante']);
         Route::post('/cambiar-password', [AuthController::class, 'cambiarPassword']);
     });
 
@@ -82,6 +83,10 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::prefix('estructura')->group(function () {
+        Route::get('/gestiones', [EstructuraAcademicaController::class, 'gestiones']);
+        Route::post('/gestiones/aperturar', [EstructuraAcademicaController::class, 'aperturarGestion']);
+        Route::get('/gestiones/{id}/historico', [EstructuraAcademicaController::class, 'historicoGestion']);
+
         Route::get('/programas', [EstructuraAcademicaController::class, 'index']);
         Route::get('/programas/{id}', [EstructuraAcademicaController::class, 'showPrograma']);
         Route::post('/programas', [EstructuraAcademicaController::class, 'storePrograma']);

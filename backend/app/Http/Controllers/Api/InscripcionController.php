@@ -72,7 +72,12 @@ class InscripcionController extends Controller
     {
         $validated = $request->validate([
             'id_estudiante' => 'required|exists:estudiante,id_estudiante',
-            'id_paralelo' => 'required|exists:paralelo,id_paralelo',
+            'id_paralelo'   => 'required|exists:paralelo,id_paralelo',
+            'observaciones' => 'nullable|string|min:3|max:250',
+        ], [
+            'id_estudiante.required' => 'Debe seleccionar un estudiante activo.',
+            'id_paralelo.required'   => 'Debe seleccionar un paralelo disponible.',
+            'observaciones.max'      => 'Las observaciones no deben exceder 250 caracteres.',
         ]);
 
         return DB::transaction(function () use ($validated) {

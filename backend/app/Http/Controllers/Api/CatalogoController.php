@@ -38,9 +38,15 @@ class CatalogoController extends Controller
 
     public function storeGestion(Request $request)
     {
+        $anioActual = (int) date('Y');
+        $anioMaximo = $anioActual + 1;
+
         $validated = $request->validate([
-            'anio_gestion'   => 'required|integer|min:2020|max:2040',
+            'anio_gestion'   => "required|integer|min:{$anioActual}|max:{$anioMaximo}",
             'estado_gestion' => 'required|in:Activa,Cerrada',
+        ], [
+            'anio_gestion.min' => "No se pueden aperturar gestiones de años pasados (mínimo {$anioActual}).",
+            'anio_gestion.max' => "Solo se permite aperturar hasta 1 año adicional al actual (máximo {$anioMaximo}).",
         ]);
 
         if (Gestion::where('anio_gestion', $validated['anio_gestion'])->exists()) {
@@ -59,10 +65,21 @@ class CatalogoController extends Controller
     public function updateGestion(Request $request, $id)
     {
         $gestion = Gestion::findOrFail($id);
+        $anioActual = (int) date('Y');
+        $anioMaximo = $anioActual + 1;
+
         $validated = $request->validate([
-            'anio_gestion'   => 'required|integer|min:2020|max:2040|unique:gestion,anio_gestion,' . $id . ',id_gestion',
+            'anio_gestion'   => 'required|integer|min:2020|max:' . $anioMaximo . '|unique:gestion,anio_gestion,' . $id . ',id_gestion',
             'estado_gestion' => 'required|in:Activa,Cerrada',
+        ], [
+            'anio_gestion.max' => "El año de gestión no puede superar {$anioMaximo}.",
         ]);
+
+        if ((int) $validated['anio_gestion'] !== (int) $gestion->anio_gestion && (int) $validated['anio_gestion'] < $anioActual) {
+            return response()->json([
+                'error' => "No se puede modificar una gestión hacia un año pasado ({$validated['anio_gestion']})."
+            ], 422);
+        }
 
         $gestion->update($validated);
         return response()->json(['message' => 'Gestión actualizada correctamente.', 'data' => $gestion]);
@@ -97,17 +114,38 @@ class CatalogoController extends Controller
     public function storeIdioma(Request $request)
     {
         $validated = $request->validate([
-            'nombre_idioma' => 'required|string|min:3|max:50|regex:/^[\p{L}\s]+$/u',
+            'nombre_idioma' => ['required', 'string', 'min:4', 'max:40', 'regex:/^[\p{L}\s]+$/u'],
+            'codigo_idioma' => ['nullable', 'string', 'min:2', 'max:10', 'regex:/^[A-Za-z0-9\-]+$/'],
+        ], [
+            'nombre_idioma.min'   => 'El nombre del idioma debe tener entre 4 y 40 caracteres alfabéticos.',
+            'nombre_idioma.max'   => 'El nombre del idioma no debe exceder 40 caracteres.',
+            'nombre_idioma.regex' => 'El nombre del idioma solo admite letras y espacios (sin números ni símbolos).',
+            'codigo_idioma.min'   => 'El código del idioma debe tener entre 2 y 10 caracteres.',
+            'codigo_idioma.max'   => 'El código del idioma no debe exceder 10 caracteres.',
+            'codigo_idioma.regex' => 'El código del idioma solo admite letras, números y guiones.',
         ]);
 
-        if (Idioma::withTrashed()->where('nombre_idioma', 'ilike', trim($validated['nombre_idioma']))->exists()) {
+        $nombreTrim = preg_replace('/\s+/', ' ', trim($validated['nombre_idioma']));
+        if (mb_strlen($nombreTrim) < 4) {
+            return response()->json(['error' => 'El nombre del idioma debe tener al menos 4 letras.'], 422);
+        }
+
+        $codigo = !empty($validated['codigo_idioma']) ? strtoupper(trim($validated['codigo_idioma'])) : null;
+
+        if (Idioma::withTrashed()->where('nombre_idioma', 'ilike', $nombreTrim)->exists()) {
             return response()->json([
-                'error' => "El idioma '{$validated['nombre_idioma']}' ya existe en el catálogo institucional (o se encuentra dado de baja en /logs)."
+                'error' => "El idioma '{$nombreTrim}' ya existe en el catálogo institucional (o se encuentra dado de baja en /logs)."
+            ], 422);
+        }
+        if ($codigo && Idioma::withTrashed()->where('codigo_idioma', 'ilike', $codigo)->exists()) {
+            return response()->json([
+                'error' => "El código de idioma '{$codigo}' ya está asignado a otro idioma."
             ], 422);
         }
 
         $idioma = Idioma::create([
-            'nombre_idioma' => trim($validated['nombre_idioma']),
+            'nombre_idioma' => $nombreTrim,
+            'codigo_idioma' => $codigo,
             'estado_idioma' => 'Activo',
         ]);
         return response()->json([
@@ -120,10 +158,21 @@ class CatalogoController extends Controller
     {
         $idioma = Idioma::findOrFail($id);
         $validated = $request->validate([
-            'nombre_idioma' => 'required|string|min:3|max:50|regex:/^[\p{L}\s]+$/u',
+            'nombre_idioma' => ['required', 'string', 'min:4', 'max:40', 'regex:/^[\p{L}\s]+$/u'],
+            'codigo_idioma' => ['nullable', 'string', 'min:2', 'max:10', 'regex:/^[A-Za-z0-9\-]+$/'],
+        ], [
+            'nombre_idioma.min'   => 'El nombre del idioma debe tener entre 4 y 40 caracteres alfabéticos.',
+            'nombre_idioma.regex' => 'El nombre del idioma solo admite letras y espacios.',
+            'codigo_idioma.min'   => 'El código del idioma debe tener entre 2 y 10 caracteres.',
+            'codigo_idioma.max'   => 'El código del idioma no debe exceder 10 caracteres.',
         ]);
 
-        $idioma->update(['nombre_idioma' => trim($validated['nombre_idioma'])]);
+        $updateData = ['nombre_idioma' => preg_replace('/\s+/', ' ', trim($validated['nombre_idioma']))];
+        if (array_key_exists('codigo_idioma', $validated)) {
+            $updateData['codigo_idioma'] = $validated['codigo_idioma'] ? strtoupper(trim($validated['codigo_idioma'])) : null;
+        }
+
+        $idioma->update($updateData);
         return response()->json(['message' => 'Idioma actualizado.', 'data' => $idioma]);
     }
 
@@ -168,18 +217,22 @@ class CatalogoController extends Controller
     public function storeAula(Request $request)
     {
         $validated = $request->validate([
-            'nombre_aula'    => 'required|string|min:3|max:30|regex:/^[\p{L}\d\s\-\.]+$/u',
+            'nombre_aula'    => ['required', 'string', 'min:3', 'max:80', 'regex:/^[\p{L}\d\s\-\.]+$/u'],
             'capacidad_aula' => 'required|integer|min:5|max:100',
+        ], [
+            'nombre_aula.min' => 'El nombre del aula debe tener entre 3 y 80 caracteres.',
+            'nombre_aula.max' => 'El nombre del aula no debe exceder 80 caracteres.',
         ]);
 
-        if (Aula::withTrashed()->where('nombre_aula', 'ilike', trim($validated['nombre_aula']))->exists()) {
+        $nombreAula = preg_replace('/\s+/', ' ', trim($validated['nombre_aula']));
+        if (Aula::withTrashed()->where('nombre_aula', 'ilike', $nombreAula)->exists()) {
             return response()->json([
-                'error' => "El aula '{$validated['nombre_aula']}' ya está registrada (o se encuentra dada de baja en /logs)."
+                'error' => "El aula '{$nombreAula}' ya está registrada (o se encuentra dada de baja en /logs)."
             ], 422);
         }
 
         $aula = Aula::create([
-            'nombre_aula'    => trim($validated['nombre_aula']),
+            'nombre_aula'    => $nombreAula,
             'capacidad_aula' => $validated['capacidad_aula'],
             'estado_aula'    => 'Activo',
         ]);
@@ -190,12 +243,12 @@ class CatalogoController extends Controller
     {
         $aula = Aula::findOrFail($id);
         $validated = $request->validate([
-            'nombre_aula'    => 'required|string|min:3|max:30|regex:/^[\p{L}\d\s\-\.]+$/u',
+            'nombre_aula'    => ['required', 'string', 'min:3', 'max:80', 'regex:/^[\p{L}\d\s\-\.]+$/u'],
             'capacidad_aula' => 'required|integer|min:5|max:100',
         ]);
 
         $aula->update([
-            'nombre_aula'    => trim($validated['nombre_aula']),
+            'nombre_aula'    => preg_replace('/\s+/', ' ', trim($validated['nombre_aula'])),
             'capacidad_aula' => $validated['capacidad_aula']
         ]);
         return response()->json(['message' => 'Aula actualizada.', 'data' => $aula]);
@@ -313,12 +366,18 @@ class CatalogoController extends Controller
 
     public function storeTipoPrograma(Request $request)
     {
-        $validated = $request->validate(['nombre_tipo_programa' => 'required|string|min:3|max:30|regex:/^[\p{L}\s]+$/u']);
-        if (TipoPrograma::withTrashed()->where('nombre_tipo_programa', 'ilike', trim($validated['nombre_tipo_programa']))->exists()) {
+        $validated = $request->validate([
+            'nombre_tipo_programa' => ['required', 'string', 'min:4', 'max:80', 'regex:/^[\p{L}\s]+$/u'],
+        ], [
+            'nombre_tipo_programa.min' => 'El tipo de programa debe tener entre 4 y 80 caracteres.',
+            'nombre_tipo_programa.regex' => 'El tipo de programa solo admite letras y espacios.',
+        ]);
+        $nombre = preg_replace('/\s+/', ' ', trim($validated['nombre_tipo_programa']));
+        if (TipoPrograma::withTrashed()->where('nombre_tipo_programa', 'ilike', $nombre)->exists()) {
             return response()->json(['error' => 'El tipo de programa ya existe (o está dado de baja en /logs).'], 422);
         }
         $item = TipoPrograma::create([
-            'nombre_tipo_programa' => trim($validated['nombre_tipo_programa']),
+            'nombre_tipo_programa' => $nombre,
             'estado_tipo_programa' => 'Activo',
         ]);
         return response()->json(['message' => 'Tipo de programa registrado.', 'data' => $item], 201);
@@ -327,8 +386,10 @@ class CatalogoController extends Controller
     public function updateTipoPrograma(Request $request, $id)
     {
         $item = TipoPrograma::findOrFail($id);
-        $validated = $request->validate(['nombre_tipo_programa' => 'required|string|min:3|max:30|regex:/^[\p{L}\s]+$/u']);
-        $item->update(['nombre_tipo_programa' => trim($validated['nombre_tipo_programa'])]);
+        $validated = $request->validate([
+            'nombre_tipo_programa' => ['required', 'string', 'min:4', 'max:80', 'regex:/^[\p{L}\s]+$/u'],
+        ]);
+        $item->update(['nombre_tipo_programa' => preg_replace('/\s+/', ' ', trim($validated['nombre_tipo_programa']))]);
         return response()->json(['message' => 'Tipo de programa actualizado.', 'data' => $item]);
     }
 
@@ -380,12 +441,17 @@ class CatalogoController extends Controller
 
     public function storeTipoPago(Request $request)
     {
-        $validated = $request->validate(['nombre_tipo_pago' => 'required|string|min:3|max:40|regex:/^[\p{L}\d\s\-\/]+$/u']);
-        if (TipoPago::withTrashed()->where('nombre_tipo_pago', 'ilike', trim($validated['nombre_tipo_pago']))->exists()) {
+        $validated = $request->validate([
+            'nombre_tipo_pago' => ['required', 'string', 'min:4', 'max:80', 'regex:/^[\p{L}\d\s\-\/\.]+$/u'],
+        ], [
+            'nombre_tipo_pago.min' => 'El concepto de pago debe tener entre 4 y 80 caracteres.',
+        ]);
+        $nombre = preg_replace('/\s+/', ' ', trim($validated['nombre_tipo_pago']));
+        if (TipoPago::withTrashed()->where('nombre_tipo_pago', 'ilike', $nombre)->exists()) {
             return response()->json(['error' => 'El concepto/tipo de pago ya existe (o está dado de baja en /logs).'], 422);
         }
         $item = TipoPago::create([
-            'nombre_tipo_pago' => trim($validated['nombre_tipo_pago']),
+            'nombre_tipo_pago' => $nombre,
             'estado_tipo_pago' => 'Activo',
         ]);
         return response()->json(['message' => 'Tipo de pago registrado con éxito.', 'data' => $item], 201);
@@ -394,8 +460,10 @@ class CatalogoController extends Controller
     public function updateTipoPago(Request $request, $id)
     {
         $item = TipoPago::findOrFail($id);
-        $validated = $request->validate(['nombre_tipo_pago' => 'required|string|min:3|max:40|regex:/^[\p{L}\d\s\-\/]+$/u']);
-        $item->update(['nombre_tipo_pago' => trim($validated['nombre_tipo_pago'])]);
+        $validated = $request->validate([
+            'nombre_tipo_pago' => ['required', 'string', 'min:4', 'max:80', 'regex:/^[\p{L}\d\s\-\/\.]+$/u'],
+        ]);
+        $item->update(['nombre_tipo_pago' => preg_replace('/\s+/', ' ', trim($validated['nombre_tipo_pago']))]);
         return response()->json(['message' => 'Tipo de pago actualizado.', 'data' => $item]);
     }
 

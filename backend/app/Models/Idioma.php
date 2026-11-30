@@ -13,6 +13,7 @@ class Idioma extends Model
 
     protected $fillable = [
         'nombre_idioma',
+        'codigo_idioma',
         'estado_idioma',
     ];
 

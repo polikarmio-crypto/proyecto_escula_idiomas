@@ -105,9 +105,14 @@ class ParaleloController extends Controller
             'id_horario' => 'required|exists:horario,id_horario',
             'id_modalidad' => 'required|exists:modalidad,id_modalidad',
             'id_gestion' => 'required|exists:gestion,id_gestion',
-            'codigo_paralelo' => ['required', 'string', 'min:5', 'max:20', 'regex:/^[A-Za-z0-9\-\_]{5,}$/'],
+            'codigo_paralelo' => ['required', 'string', 'min:5', 'max:20', 'regex:/^[A-Za-z0-9\-\_]{5,20}$/'],
             'capacidad_maxima_paralelo' => 'nullable|integer|min:5|max:60',
+            'capacidad_minima_apertura' => 'nullable|integer|min:1|max:30',
             'id_docente_inicial' => 'nullable|exists:docente,id_docente',
+        ], [
+            'codigo_paralelo.min'   => 'El código del paralelo debe tener entre 5 y 20 caracteres.',
+            'codigo_paralelo.max'   => 'El código del paralelo no debe exceder 20 caracteres.',
+            'codigo_paralelo.regex' => 'El código solo admite letras, números, guiones y guiones bajos.',
         ]);
 
         $solapamiento = Paralelo::where('id_gestion', $validated['id_gestion'])

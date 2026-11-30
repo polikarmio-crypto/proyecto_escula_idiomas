@@ -144,19 +144,31 @@ export default function AlmacenPage() {
 
   const handleRegistrarMovimiento = async (e: React.FormEvent) => {
     e.preventDefault();
+    const motivoTrim = formMov.motivo.trim();
+    if (motivoTrim.length < 4 || motivoTrim.length > 250) {
+      mostrarMensaje('error', 'El motivo del movimiento debe tener entre 4 y 250 caracteres.');
+      return;
+    }
+    if (formMov.cantidad < 1 || formMov.cantidad > 5000) {
+      mostrarMensaje('error', 'La cantidad del movimiento debe estar entre 1 y 5000 unidades.');
+      return;
+    }
     try {
       const res = await fetch(`${API_BASE}/almacen/movimiento`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           id_almacen_libro:    formMov.id_almacen_libro,
           tipo_movimiento:     formMov.tipo,
           cantidad_movimiento: formMov.cantidad,
-          motivo_movimiento:   formMov.motivo,
+          motivo_movimiento:   motivoTrim,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al registrar movimiento.');
+      if (!res.ok) {
+        const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+        throw new Error((firstErr as string) || data.error || 'Error al registrar movimiento.');
+      }
       mostrarMensaje('ok', data.message || 'Movimiento registrado exitosamente.');
       setModalMovimiento(false);
       invalidateCache(`${API_BASE}/almacen`);
@@ -754,9 +766,11 @@ export default function AlmacenPage() {
               </div>
 
               <div>
-                <label className="text-[var(--text-muted)] block mb-1 font-mono text-[11px]">Motivo / Justificación</label>
+                <label className="text-[var(--text-muted)] block mb-1 font-mono text-[11px]">Motivo / Justificación (4-250 car.)</label>
                 <input
                   type="text"
+                  minLength={4}
+                  maxLength={250}
                   placeholder="Ej: Asignación a paralelo académico"
                   value={formMov.motivo}
                   onChange={(e) => setFormMov({ ...formMov, motivo: e.target.value })}

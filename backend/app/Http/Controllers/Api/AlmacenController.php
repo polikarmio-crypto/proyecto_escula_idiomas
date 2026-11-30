@@ -127,7 +127,10 @@ class AlmacenController extends Controller
             'tipo_movimiento'     => 'required|in:Entrada,Salida',
             'cantidad_movimiento' => 'required|integer|min:1|max:5000',
             'fecha_movimiento'    => 'nullable|date|before_or_equal:today',
-            'motivo_movimiento'   => 'required|string|max:150',
+            'motivo_movimiento'   => 'required|string|min:4|max:250',
+        ], [
+            'motivo_movimiento.min' => 'El motivo del movimiento debe tener al menos 4 caracteres.',
+            'motivo_movimiento.max' => 'El motivo del movimiento no debe exceder 250 caracteres.',
         ]);
 
         try {

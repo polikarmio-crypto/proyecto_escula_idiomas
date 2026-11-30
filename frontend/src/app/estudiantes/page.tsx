@@ -29,6 +29,7 @@ import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
+import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
 
 interface EstudianteItem {
   id: number;
@@ -1032,78 +1033,27 @@ export default function EstudiantesPage() {
       )}
 
       {/* Modal Confirmación Baja Lógica Estudiante */}
-      {modalConfirmarBaja && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-amber-500/40 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-solemn-fade">
-            <div className="flex items-center gap-3 text-amber-400">
-              <ShieldAlert className="w-6 h-6 shrink-0" />
-              <h3 className="text-base font-bold text-white">Baja Lógica de Estudiante</h3>
-            </div>
-            <p className="text-xs text-neutral-300">
-              ¿Confirma procesar la baja lógica del estudiante <strong className="text-white">{modalConfirmarBaja.nombre}</strong>?
-            </p>
-            <p className="text-[11px] text-neutral-400 bg-neutral-950 p-2.5 rounded-lg border border-neutral-800">
-              El estudiante será desactivado del sistema. Su historial de calificaciones, inscripciones y avance curricular se mantendrá preservado en la base de datos.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalConfirmarBaja(null)}
-                className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={confirmarBajaLogica}
-                className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 text-xs font-bold shadow"
-              >
-                Confirmar Baja
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmBajaModal
+        open={Boolean(modalConfirmarBaja)}
+        onClose={() => setModalConfirmarBaja(null)}
+        onConfirm={confirmarBajaLogica}
+        titulo="Baja Lógica de Estudiante"
+        nombreRegistro={modalConfirmarBaja?.nombre || ''}
+        descripcion="Su historial de calificaciones, inscripciones y avance curricular se mantendrá preservado en la base de datos y podrá reactivarse desde /logs."
+        labelBoton="Confirmar Baja"
+      />
 
       {/* Modal Confirmación Baja Física Estudiante */}
-      {modalConfirmarFisica && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-red-500/60 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-solemn-fade">
-            <div className="flex items-center gap-3 text-red-400">
-              <Trash2 className="w-6 h-6 shrink-0" />
-              <h3 className="text-base font-bold text-white">Baja Física Definitiva</h3>
-            </div>
-            <p className="text-xs text-neutral-300">
-              ¿Confirma eliminar definitivamente de la base de datos al estudiante <strong className="text-white">{modalConfirmarFisica.nombre}</strong>?
-            </p>
-            <div className="text-[11px] text-red-200 bg-red-950/40 p-3 rounded-lg border border-red-800/60 space-y-1">
-              <p className="font-bold flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                ADVERTENCIA IRREVERSIBLE
-              </p>
-              <p>
-                Esta acción removerá físicamente el expediente del estudiante y su usuario de acceso. Solo es permitida porque el estudiante ya cuenta con baja lógica previa.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalConfirmarFisica(null)}
-                className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={confirmarBajaFisica}
-                className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow"
-              >
-                Sí, Eliminar Definitivamente
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmBajaModal
+        open={Boolean(modalConfirmarFisica)}
+        onClose={() => setModalConfirmarFisica(null)}
+        onConfirm={confirmarBajaFisica}
+        titulo="Baja Física Definitiva"
+        nombreRegistro={modalConfirmarFisica?.nombre || ''}
+        descripcion="Esta acción removerá físicamente el expediente del estudiante y su usuario de acceso. Solo es permitida porque el estudiante ya cuenta con baja lógica previa."
+        esFisica
+        labelBoton="Sí, Eliminar Definitivamente"
+      />
     </div>
   );
 }

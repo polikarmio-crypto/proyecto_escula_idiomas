@@ -42,9 +42,10 @@ class ParaleloController extends Controller
             ])
             ->withCount([
                 'inscripciones as inscritos_activos_count' => function ($q) {
-                    $q->where('estado_inscripcion', 'Activa');
+                    $q->where('estado_inscripcion', 'Activa')->whereHas('estudiante');
                 },
-            ]);
+            ])
+            ->whereIn('estado_paralelo', ['Planificado', 'Abierto', 'En curso']);
 
         if ($idGestion) {
             $query->where('id_gestion', $idGestion);
@@ -249,12 +250,20 @@ class ParaleloController extends Controller
 
     public function bajaLogica($id)
     {
-        $paralelo = Paralelo::findOrFail($id);
-        $nuevo = ($paralelo->estado_paralelo === 'Abierto' || $paralelo->estado_paralelo === 'En curso') ? 'Inactivo' : 'Abierto';
-        $paralelo->update(['estado_paralelo' => $nuevo]);
+        $paralelo = Paralelo::withTrashed()->findOrFail($id);
+        if ($paralelo->trashed() || $paralelo->estado_paralelo === 'Inactivo' || $paralelo->estado_paralelo === 'Cancelado') {
+            $paralelo->restore();
+            $paralelo->update(['estado_paralelo' => 'Abierto']);
+            $nuevo = 'Abierto';
+        } else {
+            $paralelo->update(['estado_paralelo' => 'Inactivo']);
+            $paralelo->delete();
+            $nuevo = 'Inactivo';
+        }
 
         AuditLogger::academico(AuditLogger::LEVEL_WARNING, 'PARALELO_BAJA_LOGICA', [
             'id_paralelo' => $paralelo->id_paralelo,
+            'codigo' => $paralelo->codigo_paralelo,
             'nuevo_estado' => $nuevo,
         ], null, 'paralelo', $paralelo->id_paralelo);
 
@@ -267,9 +276,9 @@ class ParaleloController extends Controller
 
     public function destroy($id)
     {
-        $paralelo = Paralelo::findOrFail($id);
+        $paralelo = Paralelo::withTrashed()->findOrFail($id);
 
-        if ($paralelo->estado_paralelo !== 'Inactivo' && $paralelo->estado_paralelo !== 'Cancelado') {
+        if ($paralelo->estado_paralelo !== 'Inactivo' && $paralelo->estado_paralelo !== 'Cancelado' && !$paralelo->trashed()) {
             return response()->json([
                 'error' => 'No se puede ejecutar una baja física sin antes dar de baja lógica al paralelo.'
             ], 422);
@@ -285,7 +294,7 @@ class ParaleloController extends Controller
 
         DB::transaction(function () use ($paralelo) {
             $paralelo->asignacionesDocente()->delete();
-            $paralelo->delete();
+            $paralelo->forceDelete();
         });
 
         AuditLogger::academico(AuditLogger::LEVEL_CRITICAL, 'PARALELO_ELIMINADO_DEFINITIVO', [

@@ -3,8 +3,22 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AlmacenLibro;
+use App\Models\Aula;
+use App\Models\Docente;
+use App\Models\Estudiante;
+use App\Models\Horario;
+use App\Models\Idioma;
+use App\Models\Libro;
+use App\Models\LogAuditoria;
+use App\Models\Nivel;
+use App\Models\Paralelo;
+use App\Models\Programa;
+use App\Models\TipoPago;
+use App\Models\TipoPrograma;
 use App\Services\AuditLogger;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -832,6 +846,441 @@ class LogViewerController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => "El archivo {$file} fue reinicializado con constancia de auditoría militar.",
+        ]);
+    }
+
+    /**
+     * Lista todos los registros dados de baja lógica o inactivos por módulo.
+     */
+    public function bajasRegistros(Request $request): JsonResponse
+    {
+        $modulo = strtolower(trim((string) $request->query('modulo', 'todos')));
+        $search = mb_strtolower(trim((string) $request->query('search', '')));
+
+        $auditResponsables = LogAuditoria::query()
+            ->with('usuario:id_usuario,nombre_usuario')
+            ->whereIn('accion_log', [
+                'ESTUDIANTE_BAJA_LOGICA',
+                'DOCENTE_ESTADO_CAMBIADO',
+                'PARALELO_BAJA_LOGICA',
+                'CATALOGO_BAJA_LOGICA',
+                'ESTRUCTURA_BAJA_LOGICA',
+                'ALMACEN_BAJA_LOGICA',
+            ])
+            ->orderByDesc('created_at')
+            ->limit(500)
+            ->get()
+            ->groupBy(fn($l) => ($l->tabla_afectada_log ?? '') . ':' . ($l->registro_id_log ?? ''))
+            ->map(fn($group) => $group->first()?->usuario?->nombre_usuario ?? 'Administrador SACA');
+
+        $resolveResp = fn(string $tabla, int $id): string => $auditResponsables->get("{$tabla}:{$id}", 'Administrador / Sistema');
+
+        $registros = collect();
+
+        if ($modulo === 'todos' || $modulo === 'estudiantes') {
+            Estudiante::onlyTrashed()
+                ->with('militar:id_estudiante,grado_militar,unidad_militar')
+                ->orderByDesc('deleted_at')
+                ->get()
+                ->each(function ($e) use (&$registros, $resolveResp) {
+                    $detalle = $e->tipo_estudiante === 'Militar' && $e->militar
+                        ? "Militar • {$e->militar->grado_militar} • {$e->militar->unidad_militar}"
+                        : ($e->tipo_estudiante ?? 'Civil');
+                    $registros->push([
+                        'id' => $e->id_estudiante,
+                        'modulo' => 'estudiantes',
+                        'submodulo' => 'estudiantes',
+                        'modulo_label' => 'Estudiantes',
+                        'nombre' => "{$e->nombre_estudiante} {$e->apellido_estudiante}",
+                        'identificador' => "CI: {$e->ci_estudiante}",
+                        'detalle' => $detalle,
+                        'fecha_baja' => $e->deleted_at?->toDateTimeString() ?? $e->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('estudiante', $e->id_estudiante),
+                    ]);
+                });
+        }
+
+        if ($modulo === 'todos' || $modulo === 'docentes') {
+            Docente::withTrashed()
+                ->where(fn($q) => $q->whereNotNull('deleted_at')->orWhere('estado_docente', 'Inactivo'))
+                ->with('idiomas:idioma.id_idioma,idioma.nombre_idioma')
+                ->orderByDesc('updated_at')
+                ->get()
+                ->each(function ($d) use (&$registros, $resolveResp) {
+                    $idiomas = $d->idiomas->pluck('nombre_idioma')->implode(', ') ?: 'Sin idioma asignado';
+                    $registros->push([
+                        'id' => $d->id_docente,
+                        'modulo' => 'docentes',
+                        'submodulo' => 'docentes',
+                        'modulo_label' => 'Docentes',
+                        'nombre' => "{$d->nombre_docente} {$d->apellido_docente}",
+                        'identificador' => "CI: {$d->ci_docente}",
+                        'detalle' => "Idiomas: {$idiomas}",
+                        'fecha_baja' => $d->deleted_at?->toDateTimeString() ?? $d->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('docente', $d->id_docente),
+                    ]);
+                });
+        }
+
+        if ($modulo === 'todos' || $modulo === 'paralelos') {
+            Paralelo::withTrashed()
+                ->where(fn($q) => $q->whereNotNull('deleted_at')->orWhereIn('estado_paralelo', ['Inactivo', 'Cancelado']))
+                ->with([
+                    'nivel:id_nivel,id_programa,nombre_nivel',
+                    'nivel.programa:id_programa,id_idioma,nombre_programa',
+                    'nivel.programa.idioma:id_idioma,nombre_idioma',
+                ])
+                ->orderByDesc('updated_at')
+                ->get()
+                ->each(function ($p) use (&$registros, $resolveResp) {
+                    $idioma = $p->nivel?->programa?->idioma?->nombre_idioma ?? 'Idioma';
+                    $nivel = $p->nivel?->nombre_nivel ?? 'Nivel';
+                    $registros->push([
+                        'id' => $p->id_paralelo,
+                        'modulo' => 'paralelos',
+                        'submodulo' => 'paralelos',
+                        'modulo_label' => 'Paralelos',
+                        'nombre' => $p->codigo_paralelo,
+                        'identificador' => "Estado: {$p->estado_paralelo}",
+                        'detalle' => "{$idioma} • {$nivel}",
+                        'fecha_baja' => $p->deleted_at?->toDateTimeString() ?? $p->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('paralelo', $p->id_paralelo),
+                    ]);
+                });
+        }
+
+        if ($modulo === 'todos' || $modulo === 'catalogos') {
+            Idioma::withTrashed()
+                ->where(fn($q) => $q->whereNotNull('deleted_at')->orWhere('estado_idioma', 'Inactivo'))
+                ->get()
+                ->each(function ($i) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $i->id_idioma,
+                        'modulo' => 'catalogos',
+                        'submodulo' => 'idiomas',
+                        'modulo_label' => 'Catálogos / Idiomas',
+                        'nombre' => $i->nombre_idioma,
+                        'identificador' => "Idioma #{$i->id_idioma}",
+                        'detalle' => 'Idioma ofertado',
+                        'fecha_baja' => $i->deleted_at?->toDateTimeString() ?? $i->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('idioma', $i->id_idioma),
+                    ]);
+                });
+
+            Aula::withTrashed()
+                ->where(fn($q) => $q->whereNotNull('deleted_at')->orWhere('estado_aula', 'Inactivo'))
+                ->get()
+                ->each(function ($a) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $a->id_aula,
+                        'modulo' => 'catalogos',
+                        'submodulo' => 'aulas',
+                        'modulo_label' => 'Catálogos / Aulas',
+                        'nombre' => $a->nombre_aula,
+                        'identificador' => "Aula #{$a->id_aula}",
+                        'detalle' => "Aforo: {$a->capacidad_aula} plazas",
+                        'fecha_baja' => $a->deleted_at?->toDateTimeString() ?? $a->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('aula', $a->id_aula),
+                    ]);
+                });
+
+            Horario::withTrashed()
+                ->where(fn($q) => $q->whereNotNull('deleted_at')->orWhere('estado_horario', 'Inactivo'))
+                ->get()
+                ->each(function ($h) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $h->id_horario,
+                        'modulo' => 'catalogos',
+                        'submodulo' => 'horarios',
+                        'modulo_label' => 'Catálogos / Horarios',
+                        'nombre' => "{$h->hora_inicio_horario} — {$h->hora_fin_horario}",
+                        'identificador' => "Horario #{$h->id_horario}",
+                        'detalle' => 'Franja horaria',
+                        'fecha_baja' => $h->deleted_at?->toDateTimeString() ?? $h->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('horario', $h->id_horario),
+                    ]);
+                });
+
+            TipoPrograma::withTrashed()
+                ->where(fn($q) => $q->whereNotNull('deleted_at')->orWhere('estado_tipo_programa', 'Inactivo'))
+                ->get()
+                ->each(function ($tp) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $tp->id_tipo_programa,
+                        'modulo' => 'catalogos',
+                        'submodulo' => 'tipos-programa',
+                        'modulo_label' => 'Catálogos / Tipos Programa',
+                        'nombre' => $tp->nombre_tipo_programa,
+                        'identificador' => "Tipo Programa #{$tp->id_tipo_programa}",
+                        'detalle' => 'Modalidad curricular',
+                        'fecha_baja' => $tp->deleted_at?->toDateTimeString() ?? $tp->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('tipo_programa', $tp->id_tipo_programa),
+                    ]);
+                });
+
+            TipoPago::withTrashed()
+                ->where(fn($q) => $q->whereNotNull('deleted_at')->orWhere('estado_tipo_pago', 'Inactivo'))
+                ->get()
+                ->each(function ($tp) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $tp->id_tipo_pago,
+                        'modulo' => 'catalogos',
+                        'submodulo' => 'tipos-pago',
+                        'modulo_label' => 'Catálogos / Tipos Pago',
+                        'nombre' => $tp->nombre_tipo_pago,
+                        'identificador' => "Concepto #{$tp->id_tipo_pago}",
+                        'detalle' => 'Concepto arancelario',
+                        'fecha_baja' => $tp->deleted_at?->toDateTimeString() ?? $tp->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('tipo_pago', $tp->id_tipo_pago),
+                    ]);
+                });
+
+            Programa::onlyTrashed()
+                ->with(['idioma' => fn($q) => $q->withTrashed()])
+                ->get()
+                ->each(function ($prog) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $prog->id_programa,
+                        'modulo' => 'catalogos',
+                        'submodulo' => 'programas',
+                        'modulo_label' => 'Estructura / Programas',
+                        'nombre' => $prog->nombre_programa,
+                        'identificador' => "Programa #{$prog->id_programa}",
+                        'detalle' => 'Idioma: ' . ($prog->idioma?->nombre_idioma ?? 'N/A'),
+                        'fecha_baja' => $prog->deleted_at?->toDateTimeString() ?? $prog->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('programa', $prog->id_programa),
+                    ]);
+                });
+
+            Nivel::onlyTrashed()
+                ->with(['programa' => fn($q) => $q->withTrashed()])
+                ->get()
+                ->each(function ($niv) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $niv->id_nivel,
+                        'modulo' => 'catalogos',
+                        'submodulo' => 'niveles',
+                        'modulo_label' => 'Estructura / Niveles',
+                        'nombre' => "Nivel {$niv->numero_nivel}: {$niv->nombre_nivel}",
+                        'identificador' => "Nivel #{$niv->id_nivel}",
+                        'detalle' => 'Programa: ' . ($niv->programa?->nombre_programa ?? 'N/A'),
+                        'fecha_baja' => $niv->deleted_at?->toDateTimeString() ?? $niv->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('nivel', $niv->id_nivel),
+                    ]);
+                });
+
+            Libro::onlyTrashed()
+                ->with(['nivel' => fn($q) => $q->withTrashed()])
+                ->get()
+                ->each(function ($lib) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $lib->id_libro,
+                        'modulo' => 'catalogos',
+                        'submodulo' => 'libros',
+                        'modulo_label' => 'Estructura / Libros',
+                        'nombre' => $lib->nombre_libro,
+                        'identificador' => "Libro N° {$lib->numero_libro}",
+                        'detalle' => 'Nivel: ' . ($lib->nivel?->nombre_nivel ?? 'N/A'),
+                        'fecha_baja' => $lib->deleted_at?->toDateTimeString() ?? $lib->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('libro', $lib->id_libro),
+                    ]);
+                });
+        }
+
+        if ($modulo === 'todos' || $modulo === 'almacen') {
+            AlmacenLibro::withTrashed()
+                ->where(fn($q) => $q->whereNotNull('deleted_at')->orWhere('estado_almacen', 'Inactivo'))
+                ->with(['libro' => fn($q) => $q->withTrashed()])
+                ->get()
+                ->each(function ($alm) use (&$registros, $resolveResp) {
+                    $registros->push([
+                        'id' => $alm->id_almacen_libro,
+                        'modulo' => 'almacen',
+                        'submodulo' => 'almacen',
+                        'modulo_label' => 'Almacén / Inventario',
+                        'nombre' => $alm->libro?->nombre_libro ?? "Ítem Almacén #{$alm->id_almacen_libro}",
+                        'identificador' => "Stock: {$alm->stock_actual_almacen} unids.",
+                        'detalle' => "ROP: {$alm->punto_reorden_almacen} • Mín: {$alm->stock_minimo_almacen}",
+                        'fecha_baja' => $alm->deleted_at?->toDateTimeString() ?? $alm->updated_at?->toDateTimeString(),
+                        'usuario_responsable' => $resolveResp('almacen_libro', $alm->id_almacen_libro),
+                    ]);
+                });
+        }
+
+        if ($search !== '') {
+            $registros = $registros->filter(function ($item) use ($search) {
+                return str_contains(mb_strtolower($item['nombre'] ?? ''), $search)
+                    || str_contains(mb_strtolower($item['identificador'] ?? ''), $search)
+                    || str_contains(mb_strtolower($item['detalle'] ?? ''), $search)
+                    || str_contains(mb_strtolower($item['modulo_label'] ?? ''), $search);
+            });
+        }
+
+        $ordenados = $registros->sortByDesc('fecha_baja')->values();
+
+        return response()->json([
+            'status' => 'success',
+            'modulo' => $modulo,
+            'total' => $ordenados->count(),
+            'registros' => $ordenados,
+        ]);
+    }
+
+    /**
+     * Reactiva un registro dado de baja lógica y lo devuelve a las listas operativas.
+     */
+    public function restaurarRegistro(Request $request, string $modulo, int $id): JsonResponse
+    {
+        $clave = strtolower(trim($request->input('submodulo', $modulo)));
+        $nombre = "Registro #{$id}";
+        $tabla = $clave;
+
+        switch ($clave) {
+            case 'estudiantes':
+            case 'estudiante':
+                $item = Estudiante::withTrashed()->findOrFail($id);
+                $item->restore();
+                $nombre = "{$item->nombre_estudiante} {$item->apellido_estudiante}";
+                $tabla = 'estudiante';
+                break;
+
+            case 'docentes':
+            case 'docente':
+                $item = Docente::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_docente' => 'Activo']);
+                $nombre = "{$item->nombre_docente} {$item->apellido_docente}";
+                $tabla = 'docente';
+                break;
+
+            case 'paralelos':
+            case 'paralelo':
+                $item = Paralelo::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_paralelo' => 'Abierto']);
+                $nombre = $item->codigo_paralelo;
+                $tabla = 'paralelo';
+                break;
+
+            case 'idiomas':
+            case 'idioma':
+                $item = Idioma::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_idioma' => 'Activo']);
+                $nombre = $item->nombre_idioma;
+                $tabla = 'idioma';
+                break;
+
+            case 'aulas':
+            case 'aula':
+                $item = Aula::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_aula' => 'Activo']);
+                $nombre = $item->nombre_aula;
+                $tabla = 'aula';
+                break;
+
+            case 'horarios':
+            case 'horario':
+                $item = Horario::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_horario' => 'Activo']);
+                $nombre = "{$item->hora_inicio_horario} - {$item->hora_fin_horario}";
+                $tabla = 'horario';
+                break;
+
+            case 'tipos-programa':
+            case 'tipo_programa':
+                $item = TipoPrograma::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_tipo_programa' => 'Activo']);
+                $nombre = $item->nombre_tipo_programa;
+                $tabla = 'tipo_programa';
+                break;
+
+            case 'tipos-pago':
+            case 'tipo_pago':
+                $item = TipoPago::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_tipo_pago' => 'Activo']);
+                $nombre = $item->nombre_tipo_pago;
+                $tabla = 'tipo_pago';
+                break;
+
+            case 'programas':
+            case 'programa':
+                $item = Programa::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_programa' => 'Activo']);
+                $nombre = $item->nombre_programa;
+                $tabla = 'programa';
+                break;
+
+            case 'niveles':
+            case 'nivel':
+                $item = Nivel::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_nivel' => 'Activo']);
+                $nombre = $item->nombre_nivel;
+                $tabla = 'nivel';
+                break;
+
+            case 'libros':
+            case 'libro':
+                $item = Libro::withTrashed()->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_libro' => 'Activo']);
+                $nombre = $item->nombre_libro;
+                $tabla = 'libro';
+                break;
+
+            case 'almacen':
+            case 'almacen_libro':
+                $item = AlmacenLibro::withTrashed()->with(['libro' => fn($q) => $q->withTrashed()])->findOrFail($id);
+                if ($item->trashed()) {
+                    $item->restore();
+                }
+                $item->update(['estado_almacen' => 'Activo']);
+                $nombre = $item->libro?->nombre_libro ?? "Ítem Almacén #{$id}";
+                $tabla = 'almacen_libro';
+                break;
+
+            default:
+                return response()->json([
+                    'status' => 'error',
+                    'error' => "Módulo '{$clave}' no soportado para reactivación.",
+                ], 422);
+        }
+
+        AuditLogger::academico(AuditLogger::LEVEL_INFO, 'REGISTRO_REACTIVADO', [
+            'modulo' => $clave,
+            'id' => $id,
+            'nombre' => $nombre,
+        ], null, $tabla, $id);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Registro '{$nombre}' reactivado exitosamente en el sistema operativo.",
         ]);
     }
 }

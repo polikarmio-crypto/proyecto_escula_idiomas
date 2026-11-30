@@ -14,12 +14,14 @@ import {
   ChevronRight,
   BookOpen,
   ArrowUpDown,
-  Truck
+  Truck,
+  Trash2
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
+import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
@@ -51,6 +53,8 @@ export default function AlmacenPage() {
 
   const [modalMovimiento, setModalMovimiento] = useState(false);
   const [modalPedido, setModalPedido] = useState(false);
+  const [modalBajaAlmacen, setModalBajaAlmacen] = useState<{ id: number; nombre: string } | null>(null);
+  const [procesandoBaja, setProcesandoBaja] = useState(false);
 
   const [formMov, setFormMov] = useState({
     id_almacen_libro: 1,
@@ -196,6 +200,26 @@ export default function AlmacenPage() {
       cargarDatosAlmacen(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
+    }
+  };
+
+  const handleConfirmarBajaAlmacen = async () => {
+    if (!modalBajaAlmacen) return;
+    try {
+      setProcesandoBaja(true);
+      const res = await fetch(`${API_BASE}/almacen/${modalBajaAlmacen.id}/baja-logica`, {
+        method: 'PATCH',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error al dar de baja el ítem de inventario.');
+      mostrarMensaje('ok', data.message || 'Ítem de inventario dado de baja.');
+      setModalBajaAlmacen(null);
+      invalidateCache(`${API_BASE}/almacen`);
+      cargarDatosAlmacen(true);
+    } catch (err: any) {
+      mostrarMensaje('error', err.message);
+    } finally {
+      setProcesandoBaja(false);
     }
   };
 
@@ -431,19 +455,29 @@ export default function AlmacenPage() {
                           )}
                         </td>
                         <td className="text-right whitespace-nowrap">
-                          {item.requiere_reposicion ? (
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {item.requiere_reposicion ? (
+                              <button
+                                onClick={() => {
+                                  setFormPed({ id_almacen_libro: item.id_almacen_libro, cantidad: 50 });
+                                  setModalPedido(true);
+                                }}
+                                className="btn btn-secondary text-[10px] font-mono font-bold py-1 px-2"
+                              >
+                                + Reposición
+                              </button>
+                            ) : (
+                              <span className="text-[10.5px] font-mono text-[var(--text-muted)]">Normal</span>
+                            )}
                             <button
-                              onClick={() => {
-                                setFormPed({ id_almacen_libro: item.id_almacen_libro, cantidad: 50 });
-                                setModalPedido(true);
-                              }}
-                              className="btn btn-secondary text-[10px] font-mono font-bold py-1 px-2"
+                              type="button"
+                              onClick={() => setModalBajaAlmacen({ id: item.id_almacen_libro, nombre: item.libro })}
+                              className="p-1 rounded text-[var(--text-muted)] hover:text-amber-500 hover:bg-amber-500/10 transition"
+                              title="Dar de baja del inventario activo"
                             >
-                              + Reposición
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
-                          ) : (
-                            <span className="text-[10.5px] font-mono text-[var(--text-muted)]">Normal</span>
-                          )}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -813,6 +847,16 @@ export default function AlmacenPage() {
           </div>
         </div>
       )}
+      <ConfirmBajaModal
+        open={Boolean(modalBajaAlmacen)}
+        onClose={() => setModalBajaAlmacen(null)}
+        onConfirm={handleConfirmarBajaAlmacen}
+        titulo="Baja Lógica de Inventario"
+        nombreRegistro={modalBajaAlmacen?.nombre || ''}
+        descripcion="El libro dejará de mostrarse en el inventario operativo y alertas ROP. Puede reactivarse en cualquier momento desde /logs."
+        loading={procesandoBaja}
+        labelBoton="Ejecutar Baja"
+      />
     </div>
   );
 }

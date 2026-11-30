@@ -21,6 +21,7 @@ import {
   Power
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
+import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
 
 type TabCat = 'gestiones' | 'idiomas' | 'aulas' | 'horarios' | 'tipos_programa' | 'tipos_pago';
 
@@ -784,24 +785,15 @@ export default function CatalogosPage() {
       </div>
 
       {/* MODAL DE CONFIRMACIÓN DE BAJA */}
-      {modalConfirmar && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[3px] p-5 max-w-sm w-full space-y-3 shadow-xl">
-            <h3 className="text-sm font-bold text-[var(--text-main)]">Cambiar Estado de Registro</h3>
-            <p className="text-xs text-[var(--text-muted)]">
-              ¿Desea cambiar el estado operativo de <strong className="text-[var(--text-main)]">{modalConfirmar.nombre}</strong>?
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-fine)]">
-              <button onClick={() => setModalConfirmar(null)} className="btn btn-secondary text-xs px-3 py-1">
-                Cancelar
-              </button>
-              <button onClick={confirmarBajaLogica} className="btn btn-primary text-xs px-3 py-1">
-                Confirmar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmBajaModal
+        open={Boolean(modalConfirmar)}
+        onClose={() => setModalConfirmar(null)}
+        onConfirm={confirmarBajaLogica}
+        titulo="Baja Lógica de Catálogo"
+        nombreRegistro={modalConfirmar?.nombre || ''}
+        descripcion={`Categoría: ${modalConfirmar?.ruta || ''}. El registro desaparecerá de las listas activas y podrá reactivarse en /logs.`}
+        labelBoton="Ejecutar Baja"
+      />
 
       {/* MODAL DE EDICIÓN */}
       {modalEditar && (

@@ -25,6 +25,7 @@ class DocenteController extends Controller
                 'email_docente',
                 'estado_docente',
             ])
+            ->where('estado_docente', '!=', 'Inactivo')
             ->with([
                 'idiomas:idioma.id_idioma,idioma.nombre_idioma',
                 'asignacionActiva:id_asignacion,id_paralelo,id_docente,fecha_inicio_asignacion,fecha_fin_asignacion',
@@ -295,7 +296,7 @@ class DocenteController extends Controller
                     'nivel.programa.idioma:id_idioma,nombre_idioma',
                     'aula:id_aula,nombre_aula',
                 ])
-                ->where('estado_paralelo', 'Activo')
+                ->whereIn('estado_paralelo', ['Planificado', 'Abierto', 'En curso'])
                 ->whereDoesntHave('asignacionesDocente', function ($q) {
                     $q->whereNull('fecha_fin_asignacion');
                 })
@@ -335,11 +336,12 @@ class DocenteController extends Controller
             $aulas = DB::table('aula')
                 ->select(['id_aula', 'nombre_aula'])
                 ->where('estado_aula', 'Activo')
+                ->whereNull('deleted_at')
                 ->get();
 
             $aulasOcupadas = Paralelo::query()
                 ->select(['id_aula', 'id_horario'])
-                ->where('estado_paralelo', 'Activo')
+                ->whereIn('estado_paralelo', ['Planificado', 'Abierto', 'En curso'])
                 ->whereNotNull('id_aula')
                 ->get()
                 ->mapWithKeys(fn($p) => ["{$p->id_aula}:{$p->id_horario}" => true])
@@ -499,12 +501,20 @@ class DocenteController extends Controller
 
     public function bajaLogica($id)
     {
-        $docente = Docente::findOrFail($id);
-        $nuevoEstado = ($docente->estado_docente === 'Activo') ? 'Inactivo' : 'Activo';
-        $docente->update(['estado_docente' => $nuevoEstado]);
+        $docente = Docente::withTrashed()->findOrFail($id);
+        if ($docente->trashed() || $docente->estado_docente === 'Inactivo') {
+            $docente->restore();
+            $docente->update(['estado_docente' => 'Activo']);
+            $nuevoEstado = 'Activo';
+        } else {
+            $docente->update(['estado_docente' => 'Inactivo']);
+            $docente->delete();
+            $nuevoEstado = 'Inactivo';
+        }
 
         AuditLogger::academico(AuditLogger::LEVEL_WARNING, 'DOCENTE_ESTADO_CAMBIADO', [
             'id_docente' => $docente->id_docente,
+            'nombre' => "{$docente->nombre_docente} {$docente->apellido_docente}",
             'nuevo_estado' => $nuevoEstado,
         ], null, 'docente', $docente->id_docente);
 

@@ -11,9 +11,11 @@ import {
   ShieldAlert,
   ChevronRight,
   FolderTree,
-  RefreshCw
+  RefreshCw,
+  Trash2
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
+import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
 
 export default function EstructuraAcademicaPage() {
   const { esJefeAcademico, esAdmin, rolConfig } = useAuthRole();
@@ -43,6 +45,12 @@ export default function EstructuraAcademicaPage() {
     numero: 1,
     nombre: '',
   });
+  const [modalBajaEst, setModalBajaEst] = useState<{
+    tipo: 'programas' | 'niveles' | 'libros';
+    id: number;
+    nombre: string;
+  } | null>(null);
+  const [procesandoBaja, setProcesandoBaja] = useState(false);
 
   const cargarDatos = async () => {
     setLoading(true);
@@ -54,11 +62,19 @@ export default function EstructuraAcademicaPage() {
       if (resProg.ok) {
         const dataProg = await resProg.json();
         setProgramas(dataProg || []);
-        if (dataProg.length > 0 && !programaSeleccionado) {
-          setProgramaSeleccionado(dataProg[0]);
-          if (dataProg[0].niveles?.length > 0) {
-            setNivelSeleccionado(dataProg[0].niveles[0]);
-          }
+        if (dataProg.length > 0) {
+          const prevProg = programaSeleccionado
+            ? dataProg.find((p: any) => p.id_programa === programaSeleccionado.id_programa)
+            : null;
+          const nextProg = prevProg || dataProg[0];
+          setProgramaSeleccionado(nextProg);
+          const prevNivel = nivelSeleccionado
+            ? nextProg.niveles?.find((n: any) => n.id_nivel === nivelSeleccionado.id_nivel)
+            : null;
+          setNivelSeleccionado(prevNivel || nextProg.niveles?.[0] || null);
+        } else {
+          setProgramaSeleccionado(null);
+          setNivelSeleccionado(null);
         }
       }
       if (resCat.ok) {
@@ -82,6 +98,25 @@ export default function EstructuraAcademicaPage() {
   const mostrarMensaje = (tipo: 'ok' | 'error', mensaje: string) => {
     setAlerta({ tipo, mensaje });
     setTimeout(() => setAlerta(null), 6000);
+  };
+
+  const handleConfirmarBajaEstructura = async () => {
+    if (!modalBajaEst) return;
+    try {
+      setProcesandoBaja(true);
+      const res = await fetch(`/api/v1/estructura/${modalBajaEst.tipo}/${modalBajaEst.id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error al dar de baja el registro.');
+      mostrarMensaje('ok', data.message || 'Registro dado de baja correctamente.');
+      setModalBajaEst(null);
+      await cargarDatos();
+    } catch (err: any) {
+      mostrarMensaje('error', err.message);
+    } finally {
+      setProcesandoBaja(false);
+    }
   };
 
   const handleCrearPrograma = async (e: React.FormEvent) => {
@@ -316,7 +351,20 @@ export default function EstructuraAcademicaPage() {
                       {p.niveles?.length || 0} niveles configurados
                     </span>
                   </div>
-                  <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${selected ? 'text-[var(--color-accent)]' : 'text-[var(--text-muted)]'}`} />
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setModalBajaEst({ tipo: 'programas', id: p.id_programa, nombre: p.nombre_programa });
+                      }}
+                      className="p-1 rounded text-[var(--text-muted)] hover:text-amber-500 hover:bg-amber-500/10 transition"
+                      title="Dar de baja programa"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                    <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${selected ? 'text-[var(--color-accent)]' : 'text-[var(--text-muted)]'}`} />
+                  </div>
                 </div>
               );
             })}
@@ -394,7 +442,20 @@ export default function EstructuraAcademicaPage() {
                           {n.libros?.length || 0} de {n.cantidad_libros_nivel} libros asignados
                         </p>
                       </div>
-                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${selected ? 'text-emerald-500' : 'text-[var(--text-muted)]'}`} />
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setModalBajaEst({ tipo: 'niveles', id: n.id_nivel, nombre: `Nivel ${n.numero_nivel}: ${n.nombre_nivel}` });
+                          }}
+                          className="p-1 rounded text-[var(--text-muted)] hover:text-amber-500 hover:bg-amber-500/10 transition"
+                          title="Dar de baja nivel"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${selected ? 'text-emerald-500' : 'text-[var(--text-muted)]'}`} />
+                      </div>
                     </div>
                   );
                 })}
@@ -460,6 +521,14 @@ export default function EstructuraAcademicaPage() {
                       </span>
                       <span className="font-semibold text-[var(--text-main)] font-sans truncate">{lib.nombre_libro}</span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setModalBajaEst({ tipo: 'libros', id: lib.id_libro, nombre: `Libro ${lib.numero_libro}: ${lib.nombre_libro}` })}
+                      className="p-1 rounded text-[var(--text-muted)] hover:text-amber-500 hover:bg-amber-500/10 transition shrink-0"
+                      title="Dar de baja libro"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
                 {(nivelSeleccionado.libros || []).length === 0 && (
@@ -476,6 +545,17 @@ export default function EstructuraAcademicaPage() {
           )}
         </div>
       </div>
+
+      <ConfirmBajaModal
+        open={Boolean(modalBajaEst)}
+        onClose={() => setModalBajaEst(null)}
+        onConfirm={handleConfirmarBajaEstructura}
+        titulo={`Baja Lógica de ${modalBajaEst?.tipo === 'programas' ? 'Programa' : modalBajaEst?.tipo === 'niveles' ? 'Nivel' : 'Libro'}`}
+        nombreRegistro={modalBajaEst?.nombre || ''}
+        descripcion="El elemento dejará de mostrarse en la estructura académica operativa y podrá reactivarse desde /logs."
+        loading={procesandoBaja}
+        labelBoton="Ejecutar Baja"
+      />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
+import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
 
 export default function ParalelosPage() {
   const { rolActivo, esJefeAcademico, esDocente, esAdmin, usuario } = useAuthRole();
@@ -988,82 +989,31 @@ export default function ParalelosPage() {
       )}
 
       {/* Modal Confirmación de Baja Lógica del Paralelo */}
-      {modalBajaParalelo && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-amber-500/40 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-solemn-fade">
-            <div className="flex items-center gap-3 text-amber-400">
-              <ShieldAlert className="w-6 h-6 shrink-0" />
-              <h3 className="text-base font-bold text-white">
-                {modalBajaParalelo.estado === 'Inactivo' ? 'Reactivar Paralelo' : 'Baja Lógica de Paralelo'}
-              </h3>
-            </div>
-            <p className="text-xs text-neutral-300">
-              ¿Confirma cambiar el estado del paralelo <strong className="text-sky-400 font-mono">{modalBajaParalelo.codigo}</strong> a {modalBajaParalelo.estado === 'Inactivo' ? 'Abierto' : 'Inactivo'}?
-            </p>
-            <p className="text-[11px] text-neutral-400 bg-neutral-950 p-2.5 rounded-lg border border-neutral-800">
-              {modalBajaParalelo.estado === 'Inactivo'
-                ? 'El paralelo volverá a estar habilitado para docencia e inscripciones.'
-                : 'El paralelo quedará inactivo. No se permitirá nuevas inscripciones ni llamadas a lista.'}
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalBajaParalelo(null)}
-                className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarBajaParalelo}
-                className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 text-xs font-bold shadow"
-              >
-                Confirmar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmBajaModal
+        open={Boolean(modalBajaParalelo)}
+        onClose={() => setModalBajaParalelo(null)}
+        onConfirm={handleConfirmarBajaParalelo}
+        titulo={modalBajaParalelo?.estado === 'Inactivo' ? 'Reactivar Paralelo' : 'Baja Lógica de Paralelo'}
+        nombreRegistro={modalBajaParalelo?.codigo || ''}
+        descripcion={
+          modalBajaParalelo?.estado === 'Inactivo'
+            ? 'El paralelo volverá a estar habilitado para docencia e inscripciones.'
+            : 'El paralelo quedará inactivo. No se permitirá nuevas inscripciones ni llamadas a lista.'
+        }
+        labelBoton="Confirmar"
+      />
 
       {/* Modal Confirmación de Baja Física Definitiva del Paralelo */}
-      {modalEliminarParalelo && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-red-500/60 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-solemn-fade">
-            <div className="flex items-center gap-3 text-red-400">
-              <Trash2 className="w-6 h-6 shrink-0" />
-              <h3 className="text-base font-bold text-white">Baja Física Definitiva de Paralelo</h3>
-            </div>
-            <p className="text-xs text-neutral-300">
-              ¿Confirma la eliminación física y definitiva del paralelo <strong className="text-sky-400 font-mono">{modalEliminarParalelo.codigo}</strong>?
-            </p>
-            <div className="text-[11px] text-red-200 bg-red-950/40 p-3 rounded-lg border border-red-800/60 space-y-1">
-              <p className="font-bold flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                ADVERTENCIA IRREVERSIBLE
-              </p>
-              <p>
-                Esta acción eliminará permanentemente el paralelo y sus asignaciones docentes de la base de datos. Solo es permitida si el paralelo está inactivo y no tiene estudiantes matriculados.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalEliminarParalelo(null)}
-                className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarEliminarParalelo}
-                className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow"
-              >
-                Sí, Eliminar Definitivamente
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmBajaModal
+        open={Boolean(modalEliminarParalelo)}
+        onClose={() => setModalEliminarParalelo(null)}
+        onConfirm={handleConfirmarEliminarParalelo}
+        titulo="Baja Física Definitiva de Paralelo"
+        nombreRegistro={modalEliminarParalelo?.codigo || ''}
+        descripcion="Esta acción eliminará permanentemente el paralelo y sus asignaciones docentes de la base de datos. Solo es permitida si el paralelo está inactivo y no tiene estudiantes matriculados."
+        esFisica
+        labelBoton="Sí, Eliminar Definitivamente"
+      />
     </div>
   );
 }

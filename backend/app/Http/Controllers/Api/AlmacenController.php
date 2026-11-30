@@ -24,6 +24,8 @@ class AlmacenController extends Controller
                 'stock_minimo_almacen',
                 'stock_maximo_almacen',
             ])
+            ->where('estado_almacen', '!=', 'Inactivo')
+            ->whereHas('libro', fn($q) => $q->where('estado_libro', 'Activo'))
             ->with([
                 'libro:id_libro,id_nivel,numero_libro,nombre_libro',
                 'libro.nivel:id_nivel,id_programa,nombre_nivel',
@@ -84,6 +86,8 @@ class AlmacenController extends Controller
                 'stock_minimo_almacen',
                 'stock_maximo_almacen',
             ])
+            ->where('estado_almacen', '!=', 'Inactivo')
+            ->whereHas('libro', fn($q) => $q->where('estado_libro', 'Activo'))
             ->with([
                 'libro:id_libro,id_nivel,nombre_libro',
                 'libro.nivel:id_nivel,id_programa',
@@ -329,5 +333,31 @@ class AlmacenController extends Controller
             ->orderByDesc('id_pedido')
             ->paginate($perPage);
         return response()->json($pedidos);
+    }
+
+    public function bajaLogica($id)
+    {
+        $almacen = AlmacenLibro::withTrashed()->with(['libro' => fn($q) => $q->withTrashed()])->findOrFail($id);
+        if ($almacen->trashed() || ($almacen->estado_almacen ?? 'Activo') === 'Inactivo') {
+            $almacen->restore();
+            $almacen->update(['estado_almacen' => 'Activo']);
+            $nuevo = 'Activo';
+        } else {
+            $almacen->update(['estado_almacen' => 'Inactivo']);
+            $almacen->delete();
+            $nuevo = 'Inactivo';
+        }
+
+        AuditLogger::almacen(AuditLogger::LEVEL_WARNING, 'ALMACEN_BAJA_LOGICA', [
+            'id_almacen_libro' => $almacen->id_almacen_libro,
+            'libro' => $almacen->libro?->nombre_libro ?? 'Libro #' . $almacen->id_libro,
+            'nuevo_estado' => $nuevo,
+        ], null, $almacen->id_almacen_libro);
+
+        return response()->json([
+            'message' => "Registro de inventario marcado como {$nuevo}.",
+            'estado'  => $nuevo,
+            'data'    => $almacen,
+        ]);
     }
 }

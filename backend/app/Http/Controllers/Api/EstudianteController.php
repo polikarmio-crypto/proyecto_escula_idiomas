@@ -352,6 +352,8 @@ class EstudianteController extends Controller
 
         AuditLogger::academico(AuditLogger::LEVEL_INFO, 'ESTUDIANTE_BAJA_LOGICA', [
             'id_estudiante' => $id,
+            'nombre'        => "{$estudiante->nombre_estudiante} {$estudiante->apellido_estudiante}",
+            'ci'            => $estudiante->ci_estudiante,
             'accion'        => $accion,
         ], null, 'estudiante', $id);
 

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Programa;
 use App\Models\Nivel;
 use App\Models\Libro;
+use App\Services\AuditLogger;
 
 class EstructuraAcademicaController extends Controller
 {
@@ -16,8 +17,13 @@ class EstructuraAcademicaController extends Controller
         $programas = Programa::with([
             'idioma',
             'tipoPrograma',
-            'niveles.libros'
-        ])->orderBy('id_programa')->get();
+            'niveles' => fn($q) => $q->where('estado_nivel', 'Activo')->orderBy('numero_nivel'),
+            'niveles.libros' => fn($q) => $q->where('estado_libro', 'Activo')->orderBy('numero_libro'),
+        ])
+            ->where('estado_programa', 'Activo')
+            ->whereHas('idioma', fn($q) => $q->where('estado_idioma', 'Activo'))
+            ->orderBy('id_programa')
+            ->get();
 
         return response()->json($programas);
     }
@@ -88,8 +94,15 @@ class EstructuraAcademicaController extends Controller
     public function destroyPrograma($id)
     {
         $programa = Programa::findOrFail($id);
+        $programa->update(['estado_programa' => 'Inactivo']);
         $programa->delete();
-        return response()->json(['message' => 'Programa académico eliminado.']);
+
+        AuditLogger::academico(AuditLogger::LEVEL_WARNING, 'ESTRUCTURA_BAJA_LOGICA', [
+            'submodulo' => 'programas',
+            'nombre' => $programa->nombre_programa,
+        ], null, 'programa', $programa->id_programa);
+
+        return response()->json(['message' => 'Programa académico dado de baja correctamente.']);
     }
 
     public function storeNivel(Request $request)
@@ -141,8 +154,15 @@ class EstructuraAcademicaController extends Controller
     public function destroyNivel($id)
     {
         $nivel = Nivel::findOrFail($id);
+        $nivel->update(['estado_nivel' => 'Inactivo']);
         $nivel->delete();
-        return response()->json(['message' => 'Nivel curricular eliminado.']);
+
+        AuditLogger::academico(AuditLogger::LEVEL_WARNING, 'ESTRUCTURA_BAJA_LOGICA', [
+            'submodulo' => 'niveles',
+            'nombre' => $nivel->nombre_nivel,
+        ], null, 'nivel', $nivel->id_nivel);
+
+        return response()->json(['message' => 'Nivel curricular dado de baja correctamente.']);
     }
 
     public function storeLibro(Request $request)
@@ -192,7 +212,14 @@ class EstructuraAcademicaController extends Controller
     public function destroyLibro($id)
     {
         $libro = Libro::findOrFail($id);
+        $libro->update(['estado_libro' => 'Inactivo']);
         $libro->delete();
-        return response()->json(['message' => 'Libro eliminado de la malla curricular.']);
+
+        AuditLogger::academico(AuditLogger::LEVEL_WARNING, 'ESTRUCTURA_BAJA_LOGICA', [
+            'submodulo' => 'libros',
+            'nombre' => $libro->nombre_libro,
+        ], null, 'libro', $libro->id_libro);
+
+        return response()->json(['message' => 'Libro dado de baja de la malla curricular.']);
     }
 }

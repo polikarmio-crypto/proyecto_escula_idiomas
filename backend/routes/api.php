@@ -161,6 +161,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/pedidos', [AlmacenController::class, 'listaPedidos']);
         Route::post('/pedidos', [AlmacenController::class, 'crearPedidoReposicion']);
         Route::put('/pedidos/{id}/recibir', [AlmacenController::class, 'recibirPedido']);
+        Route::patch('/{id}/baja-logica', [AlmacenController::class, 'bajaLogica']);
     });
 
     Route::prefix('metodos-numericos')->group(function () {
@@ -181,5 +182,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/test', [LogViewerController::class, 'testLogs']);
         Route::get('/download', [LogViewerController::class, 'download']);
         Route::delete('/clear', [LogViewerController::class, 'clear']);
+        Route::get('/bajas', [LogViewerController::class, 'bajasRegistros']);
+        Route::post('/bajas/{modulo}/{id}/restaurar', [LogViewerController::class, 'restaurarRegistro']);
     });
 });

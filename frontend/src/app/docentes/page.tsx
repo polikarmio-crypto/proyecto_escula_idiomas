@@ -29,6 +29,7 @@ import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
 import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
 import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
+import { ConfirmBajaModal } from '@/components/workspace/ConfirmBajaModal';
 
 export default function DocentesPage() {
   const { esJefeAcademico, esAdmin, rolConfig } = useAuthRole();
@@ -1097,82 +1098,31 @@ export default function DocentesPage() {
       )}
 
       {/* Modal Confirmación de Baja Lógica del Docente */}
-      {modalBajaDocente && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-amber-500/40 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-solemn-fade">
-            <div className="flex items-center gap-3 text-amber-400">
-              <ShieldAlert className="w-6 h-6 shrink-0" />
-              <h3 className="text-base font-bold text-white">
-                {modalBajaDocente.estado === 'Activo' ? 'Baja Lógica de Docente' : 'Reactivación de Docente'}
-              </h3>
-            </div>
-            <p className="text-xs text-neutral-300">
-              ¿Confirma {modalBajaDocente.estado === 'Activo' ? 'dar de baja lógica' : 'reactivar'} al docente <strong className="text-white">{modalBajaDocente.nombre}</strong>?
-            </p>
-            <p className="text-[11px] text-neutral-400 bg-neutral-950 p-2.5 rounded-lg border border-neutral-800">
-              {modalBajaDocente.estado === 'Activo'
-                ? 'El docente pasará a estado Inactivo. Sus antecedentes académicos y partes de asistencia previos quedarán intactos.'
-                : 'El docente volverá a estar habilitado para asignaciones académicas activas.'}
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalBajaDocente(null)}
-                className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarBajaDocente}
-                className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 text-xs font-bold shadow"
-              >
-                Confirmar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmBajaModal
+        open={Boolean(modalBajaDocente)}
+        onClose={() => setModalBajaDocente(null)}
+        onConfirm={handleConfirmarBajaDocente}
+        titulo={modalBajaDocente?.estado === 'Activo' ? 'Baja Lógica de Docente' : 'Reactivación de Docente'}
+        nombreRegistro={modalBajaDocente?.nombre || ''}
+        descripcion={
+          modalBajaDocente?.estado === 'Activo'
+            ? 'El docente pasará a estado Inactivo y dejará de mostrarse en el padrón activo. Sus antecedentes y partes de asistencia quedarán preservados.'
+            : 'El docente volverá a estar habilitado para asignaciones académicas activas.'
+        }
+        labelBoton="Confirmar"
+      />
 
       {/* Modal Confirmación de Baja Física Definitiva del Docente */}
-      {modalEliminarFisicoDocente && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-red-500/60 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-solemn-fade">
-            <div className="flex items-center gap-3 text-red-400">
-              <Trash2 className="w-6 h-6 shrink-0" />
-              <h3 className="text-base font-bold text-white">Baja Física Definitiva</h3>
-            </div>
-            <p className="text-xs text-neutral-300">
-              ¿Está completamente seguro de eliminar de forma física y definitiva al docente <strong className="text-white">{modalEliminarFisicoDocente.nombre}</strong>?
-            </p>
-            <div className="text-[11px] text-red-200 bg-red-950/40 p-3 rounded-lg border border-red-800/60 space-y-1">
-              <p className="font-bold flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                ADVERTENCIA IRREVERSIBLE
-              </p>
-              <p>
-                Esta acción borrará de manera definitiva el registro del docente, sus asociaciones idiomáticas y asignaciones pasadas de la base de datos institucional.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalEliminarFisicoDocente(null)}
-                className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarEliminacionFisica}
-                className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow"
-              >
-                Sí, Eliminar Definitivamente
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmBajaModal
+        open={Boolean(modalEliminarFisicoDocente)}
+        onClose={() => setModalEliminarFisicoDocente(null)}
+        onConfirm={handleConfirmarEliminacionFisica}
+        titulo="Baja Física Definitiva"
+        nombreRegistro={modalEliminarFisicoDocente?.nombre || ''}
+        descripcion="Esta acción borrará de manera definitiva el registro del docente, sus asociaciones idiomáticas y asignaciones pasadas de la base de datos institucional."
+        esFisica
+        labelBoton="Sí, Eliminar Definitivamente"
+      />
     </div>
   );
 }

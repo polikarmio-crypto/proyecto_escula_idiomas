@@ -15,11 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class CalificacionController extends Controller
 {
-    /**
-     * Calcula el estudiante con mejor promedio vigente (>= 71.0) en cada idioma activo.
-     *
-     * @return array{cuadro_honor: array<int, array<string, mixed>>, por_estudiante: array<int, array<int, array<string, mixed>>>}
-     */
+
     public static function obtenerMejoresPorIdioma(?int $idIdioma = null, ?array $paraleloIds = null): array
     {
         $query = DB::table('evaluacion_libro')

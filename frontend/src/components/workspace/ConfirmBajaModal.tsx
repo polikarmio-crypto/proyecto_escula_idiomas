@@ -60,7 +60,7 @@ export function ConfirmBajaModal({
       <div
         className={`bg-[var(--bg-card)] border ${accentBorder} rounded-[3px] mx-auto my-auto max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-3.5 sm:space-y-4`}
       >
-        {/* Cabecera */}
+        
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div
@@ -95,7 +95,6 @@ export function ConfirmBajaModal({
           </button>
         </div>
 
-        {/* Advertencia explícita */}
         <div className={`p-3 rounded-[2px] border text-xs space-y-1.5 ${badgeBg}`}>
           <div className="flex items-start gap-2">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
@@ -108,7 +107,6 @@ export function ConfirmBajaModal({
           )}
         </div>
 
-        {/* Registro objetivo */}
         <div className="px-3 py-2 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-fine)]">
           <span className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
             Registro Seleccionado
@@ -118,7 +116,6 @@ export function ConfirmBajaModal({
           </p>
         </div>
 
-        {/* Campo obligatorio CONFIRMAR */}
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">
             <label

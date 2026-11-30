@@ -46,9 +46,8 @@ export default function CatalogosPage() {
   const [formTipoProg, setFormTipoProg] = useState({ nombre: '' });
   const [formTipoPago, setFormTipoPago] = useState({ nombre: '' });
 
-  // Modal de confirmación de baja lógica
   const [modalConfirmar, setModalConfirmar] = useState<{ ruta: string; id: number; nombre: string } | null>(null);
-  // Modal de edición inline
+  
   const [modalEditar, setModalEditar] = useState<{ ruta: string; id: number; datos: any } | null>(null);
   const [formEditar, setFormEditar] = useState<any>({});
   const [errValidacion, setErrValidacion] = useState('');
@@ -324,7 +323,7 @@ export default function CatalogosPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
-      {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
+      
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -334,7 +333,6 @@ export default function CatalogosPage() {
 
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
-          {/* Selector de Catálogo Inline */}
           <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] max-w-full overflow-x-auto">
             {tabsInfo.map((t) => {
               const active = tab === t.id;
@@ -387,9 +385,8 @@ export default function CatalogosPage() {
         </div>
       )}
 
-      {/* 2. ÁREA DE TRABAJO DIVIDIDA (SPLIT-WORKSPACE) */}
       <div className="split-workspace flex-1 min-h-0">
-        {/* PANEL PRINCIPAL: TABLA DE REGISTROS (8 COLS) */}
+        
         <div className="workspace-main-panel">
           <div className="workspace-table-container">
             {tab === 'gestiones' && (
@@ -659,7 +656,6 @@ export default function CatalogosPage() {
           </div>
         </div>
 
-        {/* PANEL LATERAL: FORMULARIO DE ACCIÓN RÁPIDA (4 COLS) */}
         <div className="workspace-inspector-panel">
           <div className="workspace-inspector-header">
             <div className="flex items-center gap-2">
@@ -850,7 +846,6 @@ export default function CatalogosPage() {
         </div>
       </div>
 
-      {/* MODAL DE CONFIRMACIÓN DE BAJA */}
       <ConfirmBajaModal
         open={Boolean(modalConfirmar)}
         onClose={() => setModalConfirmar(null)}
@@ -861,7 +856,6 @@ export default function CatalogosPage() {
         labelBoton="Ejecutar Baja"
       />
 
-      {/* MODAL DE EDICIÓN */}
       {modalEditar && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[3px] p-5 max-w-md w-full space-y-3 shadow-xl">

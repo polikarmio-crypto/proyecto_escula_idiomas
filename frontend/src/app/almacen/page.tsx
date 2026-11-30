@@ -32,7 +32,7 @@ export default function AlmacenPage() {
   const puedeOperarAlmacen = esAlmacenero || esAdmin;
 
   const [tab, setTab] = useState<'stock' | 'alertas' | 'pedidos'>('stock');
-  // Stock usa filas de 2 líneas (56px); Alertas y Órdenes usan filas de 1 línea (44px)
+  
   const activeRowHeight: 44 | 56 = tab === 'stock' ? 56 : 44;
   const { pageSize, containerRef } = useDynamicPagination({
     rowHeight: activeRowHeight,
@@ -303,7 +303,7 @@ export default function AlmacenPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
-      {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
+      
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -313,7 +313,6 @@ export default function AlmacenPage() {
 
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
-          {/* Selector de Pestañas Inline con Alto Contraste */}
           <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] max-w-full overflow-x-auto">
             <button
               onClick={() => setTab('stock')}
@@ -352,7 +351,6 @@ export default function AlmacenPage() {
             </button>
           </div>
 
-          {/* Micro-telemetría inline */}
           <div className="hidden xl:flex items-center gap-2 text-[10.5px] font-mono text-[var(--text-muted)] border-l border-[var(--border-fine)] pl-2">
             <span>Stock: <strong className="text-[var(--text-main)]">{resumen?.total_unidades || 0}</strong></span>
             <span>•</span>
@@ -422,7 +420,6 @@ export default function AlmacenPage() {
         </div>
       )}
 
-      {/* 2. ÁREA DE TABLA COMPACTA PAGINADA */}
       <div ref={containerRef} className="workspace-main-panel lg:flex-1 min-h-0 flex flex-col lg:overflow-hidden m-1 sm:m-2 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)]">
         {tab === 'stock' && (
           <div key="stock" className="flex-1 flex flex-col min-h-0 lg:overflow-hidden">
@@ -520,7 +517,6 @@ export default function AlmacenPage() {
               </table>
             </div>
 
-            {/* Paginación Táctica Fija */}
             <div className="tactical-pagination">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-[var(--military-gold-primary)] font-mono">TOTAL:</span>
@@ -710,7 +706,6 @@ export default function AlmacenPage() {
         )}
       </div>
 
-      {/* MODAL MOVIMIENTO (ENTRADA / SALIDA) */}
       {modalMovimiento && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[3px] w-full max-w-md p-5 space-y-3 shadow-xl">
@@ -814,7 +809,6 @@ export default function AlmacenPage() {
         </div>
       )}
 
-      {/* MODAL PEDIDO / ORDEN */}
       {modalPedido && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[3px] w-full max-w-md p-5 space-y-3 shadow-xl">
@@ -887,7 +881,6 @@ export default function AlmacenPage() {
         labelBoton="Ejecutar Baja"
       />
 
-      {/* Modal de Reporte Institucional: Inventario, Stock Crítico y Reposición */}
       <InstitutionalReportModal
         isOpen={modalReporte}
         onClose={() => setModalReporte(false)}

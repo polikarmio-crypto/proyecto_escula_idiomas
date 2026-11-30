@@ -1,24 +1,13 @@
-/* ============================================================
-   SACA — Escuela de Idiomas del Ejército de Bolivia
-   Sistema de Diseño: TÁCTICO-EDITORIAL
-   Tipografía: Inter (cuerpo) + JetBrains Mono (datos/códigos)
-   ============================================================ */
-
-/* Fonts ya cargadas via layout.tsx <link> tags — no @import needed */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ── Font size scale ───────────────────────────────────────── */
 html { font-size: 15px; scroll-behavior: smooth; }
 html[data-font-size="normal"] { font-size: 15px; }
 html[data-font-size="medium"] { font-size: 17.5px; }
 html[data-font-size="large"]  { font-size: 20px; }
 
-/* ═══════════════════════════════════════════════════════════
-   TOKENS: SISTEMA TÁCTICO-EDITORIAL (Modo Claro: Archivo Técnico Militar)
-   ═══════════════════════════════════════════════════════════ */
 :root,
 html[data-theme="light"] {
   --bg-base:              #F4F3EF;
@@ -63,9 +52,6 @@ html[data-theme="light"] {
   --shadow-focus: 0 0 0 2px rgba(217, 119, 6, 0.40);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   TOKENS: MODO OSCURO (Consola Táctica Nocturna)
-   ═══════════════════════════════════════════════════════════ */
 html[data-theme="dark"],
 html.dark {
   --bg-base:              #0A0C0B;
@@ -110,9 +96,6 @@ html.dark {
   --shadow-focus: 0 0 0 2px rgba(245, 158, 11, 0.40);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   TOKENS: ALTO CONTRASTE (accesibilidad)
-   ═══════════════════════════════════════════════════════════ */
 html[data-theme="high-contrast"] {
   --bg-base:              #000000;
   --bg-primary:           #000000;
@@ -156,7 +139,6 @@ html[data-theme="high-contrast"] {
   --shadow-focus: 0 0 0 3px #ffff00;
 }
 
-/* ── High-contrast overrides ───────────────────────────────── */
 html[data-theme="high-contrast"] body {
   background-color: #000000 !important;
   color: #ffffff !important;
@@ -205,7 +187,6 @@ html[data-theme="high-contrast"] body::after {
   display: none !important;
 }
 
-/* ── Light mode: color adjustments for Tailwind utility classes ─ */
 html[data-theme="light"] { color: #181C19; }
 html[data-theme="light"] body { color: #181C19 !important; }
 
@@ -216,7 +197,6 @@ html[data-theme="light"] h4,
 html[data-theme="light"] h5,
 html[data-theme="light"] h6 { color: #181C19 !important; }
 
-/* High-contrast guarantees for buttons with dark backgrounds */
 .btn-primary,
 .btn-bolivia-green,
 html[data-theme="light"] .btn-primary,
@@ -224,7 +204,6 @@ html[data-theme="light"] .btn-bolivia-green {
   color: #ffffff !important;
 }
 
-/* Exception: keep white text inside colored buttons/badges */
 html[data-theme="light"] .btn-primary .text-white,
 html[data-theme="light"] .btn-bolivia-green .text-white,
 html[data-theme="light"] .btn-bolivia-red .text-white,
@@ -244,7 +223,6 @@ html[data-theme="light"] .text-slate-300 { color: #3D4740 !important; }
 html[data-theme="light"] .text-neutral-200,
 html[data-theme="light"] .text-slate-200 { color: #2A3030 !important; }
 
-/* Light mode: dark Tailwind backgrounds → surface equivalents */
 html[data-theme="light"] [class*="bg-neutral-900"],
 html[data-theme="light"] [class*="bg-neutral-950"],
 html[data-theme="light"] [class*="bg-slate-900"],
@@ -268,7 +246,6 @@ html[data-theme="light"] [class*="bg-slate-800"]:not(.btn-bolivia-green):not([cl
   color: #2A3030 !important;
 }
 
-/* Light mode: tables */
 html[data-theme="light"] table {
   background-color: transparent !important;
   color: #181C19 !important;
@@ -284,7 +261,6 @@ html[data-theme="light"] table tbody tr { border-color: #E3E6E1 !important; back
 html[data-theme="light"] table tbody tr:hover { background-color: rgba(35, 51, 41, 0.04) !important; }
 html[data-theme="light"] table tbody td { color: #181C19 !important; }
 
-/* Light mode: form fields */
 html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
 html[data-theme="light"] select,
 html[data-theme="light"] textarea {
@@ -295,7 +271,6 @@ html[data-theme="light"] textarea {
 html[data-theme="light"] input::placeholder { color: #8A9589 !important; }
 html[data-theme="light"] label { color: #3D4740 !important; }
 
-/* Light mode: status badges */
 html[data-theme="light"] [class*="bg-emerald-950"] {
   background-color: #EBF5EF !important;
   border-color: #A7CDB8 !important;
@@ -318,13 +293,11 @@ html[data-theme="light"] [class*="bg-blue-950"] {
   color: #0C5272 !important;
 }
 
-/* Light mode: button text preserve */
 html[data-theme="light"] .btn-bolivia-green,
 html[data-theme="light"] .btn-bolivia-green *,
 html[data-theme="light"] .btn-primary,
 html[data-theme="light"] .btn-primary * { color: #ffffff !important; }
 
-/* Light mode: semantic color classes */
 html[data-theme="light"] .bg-emerald-500\/20 { background-color: #DCF0E5 !important; color: #1E5E3A !important; border-color: #A7CDB8 !important; }
 html[data-theme="light"] .bg-sky-500\/20     { background-color: #DDEDF5 !important; color: #0C5272 !important; border-color: #93C5D9 !important; }
 html[data-theme="light"] .bg-amber-500\/20   { background-color: #FAF0D7 !important; color: #8A5A0A !important; border-color: #E8C97A !important; }
@@ -345,7 +318,6 @@ html[data-theme="light"] [class*="text-red-300"],
 html[data-theme="light"] [class*="text-red-400"]     { color: #b91c1c !important; }
 html[data-theme="light"] .text-purple-400            { color: #6B1FA3 !important; }
 
-/* ── Dark mode utility overrides ──────────────────────────── */
 html[data-theme="dark"],
 html.dark,
 :root:not([data-theme="light"]):not([data-theme="high-contrast"]) { color: #E8EBE7; }
@@ -417,7 +389,6 @@ html[data-theme="dark"] .card p, html[data-theme="dark"] .modal-content p { colo
 html[data-theme="dark"] strong, html[data-theme="dark"] b,
 html.dark strong, html.dark b { color: #E8EBE7; }
 
-/* Dark mode: tables */
 html[data-theme="dark"] table, html.dark table { background-color: transparent !important; color: #E8EBE7 !important; }
 html[data-theme="dark"] table thead,
 html[data-theme="dark"] thead[class*="bg-neutral-"],
@@ -427,7 +398,6 @@ html[data-theme="dark"] table tbody tr, html.dark table tbody tr { border-color:
 html[data-theme="dark"] table tbody tr:hover, html.dark table tbody tr:hover { background-color: rgba(35, 51, 41, 0.22) !important; }
 html[data-theme="dark"] table tbody td, html.dark table tbody td { color: #E8EBE7 !important; }
 
-/* Dark mode: forms */
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
 html[data-theme="dark"] select,
 html[data-theme="dark"] textarea,
@@ -450,7 +420,6 @@ html.dark input::placeholder, html.dark textarea::placeholder { color: #5B6660 !
 html[data-theme="dark"] select option, html.dark select option { background-color: #152019 !important; color: #E8EBE7 !important; }
 html[data-theme="dark"] label, html.dark label { color: #8A9589 !important; }
 
-/* Dark mode: semantic colors */
 html[data-theme="dark"] .text-emerald-400, html.dark .text-emerald-400 { color: #3D8A5E !important; }
 html[data-theme="dark"] .text-sky-400, html[data-theme="dark"] .text-sky-300,
 html.dark .text-sky-400, html.dark .text-sky-300 { color: #38bdf8 !important; }
@@ -460,9 +429,6 @@ html[data-theme="dark"] .text-purple-400, html.dark .text-purple-400 { color: #c
 html[data-theme="dark"] .text-red-400, html[data-theme="dark"] .text-red-300,
 html.dark .text-red-400, html.dark .text-red-300 { color: #f87171 !important; }
 
-/* ═══════════════════════════════════════════════════════════
-   BODY & WATERMARK BACKGROUNDS
-   ═══════════════════════════════════════════════════════════ */
 :root body,
 body,
 html[data-theme="light"] body,
@@ -481,7 +447,6 @@ html[data-theme="dark"] body::after {
   display: none !important;
 }
 
-/* Institutional Watermark */
 .institutional-watermark {
   position: absolute;
   top: 50%;
@@ -500,9 +465,6 @@ html[data-theme="dark"] .institutional-watermark {
   filter: brightness(1.25);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   FRANJA TRICOLOR BOLIVIANA
-   ═══════════════════════════════════════════════════════════ */
 .tricolor-stripe {
   height: 3px;
   width: 100%;
@@ -515,9 +477,6 @@ html[data-theme="dark"] .institutional-watermark {
   background: linear-gradient(90deg, rgba(220,38,38,0.70) 0%, rgba(245,158,11,0.80) 50%, rgba(21,128,61,0.70) 100%);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   BOTONES BOLIVIA (colores patrios)
-   ═══════════════════════════════════════════════════════════ */
 .btn-bolivia-red {
   background: #b91c1c; color: #ffffff;
   border: 1px solid #dc2626;
@@ -550,9 +509,6 @@ html[data-theme="dark"] .institutional-watermark {
 }
 .btn-bolivia-navy:hover { background: #19251E; color: #ffffff; border-color: #B59449; }
 
-/* ═══════════════════════════════════════════════════════════
-   BADGE TRICOLOR
-   ═══════════════════════════════════════════════════════════ */
 .badge-bolivia-tricolor {
   display: inline-flex;
   align-items: center;
@@ -571,9 +527,6 @@ html[data-theme="dark"] .badge-bolivia-tricolor {
   border-color: rgba(181,148,73,0.32);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   BASE GLOBAL
-   ═══════════════════════════════════════════════════════════ */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
@@ -588,14 +541,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Tipografía institucional (ceremonial / headings de módulo) */
 .font-solemn,
 .font-display {
   font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   letter-spacing: -0.02em;
 }
 
-/* Patrón técnico de telemetría táctica */
 .bg-tactical-grid {
   background-color: var(--bg-base);
   background-image:
@@ -620,7 +571,6 @@ html.dark .bg-tactical-grid {
 .hud-bracket-bl, .hud-corner-bl { position: absolute; bottom: 0; left: 0; width: 10px; height: 10px; border-bottom: 2px solid var(--color-accent); border-left: 2px solid var(--color-accent); pointer-events: none; }
 .hud-bracket-br, .hud-corner-br { position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; border-bottom: 2px solid var(--color-accent); border-right: 2px solid var(--color-accent); pointer-events: none; }
 
-/* Indicadores Minimalistas de Estado (Status Dots) */
 .badge-status {
   display: inline-flex;
   align-items: center;
@@ -642,11 +592,9 @@ html.dark .bg-tactical-grid {
 .status-dot-danger  { color: #EF4444; }
 .status-dot-neutral { color: var(--text-muted); }
 
-/* Datos / códigos — JetBrains Mono */
 .font-data,
 .font-mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
 
-/* ── Scrollbar editorial ───────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: var(--bg-primary); }
 ::-webkit-scrollbar-thumb {
@@ -655,9 +603,6 @@ html.dark .bg-tactical-grid {
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--military-gold-primary); }
 
-/* ═══════════════════════════════════════════════════════════
-   ANIMACIONES
-   ═══════════════════════════════════════════════════════════ */
 @keyframes solemnFadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -678,7 +623,6 @@ html.dark .bg-tactical-grid {
 
 .animate-solemn-fade { animation: solemnFadeIn .3s cubic-bezier(.16,1,.3,1) forwards; }
 
-/* ── Skeleton loader ──────────────────────────────────────── */
 .skeleton {
   background: linear-gradient(
     90deg,
@@ -691,7 +635,6 @@ html.dark .bg-tactical-grid {
   border-radius: 2px;
 }
 
-/* ── Military loader ──────────────────────────────────────── */
 .military-loader {
   display: flex;
   flex-direction: column;
@@ -725,9 +668,6 @@ html.dark .bg-tactical-grid {
   animation: solemnPulse 1.5s ease-in-out infinite;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   LOGIN
-   ═══════════════════════════════════════════════════════════ */
 .login-screen-wrapper {
   min-height: 100vh;
   display: flex;
@@ -754,9 +694,6 @@ html.dark .bg-tactical-grid {
   background: linear-gradient(90deg, var(--military-green-primary), var(--military-gold-primary), var(--military-green-primary));
 }
 
-/* ═══════════════════════════════════════════════════════════
-   CARD
-   ═══════════════════════════════════════════════════════════ */
 .card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -766,9 +703,6 @@ html.dark .bg-tactical-grid {
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   TÁCTICO-EDITORIAL: GEOMETRÍA ESTRICTA (2px - 4px) Y SOMBRAS
-   ═══════════════════════════════════════════════════════════ */
 .rounded-xl, .rounded-2xl, .rounded-3xl {
   border-radius: 3px !important;
 }
@@ -780,9 +714,6 @@ html.dark .bg-tactical-grid {
 }
 .card:hover { border-color: var(--border-strong); }
 
-/* ═══════════════════════════════════════════════════════════
-   BADGES
-   ═══════════════════════════════════════════════════════════ */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -800,9 +731,6 @@ html.dark .bg-tactical-grid {
 .badge-civil    { background: var(--military-blue-subtle);  color: var(--text-muted);            border: 1px solid var(--border-subtle); }
 .badge-danger   { background: rgba(192,51,51,.12);          color: var(--status-danger);         border: 1px solid var(--status-danger); }
 
-/* ═══════════════════════════════════════════════════════════
-   BUTTONS
-   ═══════════════════════════════════════════════════════════ */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -835,9 +763,6 @@ html.dark .bg-tactical-grid {
 
 .btn-icon { width: 34px; height: 34px; padding: 0; }
 
-/* ═══════════════════════════════════════════════════════════
-   FORMS
-   ═══════════════════════════════════════════════════════════ */
 .input,
 input[type="text"],
 input[type="email"],
@@ -859,14 +784,12 @@ textarea {
   box-sizing: border-box;
 }
 
-/* flex row container: override the global width:100% so flex-1 works correctly */
 .input-flex-row input[type="text"],
 .input-flex-row input[type="number"],
 .input-flex-row select {
   width: auto;
 }
 
-/* padding-left overrides for icon-prefixed inputs */
 input[type="text"].pl-10, input[type="search"].pl-10, input[class*="pl-10"], .pl-10 { padding-left: 2.6rem !important; }
 input[type="text"].pl-11, input[class*="pl-11"], .pl-11 { padding-left: 2.85rem !important; }
 input[type="text"].pl-12, input[class*="pl-12"], .pl-12 { padding-left: 3.1rem !important; }
@@ -899,9 +822,6 @@ label {
   margin-bottom: .3rem;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   TABLES
-   ═══════════════════════════════════════════════════════════ */
 .table-responsive {
   width: 100%;
   overflow-x: auto;
@@ -941,9 +861,6 @@ tbody tr { transition: background-color .12s ease; }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background: var(--military-green-subtle) !important; }
 
-/* ═══════════════════════════════════════════════════════════
-   FILTER TABS
-   ═══════════════════════════════════════════════════════════ */
 .filter-tabs {
   display: flex;
   background: var(--bg-surface-elevated);
@@ -972,9 +889,6 @@ tbody tr:hover td { background: var(--military-green-subtle) !important; }
 .filter-tab:hover  { background: var(--bg-surface-hover); color: var(--text-main); }
 .filter-tab.active { background: var(--military-green-primary); color: #ffffff; }
 
-/* ═══════════════════════════════════════════════════════════
-   MODALS
-   ═══════════════════════════════════════════════════════════ */
 .modal-overlay {
   position: fixed !important;
   top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
@@ -1033,9 +947,6 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   LAYOUT: ZERO-SCROLL ARCHITECTURE (100vh STRICT PARA APP INTERNA)
-   ═══════════════════════════════════════════════════════════ */
 html:has(.layout), body:has(.layout) {
   height: 100vh;
   max-height: 100vh;
@@ -1050,7 +961,6 @@ html:has(.layout), body:has(.layout) {
   background-color: var(--bg-base);
 }
 
-/* ── Sidebar ────────────────────────────────────────────── */
 .sidebar {
   width: 248px;
   min-width: 248px;
@@ -1130,7 +1040,6 @@ html.dark .sidebar .nav-item.active {
   gap: 0.15rem;
 }
 
-/* ── Nav items ──────────────────────────────────────────── */
 .nav-item {
   display: flex;
   align-items: center;
@@ -1157,7 +1066,6 @@ html.dark .sidebar .nav-item.active {
   font-weight: 600;
 }
 
-/* ── Main content area ──────────────────────────────────── */
 .main-content {
   flex: 1;
   min-width: 0;
@@ -1170,8 +1078,6 @@ html.dark .sidebar .nav-item.active {
   background-color: var(--bg-base);
 }
 
-/* ── Top bar ────────────────────────────────────────────── */
-/* ── Top bar Institucional (Alto Contraste Estricto) ───────── */
 .topbar {
   background: #1B3B2B !important;
   border-bottom: 1px solid rgba(217, 119, 6, 0.35);
@@ -1187,20 +1093,17 @@ html.dark .sidebar .nav-item.active {
   gap: 0.65rem;
 }
 
-/* En modo claro el topbar es verde bosque militar con texto blanco nítido */
 html[data-theme="light"] .topbar {
   background: #1B3B2B !important;
   border-bottom-color: rgba(217, 119, 6, 0.40);
 }
 
-/* En modo oscuro también carbón profundo */
 html[data-theme="dark"] .topbar,
 html.dark .topbar {
   background: #121614 !important;
   border-bottom-color: rgba(245, 158, 11, 0.30);
 }
 
-/* Tipografía de Alto Contraste en Topbar */
 .topbar,
 .topbar h1, .topbar h2, .topbar h3,
 .topbar p, .topbar strong {
@@ -1219,7 +1122,6 @@ html.dark .topbar {
   color: #D4D4D0 !important;
 }
 
-/* ── Botones y Badges Ámbar/Dorados: SIEMPRE TEXTO NEGRO DE ALTO CONTRASTE ── */
 .btn-gold,
 .badge-gold,
 .tab-active-amber,
@@ -1253,7 +1155,6 @@ a.bg-amber-600 * {
   color: #0A0C0B !important;
 }
 
-/* ── Botones y Elementos Verde Militar: SIEMPRE TEXTO BLANCO DE ALTO CONTRASTE ── */
 .tab-active-dark,
 button.bg-\[\#1B3B2B\],
 button.bg-\[\#4D6B53\],
@@ -1270,7 +1171,6 @@ a.bg-\[\#4D6B53\] * {
   color: #ffffff !important;
 }
 
-/* ── Pestañas Activas: Alto Contraste ─────────────────────── */
 .tab-active-dark {
   background-color: #1B3B2B !important;
   color: #ffffff !important;
@@ -1282,7 +1182,6 @@ a.bg-\[\#4D6B53\] * {
   font-weight: 800 !important;
 }
 
-/* ── Transiciones y Animaciones Suaves de Panel ────────────── */
 @keyframes panelFadeSlide {
   from {
     opacity: 0;
@@ -1298,7 +1197,6 @@ a.bg-\[\#4D6B53\] * {
   animation: panelFadeSlide 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ── Cortina Táctica Sincronizada & Barra de Progreso Sub-tabs ── */
 @keyframes tacticalScanLine {
   0%   { transform: translateY(-100%); opacity: 0.15; }
   50%  { opacity: 0.7; }
@@ -1387,7 +1285,6 @@ html[data-theme="high-contrast"] .tactical-loader-card {
   color: #ffffff !important;
 }
 
-/* ── Page content (Zero-scroll strictly enforced) ───────── */
 .page-content {
   flex: 1;
   min-height: 0;
@@ -1412,7 +1309,6 @@ html[data-theme="high-contrast"] .tactical-loader-card {
   position: relative;
 }
 
-/* ── Sidebar overlay (mobile) ───────────────────────────── */
 .sidebar-overlay {
   display: none;
   position: fixed; inset: 0;
@@ -1420,7 +1316,6 @@ html[data-theme="high-contrast"] .tactical-loader-card {
   z-index: 90;
 }
 
-/* ── Responsive (<1024px: móvil y tablet) ───────────────── */
 @media (max-width: 1023px) {
   .sidebar {
     position: fixed;
@@ -1440,9 +1335,6 @@ html[data-theme="high-contrast"] .tactical-loader-card {
   .page-content         { padding: 0.5rem; overflow-y: visible; overflow-x: hidden; height: auto !important; }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   SPLIT-WORKSPACE & ZERO-SCROLL COMMAND CENTER
-   ═══════════════════════════════════════════════════════════ */
 .strip-utility-bar {
   height: 44px;
   min-height: 44px;
@@ -1638,7 +1530,6 @@ html[data-theme="high-contrast"] .tactical-loader-card {
   color: var(--text-muted);
 }
 
-/* ── Sidebar overlay (mobile) ───────────────────────────── */
 .sidebar-overlay {
   display: none;
   position: fixed; inset: 0;
@@ -1646,14 +1537,10 @@ html[data-theme="high-contrast"] .tactical-loader-card {
   z-index: 90;
 }
 
-/* ── Responsive (<1024px) extra rules ───────────────────── */
 @media (max-width: 1023px) {
   .topbar               { padding: .5rem .75rem; }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   TRANSICIÓN DE MÓDULO (CORTINA TÁCTICA)
-   ═══════════════════════════════════════════════════════════ */
 @keyframes curtainSlideIn  { 0% { transform: translateX(-100%); } 100% { transform: translateX(0%); } }
 @keyframes curtainSlideOut { 0% { transform: translateX(0%);   } 100% { transform: translateX(100%); } }
 @keyframes radarSpin       { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -1806,9 +1693,6 @@ html[data-theme="high-contrast"] .tactical-loader-card {
   animation: solemnPulse 1s infinite alternate;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   PAGE TRANSITION
-   ═══════════════════════════════════════════════════════════ */
 @keyframes pageFadeSlide {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -1819,14 +1703,6 @@ html[data-theme="high-contrast"] .tactical-loader-card {
   will-change: opacity, transform;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   IMPRESIÓN INSTITUCIONAL / PDF (@media print)
-   Fuerza papel blanco y texto negro legible sin importar el tema
-   ═══════════════════════════════════════════════════════════ */
-/* ═══════════════════════════════════════════════════════════
-   HOJA DE REPORTE INSTITUCIONAL (Vista previa en pantalla + Impresión)
-   Garantiza papel blanco y tintas oscuras legibles en Modo Claro y Modo Oscuro
-   ═══════════════════════════════════════════════════════════ */
 html[data-theme="dark"] #institutional-report-sheet,
 html.dark #institutional-report-sheet,
 html[data-theme="high-contrast"] #institutional-report-sheet {

@@ -258,7 +258,7 @@ export default function AsistenciaPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
-      {/* FRANJA SUPERIOR COMPACTA (44px): Breadcrumb + Filtros Inline + Acciones */}
+      
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -268,7 +268,6 @@ export default function AsistenciaPage() {
 
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
-          {/* Selector de Paralelo inline */}
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="text-[11px] font-bold text-[var(--text-dim)] uppercase hidden sm:inline">Curso:</span>
             <select
@@ -288,7 +287,6 @@ export default function AsistenciaPage() {
             </select>
           </div>
 
-          {/* Fecha inline */}
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="text-[11px] font-bold text-[var(--text-dim)] uppercase hidden md:inline">Fecha:</span>
             <input
@@ -358,9 +356,8 @@ export default function AsistenciaPage() {
         </div>
       )}
 
-      {/* ÁREA DE TRABAJO DIVIDIDA (SPLIT-WORKSPACE) */}
       <div className="split-workspace">
-        {/* PANEL PRINCIPAL: TABLA DE ASISTENCIA */}
+        
         <div ref={containerRef} className="workspace-main-panel flex flex-col justify-between">
           <div className="workspace-table-container flex-1 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
             <table className="compact-table min-w-[680px]">
@@ -483,7 +480,6 @@ export default function AsistenciaPage() {
             </table>
           </div>
 
-          {/* DOCKED BOTTOM BAR - PAGINACIÓN TÁCTICA */}
           <div className="tactical-pagination flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-mono">
               <span className="font-bold text-[var(--military-gold-primary)]">NÓMINA:</span>
@@ -524,10 +520,9 @@ export default function AsistenciaPage() {
           </div>
         </div>
 
-        {/* PANEL LATERAL DERECHO: MÉTRICAS EN TIEMPO REAL & DATOS DEL CURSO */}
         <div className="workspace-side-panel">
           <div className="flex flex-col h-full gap-2.5">
-            {/* Cabecera del Curso */}
+            
             {infoParalelo && (
               <div className="bg-[var(--bg-surface-elevated)] p-2.5 rounded border border-[var(--border-fine)] space-y-1">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-dim)] font-mono">
@@ -542,7 +537,6 @@ export default function AsistenciaPage() {
               </div>
             )}
 
-            {/* Gauge de Asistencia del día */}
             <div className="p-3 rounded border border-[var(--border-accent)] bg-[var(--military-gold-subtle)] text-center">
               <div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Asistencia General del Día</div>
               <div className="text-3xl font-mono font-black text-[var(--text-main)] my-1">
@@ -556,7 +550,6 @@ export default function AsistenciaPage() {
               </div>
             </div>
 
-            {/* Tarjetas de Conteo */}
             <div className="grid grid-cols-2 gap-1.5">
               <div className="bg-[var(--bg-surface-elevated)] p-2 rounded border border-[var(--border-fine)] flex items-center justify-between">
                 <div>
@@ -591,7 +584,6 @@ export default function AsistenciaPage() {
               </div>
             </div>
 
-            {/* Acciones principales */}
             <div className="flex flex-col gap-1.5 mt-auto pt-2 border-t border-[var(--border-subtle)]">
               <button
                 onClick={handleGuardarAsistencia}
@@ -764,4 +756,3 @@ export default function AsistenciaPage() {
     </div>
   );
 }
-

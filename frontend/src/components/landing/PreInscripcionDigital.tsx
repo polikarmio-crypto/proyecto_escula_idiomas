@@ -202,11 +202,11 @@ export default function PreInscripcionDigital() {
   return (
     <section id="inscripciones" className="relative py-16 sm:py-24 border-t border-[#D4D4D0] dark:border-[#242B27]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        {/* Encabezado Técnico */}
+        
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D4D4D0] dark:border-[#242B27] pb-4">
           <div className="space-y-1">
             <span className="text-xs font-mono font-bold tracking-widest text-[#D97706] dark:text-[#F59E0B] uppercase">
-              04 // MATRICULACIÓN DIGITAL
+              04 
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-[#111312] dark:text-white font-display uppercase tracking-tight">
               Pre-Inscripción Oficial II-2026
@@ -218,7 +218,6 @@ export default function PreInscripcionDigital() {
           </p>
         </div>
 
-        {/* Contenedor del Formulario / Comprobante */}
         <div className="relative bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27] p-6 sm:p-10 shadow-sm">
           <div className="hud-bracket-tl" />
           <div className="hud-bracket-tr" />
@@ -226,7 +225,7 @@ export default function PreInscripcionDigital() {
           <div className="hud-bracket-br" />
 
           {comprobanteInscripcion ? (
-            /* Boleta Oficial Generada */
+            
             <div className="space-y-6 max-w-2xl mx-auto animate-solemn-fade">
               <div className="flex items-center gap-3 p-4 bg-[#1B3B2B]/10 dark:bg-[#4D6B53]/20 border border-[#1B3B2B]/30 dark:border-[#4D6B53]/50 text-[#1B3B2B] dark:text-emerald-300 text-xs font-mono">
                 <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -236,7 +235,6 @@ export default function PreInscripcionDigital() {
                 </div>
               </div>
 
-              {/* Ficha Técnica de la Boleta */}
               <div className="p-6 bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27] space-y-4">
                 <div className="flex items-center justify-between border-b border-[#D4D4D0] dark:border-[#242B27] pb-4">
                   <div className="flex items-center gap-3">
@@ -286,7 +284,6 @@ export default function PreInscripcionDigital() {
                 </div>
               </div>
 
-              {/* Acciones del Comprobante */}
               <div className="flex flex-wrap items-center gap-3 pt-2 font-mono text-xs">
                 <button
                   onClick={copiarCodigo}
@@ -313,7 +310,7 @@ export default function PreInscripcionDigital() {
               </div>
             </div>
           ) : (
-            /* Formulario de Pre-Inscripción */
+            
             <form onSubmit={handleInscripcionSubmit} className="space-y-6">
               {errorInscripcion && (
                 <div className="p-3 bg-red-100 dark:bg-red-950/60 border border-red-300 dark:border-red-500/50 text-red-800 dark:text-red-300 text-xs font-mono flex items-center gap-2">
@@ -322,7 +319,6 @@ export default function PreInscripcionDigital() {
                 </div>
               )}
 
-              {/* Selector de Condición: Civil vs Militar */}
               <div className="space-y-2">
                 <label className="text-xs font-mono font-bold uppercase tracking-wider text-[#111312] dark:text-zinc-300 block">
                   1. Condición del Postulante:
@@ -353,7 +349,6 @@ export default function PreInscripcionDigital() {
                 </div>
               </div>
 
-              {/* Campos Militares Condicionales */}
               {formInscripcion.tipo_estudiante === 'Militar' && (
                 <div className="p-4 bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27] grid grid-cols-1 sm:grid-cols-3 gap-3 animate-solemn-fade">
                   <div>
@@ -422,7 +417,6 @@ export default function PreInscripcionDigital() {
                 </div>
               )}
 
-              {/* Datos Personales */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
                   <label className="text-[11px] font-mono uppercase text-[#111312] dark:text-zinc-300 block mb-1">
@@ -586,7 +580,6 @@ export default function PreInscripcionDigital() {
                 </div>
               </div>
 
-              {/* Selección Académica */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#D4D4D0] dark:border-[#242B27]">
                 <div>
                   <label className="text-[11px] font-mono uppercase text-[#111312] dark:text-zinc-300 block mb-1">
@@ -645,7 +638,6 @@ export default function PreInscripcionDigital() {
                 </div>
               </div>
 
-              {/* Botón de Envío */}
               <div className="pt-4 border-t border-[#D4D4D0] dark:border-[#242B27] flex items-center justify-between">
                 <span className="text-[11px] text-zinc-500 font-mono hidden sm:inline">
                   REQUISITO: Cédula de Identidad boliviana vigente.

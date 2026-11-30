@@ -1,7 +1,3 @@
-/**
- * Logger Centralizado del Frontend - Escuela de Idiomas del Ejército (EIE · CEDMIL)
- * Captura y transmite logs de interfaz, navegación, telemetría y excepciones al backend.
- */
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL' | 'AUDIT';
 
@@ -66,13 +62,11 @@ class ClientLogger {
       userId,
     };
 
-    // Almacenamiento en búfer local
     this.inMemoryLogs.unshift(entry);
     if (this.inMemoryLogs.length > this.maxBuffer) {
       this.inMemoryLogs.pop();
     }
 
-    // Impresión en consola de desarrollo con formato militar
     if (process.env.NODE_ENV !== 'production' || level === 'ERROR' || level === 'CRITICAL') {
       const styleMap: Record<LogLevel, string> = {
         DEBUG: 'color: #94a3b8; font-weight: normal;',
@@ -91,10 +85,9 @@ class ClientLogger {
       );
     }
 
-    // Transmisión asíncrona al backend
     if (this.isBrowser) {
       this.sendToServer(entry).catch(() => {
-        // Silencio intencional para no causar bucles infinitos
+        
       });
     }
   }
@@ -114,7 +107,7 @@ class ClientLogger {
         }),
       });
     } catch {
-      // Ignorar fallas de red para evitar interferir con la navegación del usuario
+      
     }
   }
 

@@ -9,14 +9,9 @@ use Symfony\Component\Process\Process;
 
 class BackupDatabaseCommand extends Command
 {
-    /**
-     * Firma del comando Artisan.
-     */
+
     protected $signature = 'db:backup {--manual : Indica si el respaldo fue disparado manualmente por un administrador}';
 
-    /**
-     * Descripción del comando.
-     */
     protected $description = 'Genera un respaldo SQL de PostgreSQL con pg_dump en storage/app/backups y conserva los últimos 15 archivos';
 
     public function handle(): int
@@ -108,9 +103,6 @@ class BackupDatabaseCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Conserva únicamente los últimos $retention archivos backup_eie_*.sql.
-     */
     private function aplicarRetencion(string $backupDir, int $retention): int
     {
         $files = glob($backupDir . DIRECTORY_SEPARATOR . 'backup_eie_*.sql') ?: [];

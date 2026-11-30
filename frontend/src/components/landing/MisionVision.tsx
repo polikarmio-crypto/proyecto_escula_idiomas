@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { Shield, Target, Compass, Award, FileText, CheckCircle2 } from 'lucide-react';

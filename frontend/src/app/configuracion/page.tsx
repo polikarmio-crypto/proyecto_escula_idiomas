@@ -24,7 +24,6 @@ export default function ConfiguracionPage() {
   const [theme, setTheme] = useState<'light' | 'dark' | 'high-contrast'>('light');
   const [fontSize, setFontSize] = useState<'normal' | 'medium' | 'large'>('normal');
 
-  // Estado para cambio de contraseñas
   const [passActual, setPassActual] = useState('');
   const [passNueva, setPassNueva] = useState('');
   const [passConfirm, setPassConfirm] = useState('');
@@ -134,7 +133,7 @@ export default function ConfiguracionPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
-      {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
+      
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -185,9 +184,9 @@ export default function ConfiguracionPage() {
           <DatabaseBackupsPanel />
         </div>
       ) : (
-        /* 2. ÁREA DE PANELES PARALELOS (100% CERO SCROLL EXTERNO EN ESCRITORIO) */
+        
         <div className="lg:flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-2.5 p-2 sm:p-2.5 lg:overflow-hidden">
-        {/* Panel Izquierdo: Apariencia, Tema y Escala Tipográfica */}
+        
         <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="space-y-3">
             <div className="pb-2 border-b border-[var(--border-fine)] flex items-center justify-between">
@@ -284,7 +283,6 @@ export default function ConfiguracionPage() {
           </div>
         </div>
 
-        {/* Panel Derecho: Seguridad & Cambio de Credenciales */}
         <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="space-y-3">
             <div className="pb-2 border-b border-[var(--border-fine)] flex items-center justify-between">

@@ -228,7 +228,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const prevPathRef = useRef(pathname);
   const expectedPathname = useRef<string | null>(null);
 
-  // Cortina Táctica Sincronizada (< 1s) y seguimiento concurrente de fetches /api/
   const [inFlightApiCount, setInFlightApiCount] = useState(0);
   const [moduleLoader, setModuleLoader] = useState<{
     active: boolean;
@@ -312,7 +311,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Temporizador mínimo (320ms) + techo máximo garantizado (820ms + 150ms fade = 970ms < 1s)
   useEffect(() => {
     if (!moduleLoader.active || moduleLoader.sessionId === 0) return;
     const sid = moduleLoader.sessionId;
@@ -331,7 +329,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [moduleLoader.active, moduleLoader.sessionId, startFadeOut]);
 
-  // Cierra suavemente cuando la ruta ya cambió, pasó el mínimo de 320ms y terminaron los fetches
   useEffect(() => {
     if (!moduleLoader.active || moduleLoader.fadingOut) return;
     if (minFloorSession !== moduleLoader.sessionId) return;
@@ -408,7 +405,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     e.preventDefault();
     setMobileMenuOpen(false);
 
-    // Ejecución concurrente en t = 0ms: prefetch de red + navegación inmediata + cortina sincronizada
     const urls = PREFETCH_ROUTES[item.href];
     if (urls) {
       urls.forEach((u) => prefetchApi(u));
@@ -454,7 +450,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [theme, fontSize]);
 
-  // Gestionar overflow del body según si es ruta pública o interna
   useEffect(() => {
     const isPublicRoute = pathname === '/' || pathname === '/login';
     if (isPublicRoute) {
@@ -699,10 +694,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       ) : (
         <div className="layout min-h-screen w-full overflow-x-hidden lg:h-screen lg:w-screen lg:overflow-hidden flex flex-col bg-[var(--bg-base)] text-[var(--text-main)]">
-          {/* Franja Tricolor Institucional Superior (2px) */}
+          
           <div className="h-[2px] w-full bg-gradient-to-r from-[#dc2626] via-[#f59e0b] to-[#15803d] shrink-0 z-30" />
 
-          {/* Header Único Superior (48px) */}
           <header className="topbar h-12 min-h-[48px] max-h-[48px] px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20 shadow-xs border-b border-[var(--border-fine)]">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
@@ -714,7 +708,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
               </button>
 
-              {/* Escudo Compacto EIE-CEDMIL con enlace al Dashboard */}
               <Link href="/dashboard" className="flex items-center gap-2 group shrink-0">
                 <div className="w-8 h-8 rounded-[2px] bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27] flex items-center justify-center p-1 group-hover:border-[#D97706] dark:group-hover:border-[#F59E0B] transition">
                   <img
@@ -728,12 +721,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     EIE • SACA
                   </span>
                   <span className="text-[8px] font-mono text-[#F59E0B] uppercase font-bold">
-                    CEDMIL // LA PAZ
+                    CEDMIL 
                   </span>
                 </div>
               </Link>
 
-              {/* Botones de Historial y Home */}
               <div className="hidden lg:flex items-center gap-0.5 bg-black/20 border border-white/10 px-1 py-0.5 rounded-[2px]">
                 <button
                   type="button"
@@ -764,7 +756,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               </div>
 
-              {/* Breadcrumb Dinámico Táctico */}
               <div className="flex items-center gap-1.5 text-xs font-mono text-[#F4F4F0] min-w-0">
                 <span className="hidden sm:inline text-zinc-300">SISTEMA</span>
                 <span className="hidden sm:inline text-[#F59E0B] font-bold">&gt;</span>
@@ -776,16 +767,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            {/* Acciones de la Derecha: Telemetría, Toggle Tema, Pill Usuario, Logout Header */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              {/* Indicador de Conexión Táctico */}
+              
               <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 bg-black/30 border border-white/15 font-mono text-[10px]">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="text-zinc-300 font-semibold">SESIÓN:</span>
                 <span className="text-emerald-400 font-bold">ONLINE</span>
               </div>
 
-              {/* Acceso a Configuración */}
               <Link
                 href="/configuracion"
                 className="hidden md:flex items-center gap-1 px-2 py-1 bg-white/10 hover:bg-white/15 border border-white/20 text-[#F4F4F0] text-[11px] font-mono transition"
@@ -795,10 +784,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="font-semibold">Ajustes</span>
               </Link>
 
-              {/* Selector de Modo Claro / Oscuro */}
               <ThemeToggle />
 
-              {/* Pill Compacta de Credenciales con Logout Directo */}
               <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-white/20">
                 <div
                   style={{ backgroundColor: 'var(--military-green-primary)' }}
@@ -811,11 +798,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     {usuario?.nombre || session?.user?.name || rolConfig.nombrePorDefecto}
                   </p>
                   <span className="text-[9px] font-mono text-[#F59E0B] font-bold truncate block mt-0.5">
-                    ROL // {rolConfig.titulo.split(' ')[0].toUpperCase()}
+                    ROL 
                   </span>
                 </div>
 
-                {/* Botón Compacto de Cerrar Sesión en Header */}
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -829,22 +815,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          {/* Área de Trabajo Dividida: Sidebar + Contenido */}
           <div className="flex-1 flex min-h-0 lg:overflow-hidden relative">
-            {/* Overlay para Móviles y Tablet */}
+            
             <div
               className={`sidebar-overlay ${mobileMenuOpen ? 'open' : ''}`}
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
 
-            {/* Sidebar Compacto (220px / 60px colapsable en Desktop; Drawer 260px en <lg) */}
             <aside
               className={`sidebar flex flex-col justify-between shrink-0 transition-all duration-200 border-r border-[#D4D4D0] dark:border-[#242B27] ${
                 sidebarCollapsed ? 'lg:w-[60px] lg:min-w-[60px]' : 'lg:w-[220px] lg:min-w-[220px]'
               } ${mobileMenuOpen ? 'open' : ''}`}
             >
-              {/* Header del Sidebar con Botón Colapsar / Cerrar en Móvil */}
+              
               <div className="h-10 px-2.5 border-b border-[#D4D4D0] dark:border-[#242B27] flex items-center justify-between shrink-0">
                 {!sidebarCollapsed && (
                   <span className="text-[10px] font-mono font-bold tracking-widest text-[#D97706] dark:text-[#F59E0B] uppercase truncate">
@@ -869,7 +853,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
 
-              {/* Navegación Agrupada por Categorías */}
               <nav className="sidebar-nav flex-1 min-h-0 overflow-y-auto px-1.5 py-2 space-y-3">
                 {navCategories.map((cat, catIdx) => (
                   <div key={catIdx} className="space-y-0.5">
@@ -907,14 +890,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 ))}
               </nav>
 
-              {/* Tarjeta de Credenciales al Fondo */}
               <div className="p-2 border-t border-[#D4D4D0] dark:border-[#242B27] bg-[#EAE8E1]/80 dark:bg-[#0A0C0B] shrink-0">
                 {!sidebarCollapsed ? (
                   <div className="space-y-2">
                     <div className="p-2 bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27]">
                       <div className="flex items-center justify-between text-[9px] font-mono mb-1">
                         <span className="text-[#D97706] dark:text-[#F59E0B] font-bold uppercase truncate">
-                          ROL // {rolConfig.titulo.split(' ')[0]}
+                          ROL 
                         </span>
                         <span className="text-emerald-600 dark:text-emerald-400 font-bold">● ACTIVO</span>
                       </div>
@@ -946,9 +928,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </aside>
 
-            {/* Área Principal de Contenido (Zero-Scroll en Desktop, fluido en Móvil/Tablet) */}
             <div className="flex-1 flex flex-col min-h-0 min-w-0 lg:overflow-hidden relative">
-              {/* Marca de Agua Institucional de Fondo */}
+              
               <div className="institutional-watermark pointer-events-none select-none" aria-hidden="true">
                 <img
                   src="/images/logos/logo-eie.png"
@@ -957,7 +938,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 />
               </div>
 
-              {/* Contenedor de la Página Actual */}
               <main
                 className="page-content flex-1 min-h-0 lg:h-full lg:overflow-hidden flex flex-col p-0 z-10 relative"
                 onClickCapture={(e) => {
@@ -989,7 +969,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </main>
 
-              {/* Cortina Táctica Sincronizada de Cambio de Módulo (< 1s) */}
               <TacticalPageLoader
                 visible={moduleLoader.active}
                 fadingOut={moduleLoader.fadingOut}

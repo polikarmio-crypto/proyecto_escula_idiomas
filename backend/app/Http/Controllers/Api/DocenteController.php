@@ -145,7 +145,6 @@ class DocenteController extends Controller
                 ->where('estado_docente', 'Activo')
                 ->get();
 
-            // Precalcular carga actual en 1 consulta para evitar N+1 dentro del bucle
             $cargasPorDocente = AsignacionDocenteParalelo::query()
                 ->whereNull('fecha_fin_asignacion')
                 ->selectRaw('id_docente, COUNT(*) as carga')
@@ -164,7 +163,6 @@ class DocenteController extends Controller
                 $nombreIdioma = $paralelo->nivel->programa->idioma->nombre_idioma ?? 'Idioma';
                 $idDocenteActual = $asig->id_docente;
 
-                // Candidatos que dominan el idioma correspondiente al paralelo y no sean el docente que está rotando
                 $candidatos = $docentesActivos->filter(function ($doc) use ($idIdiomaRequerido, $idDocenteActual) {
                     return $doc->id_docente !== $idDocenteActual && $doc->idiomas->contains('id_idioma', $idIdiomaRequerido);
                 });
@@ -178,7 +176,6 @@ class DocenteController extends Controller
                     continue;
                 }
 
-                // Elegir el docente con menor cantidad de paralelos activos en este momento
                 $docenteSeleccionado = null;
                 $menorCarga = PHP_INT_MAX;
 
@@ -195,7 +192,6 @@ class DocenteController extends Controller
                     continue;
                 }
 
-                // Cerrar ciclo del docente saliente y actualizar conteo en memoria
                 $asig->update([
                     'fecha_fin_asignacion' => Carbon::now()->toDateString(),
                 ]);
@@ -203,7 +199,6 @@ class DocenteController extends Controller
                     $cargasPorDocente[$idDocenteActual] = max(0, $cargasPorDocente[$idDocenteActual] - 1);
                 }
 
-                // Asignar docente de relevo
                 $nuevaAsignacion = AsignacionDocenteParalelo::create([
                     'id_paralelo' => $paralelo->id_paralelo,
                     'id_docente' => $docenteSeleccionado->id_docente,
@@ -321,7 +316,6 @@ class DocenteController extends Controller
                 ->where('estado_docente', 'Activo')
                 ->get();
 
-            // Precalcular carga, conflictos de horario y aulas ocupadas en 3 consultas globales (sin N+1)
             $asignacionesVigentes = AsignacionDocenteParalelo::query()
                 ->select(['id_docente', 'id_paralelo'])
                 ->with('paralelo:id_paralelo,id_horario')

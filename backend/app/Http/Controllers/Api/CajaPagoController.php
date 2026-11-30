@@ -24,7 +24,6 @@ class CajaPagoController extends Controller
             ->orderBy('id_caja')
             ->get();
 
-        // Pre-cargar atendidas hoy y en atención en 2 consultas globales (evita N+1 y lazy-loading)
         $atendidasPorCaja = FichaAtencion::query()
             ->select([
                 'id_ficha',
@@ -148,15 +147,13 @@ class CajaPagoController extends Controller
         return DB::transaction(function () use ($validated, $request) {
             $estudiante = \App\Models\Estudiante::findOrFail($validated['id_estudiante']);
 
-            // Determinar ventanilla id_caja:
-            // 1: Militar, 2: Civil, 3: Material & Libros
             $idCajaAsignada = null;
             if (!empty($validated['id_caja'])) {
                 $idCajaAsignada = (int) $validated['id_caja'];
             } elseif ($request->get('tipo_tramite') === 'libros') {
-                $idCajaAsignada = 3; // Ventanilla 3 - Material & Libros
+                $idCajaAsignada = 3;
             } else {
-                // Trámite regular: según condición militar o civil
+
                 $esMilitar = strtoupper(trim($estudiante->tipo_estudiante)) === 'MILITAR';
                 $idCajaAsignada = $esMilitar ? 1 : 2;
             }
@@ -256,7 +253,6 @@ class CajaPagoController extends Controller
                 ], 422);
             }
 
-            // Buscar siguiente turno en espera asignado a esta ventanilla (o general) de hoy
             $siguienteFicha = FichaAtencion::where('estado_ficha', 'En espera')
                 ->whereDate('hora_llegada_ficha', Carbon::today())
                 ->where(function ($q) use ($validated) {
@@ -382,7 +378,6 @@ class CajaPagoController extends Controller
         $hoyInicio = $hoy->copy()->startOfDay();
         $hoyFin = $hoy->copy()->endOfDay();
 
-        // Fichas en espera o en atención hoy usando rango indexado (evita seq scan por DATE())
         $fichasEnCola = FichaAtencion::query()
             ->select(['id_ficha', 'estado_ficha', 'hora_llegada_ficha', 'hora_inicio_atencion_ficha'])
             ->whereBetween('hora_llegada_ficha', [$hoyInicio, $hoyFin])
@@ -390,15 +385,12 @@ class CajaPagoController extends Controller
         $enEspera   = $fichasEnCola->where('estado_ficha', 'En espera');
         $enAtencion = $fichasEnCola->where('estado_ficha', 'En atencion');
 
-        // Fichas atendidas hoy: contar por hora_fin_atencion para incluir
-        // fichas cuya llegada fue otro día pero fueron atendidas hoy
         $atendidas = FichaAtencion::query()
             ->select(['id_ficha', 'estado_ficha', 'hora_llegada_ficha', 'hora_inicio_atencion_ficha', 'hora_fin_atencion_ficha'])
             ->where('estado_ficha', 'Atendida')
             ->whereBetween('hora_fin_atencion_ficha', [$hoyInicio, $hoyFin])
             ->get();
 
-        // Conjunto total para tasas (todo lo visto hoy)
         $fichasHoy = $fichasEnCola->merge($atendidas)->unique('id_ficha');
 
         $tiemposServicio = $atendidas->map(fn($f) => $f->tiempo_servicio_minutos)
@@ -469,7 +461,7 @@ class CajaPagoController extends Controller
         }
 
         $perPage = min(max((int) $request->get('per_page', 20), 1), 200);
-        // Orden determinista indexado (fecha_pago DESC + id_pago DESC)
+
         $pagos = $query
             ->orderByDesc('fecha_pago')
             ->orderByDesc('id_pago')

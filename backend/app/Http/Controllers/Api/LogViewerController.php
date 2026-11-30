@@ -25,9 +25,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class LogViewerController extends Controller
 {
-    /**
-     * Definición de metadatos de las categorías conocidas del sistema
-     */
+
     protected array $categoriesMeta = [
         'auth' => [
             'name' => 'Autenticación y Seguridad',
@@ -87,18 +85,12 @@ class LogViewerController extends Controller
         ],
     ];
 
-    /**
-     * Valida y sanitiza el nombre de la carpeta para prevenir Directory Traversal
-     */
     protected function sanitizeFolder(string $folder): string
     {
         $clean = preg_replace('/[^a-zA-Z0-9_\-]/', '', $folder);
         return empty($clean) ? 'api' : $clean;
     }
 
-    /**
-     * Valida y sanitiza el nombre del archivo
-     */
     protected function sanitizeFile(string $file): string
     {
         $file = basename($file);
@@ -106,9 +98,6 @@ class LogViewerController extends Controller
         return (str_ends_with($clean, '.log') || str_contains($clean, '.log.')) ? $clean : 'laravel.log';
     }
 
-    /**
-     * Resuelve la ruta física del archivo de log
-     */
     protected function resolveLogPath(string $folder, string $file): ?string
     {
         $folder = $this->sanitizeFolder($folder);
@@ -119,7 +108,6 @@ class LogViewerController extends Controller
             return $path;
         }
 
-        // Fallback especial para Quarkus si corre fuera de storage/logs
         if ($folder === 'quarkus') {
             $quarkusPaths = [
                 base_path("../quarkus/logs/{$file}"),
@@ -136,9 +124,6 @@ class LogViewerController extends Controller
         return null;
     }
 
-    /**
-     * Formatea tamaño en bytes a representación legible
-     */
     protected function formatBytes(int $bytes): string
     {
         if ($bytes >= 1048576) {
@@ -149,16 +134,11 @@ class LogViewerController extends Controller
         return $bytes . ' B';
     }
 
-    /**
-     * GET /api/v1/logs/folders
-     * Lista todas las carpetas/categorías de logs con metadatos
-     */
     public function folders()
     {
         $baseLogsDir = storage_path('logs');
         $folders = [];
 
-        // Asegurar que las carpetas base existan
         foreach (array_keys($this->categoriesMeta) as $folderKey) {
             $dir = "{$baseLogsDir}/{$folderKey}";
             if (!File::isDirectory($dir)) {
@@ -166,7 +146,6 @@ class LogViewerController extends Controller
             }
         }
 
-        // Escanear todas las carpetas dentro de storage/logs
         $directories = File::directories($baseLogsDir);
 
         foreach ($directories as $dirPath) {
@@ -189,7 +168,6 @@ class LogViewerController extends Controller
                 }
             }
 
-            // Fallback para quarkus si storage está vacío
             if ($folderName === 'quarkus' && count($logFiles) === 0) {
                 $altDir = base_path('../quarkus/logs');
                 $altTarget = base_path('../quarkus/target');
@@ -241,7 +219,6 @@ class LogViewerController extends Controller
             ];
         }
 
-        // Ordenar con prioridad: backend (auth, academico, cajas, almacen, api), luego frontend, luego quarkus
         $order = ['auth', 'academico', 'cajas', 'almacen', 'api', 'frontend', 'quarkus'];
         usort($folders, function ($a, $b) use ($order) {
             $idxA = array_search($a['id'], $order);
@@ -258,10 +235,6 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/logs/files?folder={folder}
-     * Lista los archivos .log dentro de una carpeta específica
-     */
     public function files(Request $request)
     {
         $folder = $this->sanitizeFolder($request->query('folder', 'auth'));
@@ -273,7 +246,6 @@ class LogViewerController extends Controller
 
         $files = File::files($dir);
 
-        // Fallback especial para Quarkus
         if ($folder === 'quarkus' && count($files) === 0) {
             $altQuarkus = base_path('../quarkus/logs');
             if (File::isDirectory($altQuarkus)) {
@@ -306,7 +278,6 @@ class LogViewerController extends Controller
             ];
         }
 
-        // Ordenar archivos por fecha de modificación descendente
         usort($logFiles, fn($a, $b) => strcmp($b['updated_at'], $a['updated_at']));
 
         return response()->json([
@@ -317,10 +288,6 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/logs/entries?folder={folder}&file={file}&level={level}&search={search}&page={page}&per_page={per_page}
-     * Lee y parsea un archivo de log línea por línea con soporte para múltiples formatos
-     */
     public function entries(Request $request)
     {
         $folder = $this->sanitizeFolder($request->query('folder', 'auth'));
@@ -330,7 +297,6 @@ class LogViewerController extends Controller
         $page = max(1, (int) $request->query('page', 1));
         $perPage = max(10, min(200, (int) $request->query('per_page', 50)));
 
-        // Si no se proporcionó archivo, buscar el más reciente de la carpeta
         if (empty($requestedFile)) {
             $dir = storage_path("logs/{$folder}");
             $files = File::isDirectory($dir) ? File::files($dir) : [];
@@ -412,7 +378,6 @@ class LogViewerController extends Controller
             $filtered[] = $item;
         };
 
-        // Lectura en streaming línea por línea sin duplicar el archivo completo en memoria
         $handle = @fopen($filePath, 'r');
         if ($handle !== false) {
             while (($line = fgets($handle)) !== false) {
@@ -430,7 +395,7 @@ class LogViewerController extends Controller
                     $currentEntry = $entry;
                     $entryIndex++;
                 } elseif ($currentEntry !== null) {
-                    // Línea de continuación (stacktrace, detalles multilínea, etc.)
+
                     if (empty($currentEntry['stacktrace'])) {
                         $currentEntry['stacktrace'] = [];
                     }
@@ -444,14 +409,12 @@ class LogViewerController extends Controller
             $flushEntry($currentEntry);
         }
 
-        // Ordenar: logs más recientes primero
         $filtered = array_reverse($filtered);
 
         $totalFiltered = count($filtered);
         $offset = ($page - 1) * $perPage;
         $pagedRaw = array_slice($filtered, $offset, $perPage);
 
-        // Decodificar JSON de contexto únicamente para la página visible (máx. perPage filas)
         $pagedEntries = array_map(function ($item) {
             if (!empty($item['_raw_context'])) {
                 $decoded = json_decode($item['_raw_context'], true);
@@ -482,15 +445,9 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * Parsea una línea de registro identificando los formatos AuditLogger, Monolog o Quarkus
-     */
     protected function parseLogLine(string $line, int $id, bool $decodeContext = true): ?array
     {
-        // -------------------------------------------------------------
-        // Formato 1: AuditLogger del Sistema EIE
-        // [2026-11-17T09:24:40-04:00] DEBUG: LOGIN_ATTEMPT | User: GUEST | IP: 172.18.0.1 | Context: {...}
-        // -------------------------------------------------------------
+
         $patternAudit = '/^\[(?<date>[^\]]+)\]\s+(?<level>[A-Z]+):\s+(?<action>[^|]+)\s+\|\s+User:\s+(?<user>[^|]+)\s+\|\s+IP:\s+(?<ip>[^|]+)(?:\s+\|\s+Context:\s+(?<context>.*))?$/u';
         if (preg_match($patternAudit, $line, $m)) {
             $context = null;
@@ -519,10 +476,6 @@ class LogViewerController extends Controller
             ];
         }
 
-        // -------------------------------------------------------------
-        // Formato 2: Monolog / Laravel Estándar
-        // [2026-11-19 00:22:31] local.ERROR: SQLSTATE[23505]... {"exception":"..."}
-        // -------------------------------------------------------------
         $patternMonolog = '/^\[(?<date>\d{4}-\d{2}-\d{2}[^\]]*)\]\s+(?:[a-zA-Z0-9_\-]+\.)?(?<level>[A-Z]+):\s+(?<message>.*)$/u';
         if (preg_match($patternMonolog, $line, $m)) {
             $level = strtoupper(trim($m['level']));
@@ -559,10 +512,6 @@ class LogViewerController extends Controller
             ];
         }
 
-        // -------------------------------------------------------------
-        // Formato 3: Quarkus / Log4j / JBoss Logging
-        // 2026-11-15 19:27:43,477 INFO  [io.quarkus] (main) service-analytics-quarkus started...
-        // -------------------------------------------------------------
         $patternQuarkus = '/^(?<date>\d{4}-\d{2}-\d{2}\s+[\d:,]+)\s+(?<level>[A-Z]+)\s+\[(?<logger>[^\]]+)\]\s+(?:\((?<thread>[^\)]+)\)\s+)?(?<message>.*)$/u';
         if (preg_match($patternQuarkus, $line, $m)) {
             $level = strtoupper(trim($m['level']));
@@ -590,10 +539,6 @@ class LogViewerController extends Controller
         return null;
     }
 
-    /**
-     * POST /api/v1/logs/frontend
-     * Recibe logs originados en el cliente Next.js y los almacena en storage/logs/frontend/
-     */
     public function frontendLog(Request $request)
     {
         $validated = $request->validate([
@@ -608,7 +553,6 @@ class LogViewerController extends Controller
         $context = $validated['context'] ?? [];
         $userId = $validated['userId'] ?? null;
 
-        // Añadir metadata de cliente
         $context['_client'] = [
             'user_agent' => $request->userAgent(),
             'url' => $request->header('referer'),
@@ -624,10 +568,6 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * POST /api/v1/logs/quarkus
-     * Recibe logs del microservicio Quarkus
-     */
     public function quarkusLog(Request $request)
     {
         $validated = $request->validate([
@@ -651,15 +591,10 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * POST /api/v1/logs/test
-     * Genera una batería de logs de prueba representativos para cada componente y nivel
-     */
     public function testLogs(Request $request)
     {
         $now = Carbon::now();
 
-        // 1. Logs de Backend (Auth, Academico, Cajas, Almacen, API)
         AuditLogger::auth(AuditLogger::LEVEL_INFO, 'LOGIN_SUCCESS', [
             'email' => 'admin@ejercito.mil.bo',
             'rol' => 'ADMIN',
@@ -725,7 +660,6 @@ class LogViewerController extends Controller
             'tiempo_respuesta_ms' => 42.1,
         ], 1);
 
-        // 2. Logs de Frontend (Next.js)
         AuditLogger::frontend(AuditLogger::LEVEL_INFO, 'UI_NAVIGATION_PAGE_VIEW', [
             'ruta' => '/logs',
             'componente' => 'LogViewerPage',
@@ -745,7 +679,6 @@ class LogViewerController extends Controller
             'error' => 'Timeout excedido esperando respuesta del servidor',
         ], 1);
 
-        // 3. Logs de Quarkus (Microservicio reactivo)
         AuditLogger::quarkus(AuditLogger::LEVEL_INFO, 'QUARKUS_ANALYTICS_PREDICCION_CALCULADA', [
             'servicio' => 'PrediccionRendimientoService',
             'estudiante_id' => 11,
@@ -787,10 +720,6 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/logs/download?folder={folder}&file={file}
-     * Descarga directa del archivo de log
-     */
     public function download(Request $request)
     {
         $folder = $this->sanitizeFolder($request->query('folder', 'auth'));
@@ -807,10 +736,6 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * DELETE /api/v1/logs/clear
-     * Limpia un archivo de registro manteniendo constancia militar de la purga
-     */
     public function clear(Request $request)
     {
         $validated = $request->validate([
@@ -849,9 +774,6 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * Lista todos los registros dados de baja lógica o inactivos por módulo.
-     */
     public function bajasRegistros(Request $request): JsonResponse
     {
         $modulo = strtolower(trim((string) $request->query('modulo', 'todos')));
@@ -1126,9 +1048,6 @@ class LogViewerController extends Controller
         ]);
     }
 
-    /**
-     * Reactiva un registro dado de baja lógica y lo devuelve a las listas operativas.
-     */
     public function restaurarRegistro(Request $request, string $modulo, int $id): JsonResponse
     {
         $clave = strtolower(trim($request->input('submodulo', $modulo)));

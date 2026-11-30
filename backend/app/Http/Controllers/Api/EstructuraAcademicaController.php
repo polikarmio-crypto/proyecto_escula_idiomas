@@ -238,9 +238,6 @@ class EstructuraAcademicaController extends Controller
         return response()->json(['message' => 'Libro dado de baja de la malla curricular.']);
     }
 
-    /**
-     * Lista gestiones con metadatos de apertura y modo histórico solo lectura.
-     */
     public function gestiones()
     {
         $anioActual = (int) date('Y');
@@ -273,9 +270,6 @@ class EstructuraAcademicaController extends Controller
         ]);
     }
 
-    /**
-     * Apertura una nueva gestión académica en modo automático o manual.
-     */
     public function aperturarGestion(Request $request)
     {
         $anioActual = (int) date('Y');
@@ -331,9 +325,6 @@ class EstructuraAcademicaController extends Controller
         ], 201);
     }
 
-    /**
-     * Consulta histórica en modo solo lectura de paralelos, notas, asistencias y exportación CSV.
-     */
     public function historicoGestion(Request $request, $id)
     {
         $gestion = Gestion::findOrFail($id);

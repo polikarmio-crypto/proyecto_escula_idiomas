@@ -63,7 +63,6 @@ export default function EstudiantesPage() {
   const { esJefeAcademico, esAdmin, rolConfig } = useAuthRole();
   const puedeAdministrar = esJefeAcademico || esAdmin;
 
-  // Filas de 2 líneas -> altura fija garantizada 56px con margen -12px en useDynamicPagination
   const { pageSize, ready: paginationReady, containerRef } = useDynamicPagination({
     rowHeight: 56,
     minItems: 4,
@@ -429,7 +428,7 @@ export default function EstudiantesPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
-      {/* FRANJA SUPERIOR COMPACTA (44px): Breadcrumb + Filtros Inline + Buscador */}
+      
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -439,7 +438,6 @@ export default function EstudiantesPage() {
 
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
-          {/* Filtro Tipo: TODOS / MILITAR / CIVIL */}
           <div className="flex items-center gap-1 bg-[var(--bg-surface-elevated)] p-0.5 rounded border border-[var(--border-subtle)] shrink-0">
             {(['TODOS', 'MILITAR', 'CIVIL'] as const).map((t) => (
               <button
@@ -538,9 +536,8 @@ export default function EstudiantesPage() {
         </div>
       )}
 
-      {/* ÁREA DE TRABAJO DIVIDIDA (SPLIT-WORKSPACE) */}
       <div className="split-workspace">
-        {/* PANEL PRINCIPAL: TABLA DINÁMICA DE ALTO ADAPTATIVO */}
+        
         <div ref={containerRef} className="workspace-main-panel">
           <div className="workspace-table-container overflow-x-auto lg:overflow-y-hidden">
             <table className="compact-table min-w-[680px]">
@@ -653,7 +650,6 @@ export default function EstudiantesPage() {
             </table>
           </div>
 
-          {/* PAGINACIÓN TÁCTICA FIJA INFERIOR */}
           <div className="tactical-pagination">
             <div className="flex items-center gap-2">
               <span className="font-bold text-[var(--military-gold-primary)]">TOTAL:</span>
@@ -710,11 +706,10 @@ export default function EstudiantesPage() {
           </div>
         </div>
 
-        {/* PANEL LATERAL DERECHO: DOSSIER ACTIVO DEL ESTUDIANTE */}
         <div className="workspace-side-panel">
           {estudianteSeleccionado ? (
             <div className="flex flex-col h-full gap-2.5">
-              {/* Encabezado del expediente */}
+              
               <div className="flex items-center gap-2.5 pb-2 border-b border-[var(--border-subtle)]">
                 <div className="w-10 h-10 rounded bg-[var(--military-green-primary)] text-[var(--military-gold-primary)] font-bold font-mono text-sm flex items-center justify-center shrink-0 border border-[var(--border-accent)]">
                   {estudianteSeleccionado.tipo === 'MILITAR' ? (
@@ -747,7 +742,6 @@ export default function EstudiantesPage() {
                 </div>
               </div>
 
-              {/* Ficha de datos del estudiante */}
               <div className="flex flex-col gap-2 flex-1">
                 <div className="bg-[var(--bg-surface-elevated)] p-2 rounded border border-[var(--border-fine)]">
                   <div className="text-[10px] uppercase font-bold text-[var(--text-dim)] font-mono">Código de Matrícula</div>
@@ -795,7 +789,6 @@ export default function EstudiantesPage() {
                   </div>
                 </div>
 
-                {/* Acciones del Expediente */}
                 <div className="flex flex-col gap-1.5 mt-auto">
                   <button
                     onClick={() => abrirModalEditar(estudianteSeleccionado)}
@@ -1133,7 +1126,6 @@ export default function EstudiantesPage() {
         </div>
       )}
 
-      {/* Modal Confirmación Baja Lógica Estudiante */}
       <ConfirmBajaModal
         open={Boolean(modalConfirmarBaja)}
         onClose={() => setModalConfirmarBaja(null)}
@@ -1144,7 +1136,6 @@ export default function EstudiantesPage() {
         labelBoton="Confirmar Baja"
       />
 
-      {/* Modal Confirmación Baja Física Estudiante */}
       <ConfirmBajaModal
         open={Boolean(modalConfirmarFisica)}
         onClose={() => setModalConfirmarFisica(null)}
@@ -1156,7 +1147,6 @@ export default function EstudiantesPage() {
         labelBoton="Sí, Eliminar Definitivamente"
       />
 
-      {/* Modal de Reporte Institucional: Nómina Oficial o Ficha Individual */}
       <InstitutionalReportModal
         isOpen={reporteModo !== null}
         onClose={() => setReporteModo(null)}

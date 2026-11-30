@@ -83,9 +83,6 @@ class BackupController extends Controller
         return $resultado;
     }
 
-    /**
-     * GET /api/v1/backups
-     */
     public function index(Request $request): JsonResponse
     {
         if ($resp = $this->autorizarAdmin($request)) {
@@ -107,9 +104,6 @@ class BackupController extends Controller
         ]);
     }
 
-    /**
-     * POST /api/v1/backups/ejecutar
-     */
     public function ejecutar(Request $request): JsonResponse
     {
         if ($resp = $this->autorizarAdmin($request)) {
@@ -137,9 +131,6 @@ class BackupController extends Controller
         ], 201);
     }
 
-    /**
-     * GET /api/v1/backups/descargar/{filename}
-     */
     public function descargar(Request $request, string $filename): BinaryFileResponse|JsonResponse
     {
         if ($resp = $this->autorizarAdmin($request)) {

@@ -29,7 +29,6 @@ export default function InscripcionesPage() {
   const { esJefeAcademico, esEstudiante, esAdmin, rolConfig, usuario } = useAuthRole();
   const puedeInscribir = esJefeAcademico || esAdmin;
 
-  // Filas de 2 líneas -> altura fija garantizada 56px con margen -12px
   const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 56, minItems: 4, maxItems: 25 });
 
   const [loading, setLoading] = useState(true);
@@ -239,7 +238,7 @@ export default function InscripcionesPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
-      {/* FRANJA SUPERIOR COMPACTA (44px): Breadcrumb + Filtros Inline + Acciones */}
+      
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -300,9 +299,8 @@ export default function InscripcionesPage() {
         </div>
       )}
 
-      {/* ÁREA DE TRABAJO DIVIDIDA (SPLIT-WORKSPACE) */}
       <div className="split-workspace">
-        {/* PANEL PRINCIPAL: TABLA DE INSCRIPCIONES DINÁMICA */}
+        
         <div ref={containerRef} className="workspace-main-panel">
           <div className="workspace-table-container overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
             <table className="compact-table min-w-[660px]">
@@ -380,7 +378,6 @@ export default function InscripcionesPage() {
             </table>
           </div>
 
-          {/* DOCKED BOTTOM PAGINATION */}
           <div className="tactical-pagination">
             <div className="flex items-center gap-2">
               <span className="font-bold text-[var(--military-gold-primary)]">MATRÍCULAS:</span>
@@ -437,11 +434,10 @@ export default function InscripcionesPage() {
           </div>
         </div>
 
-        {/* PANEL LATERAL DERECHO: DOSSIER DE MATRÍCULA Y AVANCE DE LIBROS */}
         <div className="workspace-side-panel">
           {inscripcionSeleccionada ? (
             <div className="flex flex-col h-full gap-2.5">
-              {/* Encabezado */}
+              
               <div className="flex items-center gap-2.5 pb-2 border-b border-[var(--border-subtle)]">
                 <div className="w-9 h-9 rounded bg-[var(--military-green-primary)] text-[var(--military-gold-primary)] font-bold font-mono text-sm flex items-center justify-center shrink-0 border border-[var(--border-accent)]">
                   {inscripcionSeleccionada.estudiante?.nombre_estudiante?.slice(0, 2).toUpperCase() || 'ES'}
@@ -456,7 +452,6 @@ export default function InscripcionesPage() {
                 </div>
               </div>
 
-              {/* Datos de Matrícula */}
               <div className="flex flex-col gap-2 flex-1">
                 <div className="bg-[var(--bg-surface-elevated)] p-2 rounded border border-[var(--border-fine)] space-y-1">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-dim)] font-mono">
@@ -473,7 +468,6 @@ export default function InscripcionesPage() {
                   </div>
                 </div>
 
-                {/* Avance de Libros Inicializados */}
                 <div className="flex-1 flex flex-col gap-1.5 min-h-0">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-dim)] font-mono">
                     Avance de Libros (Malla)
@@ -508,7 +502,6 @@ export default function InscripcionesPage() {
                   </div>
                 </div>
 
-                {/* Fecha y Estado */}
                 <div className="bg-[var(--bg-surface-elevated)] p-2 rounded border border-[var(--border-fine)] flex items-center justify-between text-xs font-mono mt-auto">
                   <span className="text-[var(--text-dim)]">Fecha: {inscripcionSeleccionada.fecha_inscripcion}</span>
                   <span className="badge badge-military">{inscripcionSeleccionada.estado_inscripcion}</span>

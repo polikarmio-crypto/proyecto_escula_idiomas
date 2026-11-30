@@ -102,7 +102,6 @@ class EstudianteController extends Controller
             });
         }
 
-        // Filtro para inscripción: solo estudiantes elegibles para un paralelo destino
         if ($request->filled('id_paralelo_destino')) {
             $paraleloDestino = \App\Models\Paralelo::query()
                 ->select(['id_paralelo', 'id_nivel'])
@@ -113,7 +112,7 @@ class EstudianteController extends Controller
                 ->find((int) $request->id_paralelo_destino);
             if ($paraleloDestino && $paraleloDestino->nivel?->programa) {
                 $idIdioma = $paraleloDestino->nivel->programa->id_idioma;
-                // Solo estudiantes SIN inscripción activa en cualquier paralelo de este idioma
+
                 $query->whereDoesntHave('inscripciones', function ($q) use ($idIdioma) {
                     $q->where('estado_inscripcion', 'Activa')
                       ->whereHas('paralelo.nivel.programa', function ($pq) use ($idIdioma) {
@@ -124,7 +123,7 @@ class EstudianteController extends Controller
         }
 
         $perPage = min(max((int) $request->get('per_page', 20), 1), 500);
-        // Orden determinista alineado al índice idx_estudiante_apellidos_nombres + PK para evitar saltos entre páginas
+
         $paginator = $query
             ->orderBy('apellido_estudiante')
             ->orderBy('nombre_estudiante')
@@ -425,7 +424,7 @@ class EstudianteController extends Controller
             $estudiante->restore();
             $accion = 'reactivado';
         } else {
-            $estudiante->delete(); // soft delete
+            $estudiante->delete();
             $accion = 'dado de baja';
         }
 

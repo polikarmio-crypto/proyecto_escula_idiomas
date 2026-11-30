@@ -9,9 +9,6 @@ const memoryCache = new Map<string, CacheEntry<unknown>>();
 const MAX_CACHE_ENTRIES = 120;
 const DEFAULT_STALE_TIME_MS = 30_000;
 
-/**
- * Obtiene un valor en memoria si existe e indica si sigue dentro de su ventana fresca.
- */
 export function getCachedData<T>(
   key: string,
   ttlMs = DEFAULT_STALE_TIME_MS
@@ -25,9 +22,6 @@ export function getCachedData<T>(
   };
 }
 
-/**
- * Almacena datos en caché ligera LRU en memoria.
- */
 export function setCachedData<T>(key: string, data: T): void {
   if (memoryCache.size >= MAX_CACHE_ENTRIES && !memoryCache.has(key)) {
     const oldestKey = memoryCache.keys().next().value;
@@ -38,9 +32,6 @@ export function setCachedData<T>(key: string, data: T): void {
   memoryCache.set(key, { data, updatedAt: Date.now() });
 }
 
-/**
- * Invalida toda la caché o únicamente las claves que coincidan con un prefijo de ruta.
- */
 export function invalidateCache(prefix?: string): void {
   if (!prefix) {
     memoryCache.clear();
@@ -60,10 +51,6 @@ export interface SwrFetchOptions<T> {
   cacheTtlMs?: number;
 }
 
-/**
- * Fetch con patrón stale-while-revalidate (SWR) y cancelación vía AbortController.
- * Entrega inmediatamente datos en caché (si existen) antes de revalidar en red.
- */
 export async function swrFetchJson<T>(
   url: string,
   options: SwrFetchOptions<T> = {}
@@ -85,7 +72,7 @@ export async function swrFetchJson<T>(
       if (errBody?.error) errMsg = errBody.error;
       else if (errBody?.message) errMsg = errBody.message;
     } catch {
-      // Ignorar si la respuesta de error no es JSON válido
+      
     }
     const err = new Error(errMsg) as Error & { status?: number };
     err.status = res.status;
@@ -97,9 +84,6 @@ export async function swrFetchJson<T>(
   return freshData;
 }
 
-/**
- * Precarga silenciosa en caché para enlaces del menú al hacer hover.
- */
 export function prefetchApi(url: string): void {
   if (typeof window === 'undefined') return;
   const cached = getCachedData(url, 20_000);
@@ -113,6 +97,6 @@ export function prefetchApi(url: string): void {
       }
     })
     .catch(() => {
-      // Ignorar silenciosamente fallos de prefetch
+      
     });
 }

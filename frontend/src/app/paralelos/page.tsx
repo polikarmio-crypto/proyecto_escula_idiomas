@@ -34,7 +34,6 @@ export default function ParalelosPage() {
   const puedeCrear = esJefeAcademico || esAdmin;
   const puedeAsignar = esJefeAcademico || esAdmin;
 
-  // Filas de 2 líneas (Idioma + Nivel) -> altura fija garantizada 56px con margen -12px
   const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 56, minItems: 4, maxItems: 25 });
 
   const [loading, setLoading] = useState(true);
@@ -340,11 +339,10 @@ export default function ParalelosPage() {
     ).toLowerCase().trim();
 
     return estudiantes.filter((est: any) => {
-      // 1. Excluir estudiantes ya asignados o inscritos a este paralelo
+      
       if (est.id_paralelo_actual === idPar || est.paralelo === codPar) return false;
       if (Array.isArray(est.inscripciones_ids) && est.inscripciones_ids.includes(idPar)) return false;
 
-      // 2. Solo estudiantes inscritos o correspondientes al idioma del paralelo
       const idiomaEst = (est.idiomaActual || '').toLowerCase().trim();
       const idiomasInscritos = Array.isArray(est.idiomas_inscritos)
         ? est.idiomas_inscritos.map((i: string) => i.toLowerCase().trim())
@@ -373,7 +371,7 @@ export default function ParalelosPage() {
       const nivelStr = typeof p.nivel === 'string' ? p.nivel : (p.nivel?.nombre_nivel || '');
 
       if (esDocente) {
-        // Aislamiento estricto: El docente solo debe ver SUS paralelos asignados
+        
         const idDoc = usuario.id_docente || 1;
         const coincideId = p.id_docente_actual === idDoc;
         const docenteNombreRef = (usuario.nombre || 'Fernando Ríos').toLowerCase();
@@ -434,7 +432,7 @@ export default function ParalelosPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
-      {/* Strip Utility Bar */}
+      
       <div className="strip-utility-bar flex-wrap" style={{ height: 'auto', minHeight: '44px', flexShrink: 0, padding: '0.35rem 0.75rem', gap: '0.5rem' }}>
         <div className="flex items-center gap-1.5 text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
           <Layers className="w-3.5 h-3.5" style={{ color: 'var(--color-accent)' }} />
@@ -495,9 +493,8 @@ export default function ParalelosPage() {
         </div>
       )}
 
-      {/* Split Workspace */}
       <div className="split-workspace" style={{ flex: 1, minHeight: 0 }}>
-        {/* Panel Izquierdo: Tabla compacta */}
+        
         <div ref={containerRef} className="workspace-main-panel">
           <div className="workspace-table-container flex-1 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
             <table className="compact-table w-full min-w-[640px]">
@@ -566,7 +563,7 @@ export default function ParalelosPage() {
               </tbody>
             </table>
           </div>
-          {/* Tactical Pagination */}
+          
           <div className="tactical-pagination">
             <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
               Pág. {page} / {totalPages} &bull; {paralelosVisibles.length} registros
@@ -610,7 +607,6 @@ export default function ParalelosPage() {
           </div>
         </div>
 
-        {/* Panel Derecho: Dossier del paralelo */}
         <div className="workspace-side-panel p-3 space-y-3" style={{ background: 'var(--bg-surface)' }}>
           {paraleloSeleccionado ? (() => {
             const p = paraleloSeleccionado;
@@ -630,7 +626,7 @@ export default function ParalelosPage() {
             const sinDocente = nombreDocente === 'Sin asignar';
             return (
               <>
-                {/* Header código */}
+                
                 <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--border-fine)' }}>
                   <span className="font-mono font-black text-lg text-sky-400">{p.codigo_paralelo}</span>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[2px] ${estadoTexto === 'Abierto' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-neutral-700/40 text-neutral-400'}`}>
@@ -638,13 +634,11 @@ export default function ParalelosPage() {
                   </span>
                 </div>
 
-                {/* Idioma y Nivel */}
                 <div>
                   <p className="font-bold text-sm" style={{ color: 'var(--text-main)' }}>{nombreIdioma}</p>
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{nombrePrograma} · {nombreNivel}</p>
                 </div>
 
-                {/* Stats Ocupación */}
                 <div className="grid grid-cols-3 gap-1.5">
                   {[
                     { label: 'Inscritos', val: inscritos, col: 'var(--text-main)' },
@@ -664,7 +658,6 @@ export default function ParalelosPage() {
                   <p className="text-[10px] text-right font-mono" style={{ color: 'var(--text-muted)' }}>{porcentaje}% cubierto</p>
                 </div>
 
-                {/* Info rows */}
                 <div className="space-y-1.5 text-xs border-t pt-2" style={{ borderColor: 'var(--border-fine)' }}>
                   <div className="flex items-start gap-2">
                     <GraduationCap className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${sinDocente ? 'text-amber-400' : 'text-emerald-400'}`} />
@@ -689,7 +682,6 @@ export default function ParalelosPage() {
                   </div>
                 </div>
 
-                {/* Acciones */}
                 {puedeAsignar && (
                   <div className="space-y-1.5 border-t pt-2" style={{ borderColor: 'var(--border-fine)' }}>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -1004,7 +996,6 @@ export default function ParalelosPage() {
         </div>
       )}
 
-      {/* Modal Confirmación de Baja Lógica del Paralelo */}
       <ConfirmBajaModal
         open={Boolean(modalBajaParalelo)}
         onClose={() => setModalBajaParalelo(null)}
@@ -1019,7 +1010,6 @@ export default function ParalelosPage() {
         labelBoton="Confirmar"
       />
 
-      {/* Modal Confirmación de Baja Física Definitiva del Paralelo */}
       <ConfirmBajaModal
         open={Boolean(modalEliminarParalelo)}
         onClose={() => setModalEliminarParalelo(null)}
@@ -1031,7 +1021,6 @@ export default function ParalelosPage() {
         labelBoton="Sí, Eliminar Definitivamente"
       />
 
-      {/* Modal Reporte Institucional de Paralelos y Cupos */}
       <InstitutionalReportModal
         isOpen={modalReporte}
         onClose={() => setModalReporte(false)}

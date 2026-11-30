@@ -42,7 +42,7 @@ Route::prefix('v1')->group(function () {
 
     Route::prefix('catalogos')->group(function () {
         Route::get('/', [CatalogoController::class, 'index']);
-        
+
         Route::get('/gestiones', [CatalogoController::class, 'gestiones']);
         Route::post('/gestiones', [CatalogoController::class, 'storeGestion']);
         Route::put('/gestiones/{id}', [CatalogoController::class, 'updateGestion']);

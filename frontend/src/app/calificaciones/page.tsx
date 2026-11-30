@@ -99,7 +99,7 @@ export default function CalificacionesPage() {
 
   const cargarParalelos = async (signal?: AbortSignal) => {
     try {
-      // Flujo especial para ESTUDIANTE: buscar en qué paralelo está inscrito
+      
       if (esEstudiante && usuario.id_estudiante) {
         const [insData, dataP] = await Promise.all([
           swrFetchJson<any>(`/api/v1/inscripciones?id_estudiante=${usuario.id_estudiante}`, { signal }),
@@ -376,7 +376,7 @@ export default function CalificacionesPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
-      {/* FRANJA SUPERIOR COMPACTA (44px): Breadcrumb + Filtros Inline + Buscador */}
+      
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -472,9 +472,8 @@ export default function CalificacionesPage() {
         </div>
       )}
 
-      {/* ÁREA DE TRABAJO DIVIDIDA (SPLIT-WORKSPACE): TABLA COMPACTA + PANEL LATERAL */}
       <div className="split-workspace">
-        {/* PANEL PRINCIPAL: TABLA DINÁMICA DE ALTO ADAPTATIVO */}
+        
         <div ref={containerRef} className="workspace-main-panel flex flex-col justify-between">
           <div className="workspace-table-container flex-1 overflow-x-auto lg:overflow-y-hidden flex flex-col justify-between">
             <table className="compact-table min-w-[760px]">
@@ -613,7 +612,6 @@ export default function CalificacionesPage() {
             </table>
           </div>
 
-          {/* PAGINACIÓN TÁCTICA FIJA INFERIOR */}
           <div className="tactical-pagination">
             <div className="flex items-center gap-2">
               <span className="font-bold text-[var(--military-gold-primary)]">ALUMNOS:</span>
@@ -670,11 +668,10 @@ export default function CalificacionesPage() {
           </div>
         </div>
 
-        {/* PANEL LATERAL DERECHO: DOSSIER ACTIVO & ACCIÓN RÁPIDA */}
         <div className="workspace-side-panel">
           {alumnoSeleccionado ? (
             <div className="flex flex-col h-full gap-2.5">
-              {/* Encabezado del Alumno */}
+              
               <div className="flex items-center gap-2.5 pb-2 border-b border-[var(--border-subtle)]">
                 <div className="w-9 h-9 rounded bg-[var(--military-green-primary)] text-[var(--military-gold-primary)] font-bold font-mono text-sm flex items-center justify-center shrink-0 border border-[var(--border-accent)]">
                   {alumnoSeleccionado.estudiante.grado_militar ? (
@@ -707,7 +704,6 @@ export default function CalificacionesPage() {
                 </div>
               </div>
 
-              {/* Libro y Calificaciones en Tiempo Real */}
               {(() => {
                 const primerLibro = alumnoSeleccionado.libros_evaluados?.[0];
                 return (
@@ -745,7 +741,6 @@ export default function CalificacionesPage() {
                       </div>
                     </div>
 
-                    {/* Nota Final Prominente */}
                     <div className="p-2.5 rounded border border-[var(--border-accent)] bg-[var(--military-gold-subtle)] flex items-center justify-between">
                       <div>
                         <div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Nota Final Ponderada</div>
@@ -802,7 +797,6 @@ export default function CalificacionesPage() {
             </div>
           )}
 
-          {/* Estadísticas del Paralelo al pie del panel derecho */}
           <div className="pt-2 mt-auto border-t border-[var(--border-subtle)]">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-dim)] mb-1 font-mono">
               Balance del Curso
@@ -950,7 +944,6 @@ export default function CalificacionesPage() {
         </div>
       )}
 
-      {/* MODAL DE REPORTE INSTITUCIONAL: ACTA OFICIAL O BOLETÍN INDIVIDUAL */}
       <InstitutionalReportModal
         isOpen={reporteModo !== null}
         onClose={() => setReporteModo(null)}

@@ -191,11 +191,11 @@ export default function OfertaModalidades() {
   return (
     <section id="oferta-academica" className="relative py-16 sm:py-24 border-t border-[#D4D4D0] dark:border-[#242B27]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        {/* Encabezado Técnico */}
+        
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D4D4D0] dark:border-[#242B27] pb-4">
           <div className="space-y-1">
             <span className="text-xs font-mono font-bold tracking-widest text-[#D97706] dark:text-[#F59E0B] uppercase">
-              03 // OFERTA FORMATIVA Y MODALIDADES
+              03 
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-[#111312] dark:text-white font-display uppercase tracking-tight">
               Especificaciones Curriculares
@@ -207,7 +207,6 @@ export default function OfertaModalidades() {
           </p>
         </div>
 
-        {/* Selector de Pestañas Tipo Ficha Técnica */}
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 p-1.5 bg-[#EAE8E1]/60 dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27]">
           <button
             onClick={() => setTabActiva('INGLES')}
@@ -241,7 +240,6 @@ export default function OfertaModalidades() {
           </button>
         </div>
 
-        {/* Tabla / Hoja de Especificaciones Militares */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {programas.map((prog) => (
             <div
@@ -253,13 +251,13 @@ export default function OfertaModalidades() {
               }`}
             >
               <div className="space-y-4">
-                {/* Header del Programa */}
+                
                 <div className="flex items-center justify-between border-b border-[#D4D4D0] dark:border-[#242B27] pb-2 text-xs font-mono">
                   <span className="text-[#D97706] dark:text-[#F59E0B] font-bold">
                     CODE: {prog.codigo}
                   </span>
                   <span className="text-zinc-500 text-[10px]">
-                    CEDMIL // II-2026
+                    CEDMIL 
                   </span>
                 </div>
 
@@ -275,7 +273,6 @@ export default function OfertaModalidades() {
                   </p>
                 </div>
 
-                {/* Grid de Especificaciones */}
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#D4D4D0] dark:border-[#242B27] text-[11px] font-mono text-zinc-600 dark:text-zinc-400">
                   <div className="p-2 bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D4D4D0] dark:border-[#242B27]">
                     <span className="text-[9px] text-zinc-500 uppercase block">Carga Horaria</span>
@@ -287,7 +284,6 @@ export default function OfertaModalidades() {
                   </div>
                 </div>
 
-                {/* Modalidades Disponibles */}
                 <div className="space-y-1">
                   <span className="text-[10px] font-mono uppercase text-zinc-500 block">
                     Turnos y Modalidades:
@@ -305,7 +301,6 @@ export default function OfertaModalidades() {
                 </div>
               </div>
 
-              {/* Botón de Enlace a Inscripción */}
               <div className="mt-5 pt-3 border-t border-[#D4D4D0] dark:border-[#242B27]">
                 <a
                   href="#inscripciones"

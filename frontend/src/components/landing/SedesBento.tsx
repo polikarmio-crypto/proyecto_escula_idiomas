@@ -127,11 +127,11 @@ export default function SedesBento() {
   return (
     <section id="sedes" className="relative py-16 sm:py-24 border-t border-[#D4D4D0] dark:border-[#242B27]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        {/* Encabezado Técnico */}
+        
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D4D4D0] dark:border-[#242B27] pb-4">
           <div className="space-y-1">
             <span className="text-xs font-mono font-bold tracking-widest text-[#D97706] dark:text-[#F59E0B] uppercase">
-              02 // PRESENCIA TERRITORIAL
+              02 
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-[#111312] dark:text-white font-display uppercase tracking-tight">
               Red de 9 Sedes y Filiales en Bolivia
@@ -143,14 +143,13 @@ export default function SedesBento() {
           </p>
         </div>
 
-        {/* Bento Grid Interactivo con Hover y Opacity Shifting */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {SEDES_BOLIVIA.map((sede) => {
             const isHovered = hoveredId === sede.id;
             const isDimmed = hoveredId !== null && !isHovered;
 
             if (sede.isFeatured && sede.id === 1) {
-              // Sede Central La Paz (Tarjeta Grande 2 Columnas)
+              
               return (
                 <div
                   key={sede.id}
@@ -167,7 +166,6 @@ export default function SedesBento() {
                   <div className="hud-bracket-tl" />
                   <div className="hud-bracket-tr" />
 
-                  {/* Imagen de fondo con overlay adaptable */}
                   <div className="absolute inset-0 z-0">
                     <img
                       src={sede.imagen}
@@ -214,7 +212,7 @@ export default function SedesBento() {
             }
 
             if (sede.isFeatured && sede.id === 2) {
-              // Filial Cochabamba (Tarjeta con Imagen)
+              
               return (
                 <div
                   key={sede.id}
@@ -231,7 +229,6 @@ export default function SedesBento() {
                   <div className="hud-bracket-tl" />
                   <div className="hud-bracket-tr" />
 
-                  {/* Imagen de fondo */}
                   <div className="absolute inset-0 z-0">
                     <img
                       src={sede.imagen}
@@ -277,7 +274,6 @@ export default function SedesBento() {
               );
             }
 
-            // Sedes Estándar del Bento Grid
             return (
               <div
                 key={sede.id}
@@ -294,7 +290,7 @@ export default function SedesBento() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[11px] font-mono">
                     <span className="text-zinc-500 dark:text-zinc-400 uppercase font-semibold">
-                      FILIAL // {sede.departamento}
+                      FILIAL 
                     </span>
                     <span className="text-[10px] text-[#D97706] dark:text-[#F59E0B] font-mono font-medium">
                       {sede.coordenadas.split(' ')[0]}

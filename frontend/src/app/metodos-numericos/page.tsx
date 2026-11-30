@@ -40,7 +40,6 @@ interface EstudianteOpt {
   calificaciones?: CalificacionRegistro[];
 }
 
-// ── Thin SVG line chart ───────────────────────────────────────────────────────
 function SparkLine({
   series,
   color = '#10B981',
@@ -74,7 +73,6 @@ function SparkLine({
   const pts = series.map(toSvg);
   const polyline = pts.map((p) => `${p.sx},${p.sy}`).join(' ');
 
-  // Fill area
   const areaPoints = [
     `${pts[0].sx},${H}`,
     ...pts.map((p) => `${p.sx},${p.sy}`),
@@ -85,20 +83,20 @@ function SparkLine({
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-full" preserveAspectRatio="none">
-      {/* Gridlines */}
+      
       {[0.25, 0.5, 0.75].map((f) => (
         <line key={f} x1={pad} y1={H * f} x2={W - pad} y2={H * f}
           stroke="currentColor" strokeOpacity={0.1} strokeWidth={1} strokeDasharray="4 4" className="text-zinc-500" />
       ))}
-      {/* Area fill */}
+      
       <polygon points={areaPoints} fill={color} fillOpacity={0.08} />
-      {/* Main line */}
+      
       <polyline points={polyline} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-      {/* Data dots */}
+      
       {pts.map((p, i) => (
         <circle key={i} cx={p.sx} cy={p.sy} r={3} fill={color} stroke="white" strokeWidth={1.5} />
       ))}
-      {/* Forecast dot */}
+      
       {extraSvg && (
         <>
           <line x1={pts[pts.length - 1].sx} y1={pts[pts.length - 1].sy} x2={extraSvg.sx} y2={extraSvg.sy}
@@ -114,7 +112,6 @@ export default function MetodosNumericosPage() {
   const [tabActiva, setTabActiva] = useState<'PROYECCION' | 'CAPACIDAD' | 'VENTANILLAS' | 'MONITOREO'>('PROYECCION');
   const [reporteAbierto, setReporteAbierto] = useState(false);
 
-  // ── PROYECCIÓN ───────────────────────────────────────────────────────────────
   const SERIE_DEMANDA: PuntoDato[] = [
     { id: 1, x: 1, y: 45, etiqueta: 'Enero' },
     { id: 2, x: 2, y: 52, etiqueta: 'Febrero' },
@@ -150,7 +147,6 @@ export default function MetodosNumericosPage() {
     return { confiabilidad: Math.round(confiabilidad * 100), pronostico, promedio: Math.round(mediaY * 10) / 10, variabilidad: Math.round(Math.sqrt(varianzaError / Math.max(1, n - 2)) * 10) / 10, filas, m, b };
   }, [puntos, horizonteEstimacion]);
 
-  // ── VENTANILLAS ──────────────────────────────────────────────────────────────
   const [tasaEntrada, setTasaEntrada] = useState<number>(24);
   const [capacidadAtencion, setCapacidadAtencion] = useState<number>(30);
   const [numVentanillas, setNumVentanillas] = useState<number>(2);
@@ -166,7 +162,6 @@ export default function MetodosNumericosPage() {
     return { ocupacion, tiempoEsperaMin, personasEnEspera, capacidadTotal, balance: ocupacion < 80 ? 'FLUIDO' : ocupacion < 95 ? 'ALTO FLUJO' : 'SATURADO' };
   }, [tasaEntrada, capacidadAtencion, numVentanillas]);
 
-  // ── MONITOREO — API real ──────────────────────────────────────────────────────
   const [paralelos, setParalelos] = useState<ParaleloOpt[]>([]);
   const [estudiantesParalelo, setEstudiantesParalelo] = useState<EstudianteOpt[]>([]);
   const [idParaleloMon, setIdParaleloMon] = useState<string>('');
@@ -175,7 +170,6 @@ export default function MetodosNumericosPage() {
   const [loadingMon, setLoadingMon] = useState(false);
   const [errorMon, setErrorMon] = useState<string | null>(null);
 
-  // Fetch paralelos on mount
   useEffect(() => {
     fetch('/api/v1/paralelos')
       .then((r) => r.ok ? r.json() : null)
@@ -186,7 +180,6 @@ export default function MetodosNumericosPage() {
       .catch(() => {});
   }, []);
 
-  // Fetch students + their grades when paralelo changes
   const cargarEstudiantesParalelo = useCallback(async (idPar: string) => {
     if (!idPar) { setEstudiantesParalelo([]); setCalificacionesEstudiante([]); setIdEstudianteMon(''); return; }
     setLoadingMon(true); setErrorMon(null);
@@ -195,7 +188,7 @@ export default function MetodosNumericosPage() {
       const d = r.ok ? await r.json() : null;
       const list: EstudianteOpt[] = [];
       if (Array.isArray(d)) {
-        // group by student
+        
         const map = new Map<number, EstudianteOpt>();
         for (const row of d) {
           const id = row.id_estudiante;
@@ -216,7 +209,6 @@ export default function MetodosNumericosPage() {
 
   useEffect(() => { cargarEstudiantesParalelo(idParaleloMon); }, [idParaleloMon, cargarEstudiantesParalelo]);
 
-  // Load grades when student changes
   useEffect(() => {
     if (!idEstudianteMon) { setCalificacionesEstudiante([]); return; }
     const est = estudiantesParalelo.find((e) => String(e.id_estudiante) === idEstudianteMon);
@@ -241,7 +233,6 @@ export default function MetodosNumericosPage() {
     return { promedioActual: Math.round((sY / n) * 10) / 10, proyeccionExamenNivel, tendencia: pend < 0 ? 'Descendente' : 'Favorable', estado, pend: Math.round(pend * 100) / 100, inter: Math.round(inter * 100) / 100 };
   }, [calificacionesEstudiante]);
 
-  // ── REPORTE PDF — columnas y filas dinámicas según tab ───────────────────────
   const columnasPdf: ReportColumn<any>[] = useMemo(() => {
     if (tabActiva === 'PROYECCION') return [
       { key: 'etiqueta', label: 'Periodo' },
@@ -302,7 +293,6 @@ export default function MetodosNumericosPage() {
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
 
-      {/* ── FRANJA SUPERIOR COMPACTA ── */}
       <div className="strip-utility-bar">
         <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -312,7 +302,6 @@ export default function MetodosNumericosPage() {
 
           <div className="hidden sm:block h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
-          {/* Tabs */}
           <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] overflow-x-auto">
             {(['PROYECCION', 'CAPACIDAD', 'VENTANILLAS', 'MONITOREO'] as const).map((id) => {
               const labels: Record<string, string> = { PROYECCION: 'Demanda (Regresión)', CAPACIDAD: 'Capacidad Aulas', VENTANILLAS: 'Colas & Ventanillas', MONITOREO: 'Monitoreo Preventivo' };
@@ -328,7 +317,6 @@ export default function MetodosNumericosPage() {
             })}
           </div>
 
-          {/* Monitoreo selectors */}
           {tabActiva === 'MONITOREO' && (
             <>
               <div className="hidden sm:block h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
@@ -364,7 +352,7 @@ export default function MetodosNumericosPage() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {/* Reporte PDF button */}
+          
           <button
             onClick={() => setReporteAbierto(true)}
             className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] bg-[var(--bg-card)] border border-[var(--border-fine)] hover:border-[var(--color-accent)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors text-[11px] font-mono font-bold"
@@ -379,13 +367,11 @@ export default function MetodosNumericosPage() {
         </div>
       </div>
 
-      {/* ── ÁREA DE TRABAJO ── */}
       <div className="lg:flex-1 min-h-0 p-2 sm:p-2.5 lg:overflow-hidden flex flex-col gap-2.5">
 
-        {/* ═══ PROYECCIÓN ═══ */}
         {tabActiva === 'PROYECCION' && resultadoTendencia && (
           <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
-            {/* KPI strip */}
+            
             <div className="lg:h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
               <div className="grid grid-cols-2 md:grid-cols-4 lg:h-full divide-y sm:divide-y-0 divide-x divide-[var(--border-fine)]">
                 <div className="px-3 py-1 flex flex-col justify-between">
@@ -407,7 +393,6 @@ export default function MetodosNumericosPage() {
               </div>
             </div>
 
-            {/* Bento: params col-span-4 | chart col-span-8 */}
             <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
               <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col gap-3 shadow-xs">
                 <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider pb-2 border-b border-[var(--border-fine)] font-sans">Parámetros</h3>
@@ -433,7 +418,6 @@ export default function MetodosNumericosPage() {
                   <span className="text-[10px] font-mono text-[var(--text-muted)]">N={resultadoTendencia.filas.length} Muestras</span>
                 </div>
 
-                {/* SVG chart */}
                 <div className="flex-1 min-h-0 py-2" style={{ minHeight: 80 }}>
                   <SparkLine
                     series={puntos.map((p) => ({ x: p.x, y: p.y }))}
@@ -476,10 +460,9 @@ export default function MetodosNumericosPage() {
           </div>
         )}
 
-        {/* ═══ CAPACIDAD ═══ */}
         {tabActiva === 'CAPACIDAD' && (
           <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
-            {/* KPI cards */}
+            
             <div className="col-span-12 lg:col-span-5 flex flex-col gap-2.5">
               {[
                 { label: 'Aforo Normativo', value: '30 Plazas', desc: 'Capacidad máxima establecida por aula física.', badge: 'NORMATIVA MILITAR', color: 'text-[var(--text-main)]' },
@@ -497,7 +480,6 @@ export default function MetodosNumericosPage() {
               ))}
             </div>
 
-            {/* Chart panel */}
             <div className="col-span-12 lg:col-span-7 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col shadow-xs lg:overflow-hidden">
               <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
                 <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider font-sans">Distribución de Plazas por Umbral</h3>
@@ -527,10 +509,9 @@ export default function MetodosNumericosPage() {
           </div>
         )}
 
-        {/* ═══ VENTANILLAS ═══ */}
         {tabActiva === 'VENTANILLAS' && (
           <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
-            {/* KPI strip */}
+            
             <div className="lg:h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
               <div className="grid grid-cols-2 md:grid-cols-4 lg:h-full divide-y sm:divide-y-0 divide-x divide-[var(--border-fine)]">
                 <div className="px-3 py-1 flex flex-col justify-between"><span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Ocupación</span><p className="text-xl font-black font-mono text-amber-500 tabular-nums">{flujoAtencion.ocupacion}%</p></div>
@@ -540,7 +521,6 @@ export default function MetodosNumericosPage() {
               </div>
             </div>
 
-            {/* Bento: params + chart */}
             <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
               <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col gap-3 shadow-xs">
                 <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider pb-2 border-b border-[var(--border-fine)] font-sans">Simulación M/M/s</h3>
@@ -564,7 +544,7 @@ export default function MetodosNumericosPage() {
               <div className="col-span-12 lg:col-span-8 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col shadow-xs lg:overflow-hidden">
                 <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider pb-2 border-b border-[var(--border-fine)] font-sans shrink-0">Telemetría de Ocupación del Sistema</h3>
                 <div className="flex-1 min-h-0 flex flex-col justify-center gap-5 py-4">
-                  {/* Gauge-like bars */}
+                  
                   {[
                     { label: 'Nivel de Ocupación', pct: flujoAtencion.ocupacion, color: flujoAtencion.ocupacion > 90 ? '#EF4444' : flujoAtencion.ocupacion > 70 ? '#F59E0B' : '#10B981' },
                     { label: 'Eficiencia (100 − cola/λ)', pct: Math.max(0, 100 - Math.round((flujoAtencion.personasEnEspera / Math.max(1, tasaEntrada)) * 100)), color: '#6366F1' },
@@ -589,10 +569,9 @@ export default function MetodosNumericosPage() {
           </div>
         )}
 
-        {/* ═══ MONITOREO ═══ */}
         {tabActiva === 'MONITOREO' && (
           <div className="lg:flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
-            {/* KPI strip — only when student selected */}
+            
             {monitoreoEstudiante && (
               <div className="lg:h-14 shrink-0 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)] shadow-xs lg:overflow-hidden">
                 <div className="grid grid-cols-1 md:grid-cols-3 lg:h-full divide-y md:divide-y-0 md:divide-x divide-[var(--border-fine)]">
@@ -614,7 +593,6 @@ export default function MetodosNumericosPage() {
               </div>
             )}
 
-            {/* Bento: notas + chart */}
             <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
               <div className="col-span-12 lg:col-span-5 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col shadow-xs lg:overflow-hidden">
                 <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider pb-2 border-b border-[var(--border-fine)] font-sans shrink-0">
@@ -704,7 +682,6 @@ export default function MetodosNumericosPage() {
         )}
       </div>
 
-      {/* ── REPORTE PDF MODAL ── */}
       <InstitutionalReportModal
         isOpen={reporteAbierto}
         onClose={() => setReporteAbierto(false)}

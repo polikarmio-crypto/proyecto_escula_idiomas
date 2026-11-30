@@ -32,10 +32,6 @@ class ReporteController extends Controller
         ];
     }
 
-    /**
-     * GET /api/v1/reportes/calificaciones
-     * Acta Oficial de Calificaciones por Paralelo o Boletín Individual de Estudiante.
-     */
     public function calificaciones(Request $request): JsonResponse
     {
         $mejores = CalificacionController::obtenerMejoresPorIdioma();
@@ -188,9 +184,6 @@ class ReporteController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/reportes/estudiantes
-     */
     public function estudiantes(Request $request): JsonResponse
     {
         if ($request->filled('id_estudiante')) {
@@ -282,9 +275,6 @@ class ReporteController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/reportes/docentes
-     */
     public function docentes(): JsonResponse
     {
         $docentes = Docente::where('estado_docente', '!=', 'Inactivo')
@@ -329,9 +319,6 @@ class ReporteController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/reportes/cajas
-     */
     public function cajas(Request $request): JsonResponse
     {
         if ($request->filled('id_pago')) {
@@ -390,9 +377,6 @@ class ReporteController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/reportes/almacen
-     */
     public function almacen(): JsonResponse
     {
         $items = AlmacenLibro::where('estado_almacen', '!=', 'Inactivo')
@@ -435,9 +419,6 @@ class ReporteController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/reportes/paralelos
-     */
     public function paralelos(): JsonResponse
     {
         $lista = Paralelo::with(['nivel.programa.idioma', 'aula', 'horario', 'modalidad', 'docenteActual.docente'])
@@ -474,9 +455,6 @@ class ReporteController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/v1/reportes/logs
-     */
     public function logs(Request $request): JsonResponse
     {
         $logs = LogAuditoria::with('usuario:id_usuario,nombre_usuario,rol_usuario')

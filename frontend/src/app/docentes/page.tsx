@@ -37,7 +37,6 @@ export default function DocentesPage() {
   const { esJefeAcademico, esAdmin, rolConfig } = useAuthRole();
   const puedeAdministrar = esJefeAcademico || esAdmin;
 
-  // Filas de 1 línea -> altura fija garantizada 44px con margen -12px
   const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 44, minItems: 4, maxItems: 25 });
 
   const [loading, setLoading] = useState(true);
@@ -432,7 +431,7 @@ export default function DocentesPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden">
-      {/* Strip Utility Bar */}
+      
       <div className="strip-utility-bar flex-wrap" style={{ height: 'auto', minHeight: '44px', flexShrink: 0, padding: '0.35rem 0.75rem', gap: '0.5rem' }}>
         <div className="flex items-center gap-1.5 text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
           <GraduationCap className="w-3.5 h-3.5" style={{ color: 'var(--color-accent)' }} />
@@ -534,9 +533,8 @@ export default function DocentesPage() {
         </div>
       )}
 
-      {/* Split Workspace */}
       <div className="split-workspace" style={{ flex: 1, minHeight: 0 }}>
-        {/* Panel Izquierdo: Tabla compacta */}
+        
         <div ref={containerRef} className="workspace-main-panel">
           <div className="workspace-table-container overflow-x-auto lg:overflow-y-hidden">
             <table className="compact-table w-full min-w-[600px]">
@@ -614,7 +612,7 @@ export default function DocentesPage() {
               </tbody>
             </table>
           </div>
-          {/* Tactical Pagination */}
+          
           <div className="tactical-pagination">
             <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
               Pág. {page} / {totalPages} &bull; {docentesFiltrados.length} registros
@@ -658,7 +656,6 @@ export default function DocentesPage() {
           </div>
         </div>
 
-        {/* Panel Derecho: Dossier del docente */}
         <div className="workspace-side-panel p-3 space-y-3" style={{ background: 'var(--bg-surface)' }}>
           {docenteDetalleSeleccionado ? (() => {
             const doc = docenteDetalleSeleccionado;
@@ -669,7 +666,7 @@ export default function DocentesPage() {
             );
             return (
               <>
-                {/* Header */}
+                
                 <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--border-fine)' }}>
                   <div>
                     <p className="font-black text-sm" style={{ color: 'var(--text-main)' }}>{doc.nombre_completo}</p>
@@ -680,7 +677,6 @@ export default function DocentesPage() {
                   </span>
                 </div>
 
-                {/* Alerta de rotación */}
                 {alertaDoc && (
                   <div className="flex items-center gap-2 p-2 rounded-[2px] text-xs border" style={{ background: '#451a0330', borderColor: '#f59e0b40', color: '#f59e0b' }}>
                     <AlertTriangle className="w-4 h-4 flex-shrink-0" />
@@ -688,7 +684,6 @@ export default function DocentesPage() {
                   </div>
                 )}
 
-                {/* Stats */}
                 <div className="grid grid-cols-2 gap-1.5">
                   <div className="p-2 rounded-[2px] text-center border" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-fine)' }}>
                     <p className="font-black font-mono text-base" style={{ color: 'var(--text-main)' }}>{doc.dias_en_aula}</p>
@@ -700,7 +695,6 @@ export default function DocentesPage() {
                   </div>
                 </div>
 
-                {/* Contacto */}
                 <div className="space-y-1.5 text-xs border-t pt-2" style={{ borderColor: 'var(--border-fine)' }}>
                   <p className="text-[10px] uppercase font-bold" style={{ color: 'var(--text-muted)' }}>Contacto</p>
                   {doc.telefono && (
@@ -717,7 +711,6 @@ export default function DocentesPage() {
                   )}
                 </div>
 
-                {/* Idiomas */}
                 <div className="space-y-1.5 border-t pt-2" style={{ borderColor: 'var(--border-fine)' }}>
                   <p className="text-[10px] uppercase font-bold" style={{ color: 'var(--text-muted)' }}>Idiomas Habilitados</p>
                   <div className="flex flex-wrap gap-1">
@@ -730,7 +723,6 @@ export default function DocentesPage() {
                   </div>
                 </div>
 
-                {/* Paralelo actual */}
                 {doc.paralelo_actual && (
                   <div className="border-t pt-2" style={{ borderColor: 'var(--border-fine)' }}>
                     <p className="text-[10px] uppercase font-bold mb-1" style={{ color: 'var(--text-muted)' }}>Paralelo Actual</p>
@@ -738,7 +730,6 @@ export default function DocentesPage() {
                   </div>
                 )}
 
-                {/* Acciones */}
                 <div className="space-y-1.5 border-t pt-2" style={{ borderColor: 'var(--border-fine)' }}>
                   <button
                     onClick={() => abrirModalEditar(doc)}
@@ -1127,7 +1118,6 @@ export default function DocentesPage() {
         </div>
       )}
 
-      {/* Modal Confirmación de Baja Lógica del Docente */}
       <ConfirmBajaModal
         open={Boolean(modalBajaDocente)}
         onClose={() => setModalBajaDocente(null)}
@@ -1142,7 +1132,6 @@ export default function DocentesPage() {
         labelBoton="Confirmar"
       />
 
-      {/* Modal Confirmación de Baja Física Definitiva del Docente */}
       <ConfirmBajaModal
         open={Boolean(modalEliminarFisicoDocente)}
         onClose={() => setModalEliminarFisicoDocente(null)}
@@ -1154,7 +1143,6 @@ export default function DocentesPage() {
         labelBoton="Sí, Eliminar Definitivamente"
       />
 
-      {/* Modal Reporte Institucional de Planta Docente */}
       <InstitutionalReportModal
         isOpen={modalReporte}
         onClose={() => setModalReporte(false)}

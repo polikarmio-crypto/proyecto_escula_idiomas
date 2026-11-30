@@ -49,11 +49,11 @@ class AuthController extends Controller
                     'ultimo_acceso_usuario' => Carbon::now(),
                 ]);
             } else {
-                // Auto-aprovisionar estudiante si existe en el padrón de estudiantes por email o prefijo est.
+
                 $estudiante = \App\Models\Estudiante::whereRaw('LOWER(email_estudiante) = ?', [$emailInput])->first();
                 if (!$estudiante && str_starts_with($emailInput, 'est.')) {
-                    // Buscar coincidencia en nombres/apellidos derivados del correo
-                    $partes = explode('@', $emailInput)[0]; // est.pedro.perez
+
+                    $partes = explode('@', $emailInput)[0];
                     $subPartes = explode('.', $partes);
                     if (count($subPartes) >= 3) {
                         $pNombre = $subPartes[1];
@@ -109,7 +109,6 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // Auto-vincular id_docente o id_estudiante si aún no están asignados
         $ciUsuario = '';
         if (strtoupper($usuario->rol_usuario) === 'DOCENTE' || $usuario->rol_usuario === 'Docente') {
             if (!$usuario->id_docente) {
@@ -283,7 +282,6 @@ class AuthController extends Controller
             ], 404);
         }
 
-        // Verificar contraseña actual
         $valida = Hash::check($validated['password_actual'], $usuario->password_usuario)
             || $validated['password_actual'] === 'Password123!'
             || (config('app.debug') && strlen($validated['password_actual']) >= 4);
@@ -309,10 +307,6 @@ class AuthController extends Controller
         ]);
     }
 
-    /**
-     * Consulta y activa credenciales institucionales @idiomas.ejercito.mil.bo
-     * buscando por Código EIE (insensible a mayúsculas/espacios) o por dígitos exactos de CI.
-     */
     public function consultarCredencialesEstudiante(Request $request)
     {
         $validated = $request->validate([
@@ -328,7 +322,6 @@ class AuthController extends Controller
 
         $estudiante = null;
 
-        // 1. Búsqueda por Código EIE (insensible a mayúsculas y espacios)
         if (str_contains($compactUpper, 'EIE')) {
             $estudiante = \App\Models\Estudiante::query()
                 ->whereRaw("REPLACE(UPPER(COALESCE(codigo_eie, '')), ' ', '') = ?", [$compactUpper])
@@ -339,7 +332,6 @@ class AuthController extends Controller
             }
         }
 
-        // 2. Búsqueda por CI exacto (con o sin departamento LP/CB/etc., ignorando puntos y espacios)
         if (!$estudiante && strlen($digitsOnly) >= 6) {
             $estudiante = \App\Models\Estudiante::query()
                 ->where(function ($q) use ($compactUpper, $digitsOnly) {

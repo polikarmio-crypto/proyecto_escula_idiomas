@@ -84,11 +84,11 @@ export default function CorreoInstitucional() {
   return (
     <section id="correo-institucional" className="relative py-16 sm:py-24 border-t border-[#D4D4D0] dark:border-[#242B27]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        {/* Encabezado Técnico */}
+        
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D4D4D0] dark:border-[#242B27] pb-4">
           <div className="space-y-1">
             <span className="text-xs font-mono font-bold tracking-widest text-[#D97706] dark:text-[#F59E0B] uppercase">
-              05 // TELEMETRÍA Y CREDENCIALES
+              05 
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-[#111312] dark:text-white font-display uppercase tracking-tight">
               Correo Institucional Google Workspace
@@ -101,7 +101,6 @@ export default function CorreoInstitucional() {
           </p>
         </div>
 
-        {/* Contenedor Táctico */}
         <div className="relative bg-white dark:bg-[#121614] border border-[#D4D4D0] dark:border-[#242B27] p-6 sm:p-10 max-w-3xl mx-auto shadow-sm">
           <div className="hud-bracket-tl" />
           <div className="hud-bracket-tr" />
@@ -146,7 +145,6 @@ export default function CorreoInstitucional() {
             )}
           </form>
 
-          {/* Resultado de Credenciales Emitidas */}
           {resultado && (
             <div className="mt-8 p-6 bg-[#F4F3EF] dark:bg-[#0A0C0B] border border-[#D97706]/70 dark:border-[#F59E0B]/60 space-y-5 animate-solemn-fade">
               <div className="flex items-center justify-between border-b border-[#D4D4D0] dark:border-[#242B27] pb-3">
@@ -191,14 +189,12 @@ export default function CorreoInstitucional() {
                 </div>
               </div>
 
-              {/* Instrucciones de Acceso */}
               <div className="p-3 bg-white/80 dark:bg-[#121614]/80 border border-[#D4D4D0] dark:border-[#242B27] text-[11px] font-mono text-zinc-600 dark:text-zinc-400 space-y-1">
                 <p className="text-[#111312] dark:text-zinc-300 font-bold">Pasos para ingresar:</p>
                 <p>1. Ingrese a <span className="text-[#111312] dark:text-white font-semibold">mail.google.com</span> con la dirección de correo indicada.</p>
                 <p>2. Escriba la contraseña temporal y configure su nueva clave personal.</p>
               </div>
 
-              {/* Botones de Acción */}
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2 font-mono text-xs">
                 <button
                   onClick={copiarCredenciales}

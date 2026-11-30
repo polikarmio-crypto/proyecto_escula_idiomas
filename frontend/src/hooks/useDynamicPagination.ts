@@ -5,18 +5,12 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface UseDynamicPaginationOptions {
-  rowHeight?: number;      // Altura fija garantizada por fila (44px para 1 línea, 56px para 2 líneas)
-  minItems?: number;       // Mínimo seguro de filas por página (default: 4)
-  maxItems?: number;       // Máximo de filas por página (default: 25)
-  reservedHeight?: number; // Respaldo de altura para thead + paginación (default: 84)
+  rowHeight?: number;      
+  minItems?: number;       
+  maxItems?: number;       
+  reservedHeight?: number; 
 }
 
-/**
- * useDynamicPagination
- * Calcula dinámicamente el número exacto de filas (pageSize) que caben en el contenedor
- * midiendo la altura disponible real menos thead y paginación, dividida por la altura fija
- * garantizada de fila con un margen de seguridad estricto de 12px.
- */
 export function useDynamicPagination(options: UseDynamicPaginationOptions = {}) {
   const {
     rowHeight = 56,
@@ -56,7 +50,7 @@ export function useDynamicPagination(options: UseDynamicPaginationOptions = {}) 
       let availableBodyHeight = 0;
 
       if (tableContainer && tableContainer !== container && tableContainer.clientHeight > 0) {
-        // Flexbox ya descontó footer de paginación y barras superiores del alto de .workspace-table-container
+        
         availableBodyHeight = Math.max(0, tableContainer.clientHeight - theadHeight);
       } else {
         const paginationBar = container.querySelector('.tactical-pagination, [class*="pagination"]') as HTMLElement | null;
@@ -71,13 +65,12 @@ export function useDynamicPagination(options: UseDynamicPaginationOptions = {}) 
       let effectiveRowHeight = rowHeight;
       if (firstRow) {
         const renderedHeight = Math.ceil(firstRow.getBoundingClientRect().height);
-        // Solo incrementar si accesibilidad/fuente grande hace la fila más alta que rowHeight
+        
         if (renderedHeight > rowHeight) {
           effectiveRowHeight = renderedHeight;
         }
       }
 
-      // Margen de seguridad estricto de 12px para impedir que la última fila se recorte
       const safeBody = Math.max(0, availableBodyHeight - 12);
       const safePageSize = Math.max(
         minItems,
@@ -124,7 +117,6 @@ export function useDynamicPagination(options: UseDynamicPaginationOptions = {}) 
         syncObservers();
       }
 
-      // Recalcular si cambia la sub-estructura interna (ej. cambio de pestaña o carga inicial de <table>)
       let mutationObserver: MutationObserver | null = null;
       if (typeof MutationObserver !== 'undefined') {
         mutationObserver = new MutationObserver(() => {

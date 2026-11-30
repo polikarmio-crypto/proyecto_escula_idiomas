@@ -119,7 +119,7 @@ export default function DatabaseBackupsPanel() {
 
   return (
     <div className="h-full min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* Cabecera e Info de Programación */}
+      
       <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 shrink-0 space-y-2.5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-fine)]">
           <div className="flex items-center gap-2">
@@ -166,7 +166,6 @@ export default function DatabaseBackupsPanel() {
           </div>
         </div>
 
-        {/* Tarjetas compactas de estado */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
           <div className="bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded-[2px] p-2">
             <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-[var(--text-muted)] font-bold">
@@ -226,7 +225,6 @@ export default function DatabaseBackupsPanel() {
         )}
       </div>
 
-      {/* Tabla de historial .sql */}
       <div className="flex-1 min-h-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] flex flex-col overflow-hidden shadow-xs">
         <div className="px-3 py-2 border-b border-[var(--border-fine)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0">
           <span className="text-[11px] font-mono font-bold uppercase text-[var(--text-main)]">

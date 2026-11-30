@@ -61,7 +61,7 @@ class InscripcionController extends Controller
         }
 
         $perPage = min(max((int) $request->get('per_page', 20), 1), 200);
-        // Orden determinista con desempate por PK indexada
+
         $inscripciones = $query
             ->orderByDesc('fecha_inscripcion')
             ->orderByDesc('id_inscripcion')

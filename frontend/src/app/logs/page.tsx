@@ -411,7 +411,7 @@ export default function LogsViewerPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
-      {/* Toast de notificación */}
+      
       {toastMessage && (
         <div className="fixed bottom-4 right-4 z-50 bg-[var(--bg-card)] border border-[var(--color-accent)] text-[var(--text-main)] px-4 py-2.5 rounded-[2px] shadow-xl flex items-center space-x-2 text-xs font-mono">
           <Activity className="w-3.5 h-3.5 text-[var(--color-accent)] animate-pulse" />
@@ -419,7 +419,6 @@ export default function LogsViewerPage() {
         </div>
       )}
 
-      {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -429,7 +428,6 @@ export default function LogsViewerPage() {
 
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
-          {/* Selector de Pestañas Superiores */}
           <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)] shrink-0">
             <button
               type="button"
@@ -583,7 +581,7 @@ export default function LogsViewerPage() {
         </div>
       ) : activeTab === 'bajas' ? (
         <>
-          {/* FILTRO DE MÓDULOS + BUSCADOR DE BAJAS */}
+          
           <div className="shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-fine)] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
             <div className="flex items-center gap-1.5 overflow-x-auto">
               <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold mr-1">
@@ -629,7 +627,6 @@ export default function LogsViewerPage() {
             </div>
           </div>
 
-          {/* TABLA DE REGISTROS DADOS DE BAJA / REACTIVACIÓN */}
           <div className="lg:flex-1 min-h-0 p-2 lg:overflow-hidden flex flex-col">
             <div className="lg:flex-1 min-h-0 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] flex flex-col lg:overflow-hidden shadow-xs">
               <div className="flex-1 min-h-0 overflow-x-auto lg:overflow-y-auto">
@@ -712,7 +709,6 @@ export default function LogsViewerPage() {
       ) : (
         <>
 
-      {/* 2. CINTA DE FILTRO DE NIVELES (34px) */}
       <div className="h-9 shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-fine)] px-3 flex items-center justify-between text-xs font-mono overflow-x-auto">
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold mr-1">
@@ -746,9 +742,8 @@ export default function LogsViewerPage() {
         </div>
       </div>
 
-      {/* 3. CONSOLA DE AUDITORÍA DIVIDIDA (100% CERO SCROLL EXTERNO EN ESCRITORIO) */}
       <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2 p-2 lg:overflow-hidden">
-        {/* Panel Izquierdo (3 cols): Árbol de Carpetas y Archivos */}
+        
         <div className="col-span-12 lg:col-span-3 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1 font-sans">
@@ -758,7 +753,6 @@ export default function LogsViewerPage() {
             <span className="text-[9.5px] font-mono text-[var(--text-muted)]">LOGS</span>
           </div>
 
-          {/* Lista de Carpetas con scroll interno */}
           <div className="flex-1 min-h-0 overflow-y-auto space-y-1 my-1.5 pr-1">
             {folders.map((folder) => {
               const isSelected = selectedFolder === folder.id;
@@ -785,7 +779,6 @@ export default function LogsViewerPage() {
             })}
           </div>
 
-          {/* Selector de Archivo Específico en el Pie */}
           <div className="pt-2 border-t border-[var(--border-fine)] shrink-0">
             <label className="text-[10px] font-mono text-[var(--text-muted)] block mb-1 uppercase font-bold">
               Archivo Activo:
@@ -811,9 +804,8 @@ export default function LogsViewerPage() {
           </div>
         </div>
 
-        {/* Panel Derecho (9 cols): Barra de Búsqueda + Lista de Entradas de Log */}
         <div className="col-span-12 lg:col-span-9 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2 flex flex-col justify-between shadow-xs lg:overflow-hidden">
-          {/* Barra Superior con Buscador */}
+          
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-fine)] shrink-0">
             <div className="relative flex-1 max-w-md">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -846,7 +838,6 @@ export default function LogsViewerPage() {
             </div>
           </div>
 
-          {/* Consola de Registros con Scroll Interno */}
           <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[var(--border-fine)] font-mono text-xs my-1 pr-1">
             {loadingEntries ? (
               <div className="p-12 text-center text-[var(--text-muted)] space-y-2">
@@ -939,7 +930,6 @@ export default function LogsViewerPage() {
             )}
           </div>
 
-          {/* Barra de Paginación Fija Inferior */}
           <div className="tactical-pagination shrink-0">
             <span className="font-mono text-xs">
               PÁGINA {page} DE {totalPages} ({filteredEntries} EVENTOS)
@@ -969,7 +959,6 @@ export default function LogsViewerPage() {
         </>
       )}
 
-      {/* Modal de Purga */}
       {showPurgeModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[3px] max-w-md w-full p-5 shadow-2xl space-y-3">
@@ -993,7 +982,7 @@ export default function LogsViewerPage() {
           </div>
         </div>
       )}
-      {/* Modal Reporte Institucional de Bitácora / Bajas Lógicas */}
+      
       <InstitutionalReportModal
         isOpen={modalReporte}
         onClose={() => setModalReporte(false)}

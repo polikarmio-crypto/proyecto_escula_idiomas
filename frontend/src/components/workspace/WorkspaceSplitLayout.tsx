@@ -21,10 +21,6 @@ export interface TableSkeletonRowsProps {
   rowHeight?: 44 | 56 | 60;
 }
 
-/**
- * Filas skeleton inmediatas (<50ms) con la misma altura fija garantizada de fila
- * para evitar saltos visuales mientras llega el JSON del servidor.
- */
 export function TableSkeletonRows({ rows = 8, columns, rowHeight = 56 }: TableSkeletonRowsProps) {
   const heightClass =
     rowHeight === 44
@@ -71,7 +67,7 @@ export interface PaginationConfig {
 }
 
 export interface WorkspaceSplitLayoutProps {
-  // Toolbar Superior
+  
   title: string;
   subtitle?: string;
   metrics?: MetricItem[];
@@ -86,14 +82,12 @@ export interface WorkspaceSplitLayoutProps {
   isLoading?: boolean;
   extraActions?: React.ReactNode;
 
-  // Panel Izquierdo: Tabla y Paginación
   tableContent: React.ReactNode;
   pagination?: PaginationConfig;
   rowHeight?: 44 | 56;
   onPageSizeChange?: (pageSize: number) => void;
   skeletonColumns?: number;
 
-  // Panel Derecho: Inspector Contextual
   inspectorTitle?: string;
   inspectorSubtitle?: string;
   inspectorContent?: React.ReactNode;
@@ -134,21 +128,18 @@ export default function WorkspaceSplitLayout({
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [subtabPulse, setSubtabPulse] = useState(false);
 
-  // Abrir automáticamente el drawer en móvil/tablet al entrar en modo edición/creación
   useEffect(() => {
     if (isEditing) {
       setMobileInspectorOpen(true);
     }
   }, [isEditing]);
 
-  // Pulso ligero (220ms) de barra superior 2px al cambiar búsqueda o página interna
   useEffect(() => {
     setSubtabPulse(true);
     const t = setTimeout(() => setSubtabPulse(false), 220);
     return () => clearTimeout(t);
   }, [searchQuery, pagination?.currentPage]);
 
-  // Medición exacta del contenedor menos thead y footer de paginación con margen -12px
   const { pageSize: measuredPageSize, containerRef } = useDynamicPagination({
     rowHeight,
     minItems: 4,
@@ -163,7 +154,6 @@ export default function WorkspaceSplitLayout({
 
   const effectivePageSize = pagination?.pageSize || measuredPageSize;
 
-  // Cálculo de rango de elementos en la página actual
   const startItem = pagination
     ? Math.min((pagination.currentPage - 1) * effectivePageSize + 1, pagination.totalItems)
     : 0;
@@ -173,9 +163,9 @@ export default function WorkspaceSplitLayout({
 
   return (
     <div className="min-h-0 lg:h-full w-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)] font-sans">
-      {/* ── Toolbar Superior Responsiva (48px en desktop, wrap en <lg) ── */}
+      
       <header className="min-h-[48px] lg:h-12 lg:max-h-[48px] bg-white dark:bg-[#121614] border-b border-[#D4D4D0] dark:border-[#242B27] px-3 sm:px-4 py-2 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 sm:gap-3 shrink-0 z-10 shadow-xs">
-        {/* Título y Métricas Clave en Línea */}
+        
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <span className="w-2 h-2 rounded-none bg-[#D97706] dark:bg-[#F59E0B]" />
@@ -184,7 +174,6 @@ export default function WorkspaceSplitLayout({
             </h1>
           </div>
 
-          {/* Métricas Compactas en Línea */}
           {metrics.length > 0 && (
             <div className="hidden xl:flex items-center gap-3 pl-3 border-l border-[#D4D4D0] dark:border-[#242B27] text-xs font-mono">
               {metrics.map((m, idx) => (
@@ -202,9 +191,8 @@ export default function WorkspaceSplitLayout({
           )}
         </div>
 
-        {/* Buscador Rápido, Filtros y Acciones */}
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto justify-end">
-          {/* Input de Búsqueda Instantánea */}
+          
           {onSearchChange !== undefined && (
             <div className="relative flex-1 min-w-[140px] sm:flex-initial sm:w-52">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
@@ -218,12 +206,10 @@ export default function WorkspaceSplitLayout({
             </div>
           )}
 
-          {/* Filtros Personalizados del Módulo */}
           {filterControls && (
             <div className="flex flex-wrap items-center gap-1.5">{filterControls}</div>
           )}
 
-          {/* Botón de Recarga / Refresco */}
           {onRefresh && (
             <button
               onClick={onRefresh}
@@ -235,10 +221,8 @@ export default function WorkspaceSplitLayout({
             </button>
           )}
 
-          {/* Acciones Adicionales */}
           {extraActions}
 
-          {/* Botón Principal + Nuevo */}
           {onNew && (
             <button
               onClick={() => {
@@ -255,15 +239,14 @@ export default function WorkspaceSplitLayout({
         </div>
       </header>
 
-      {/* ── Cuerpo Dividido (Master-Detail Grid 12 Columnas) ───────── */}
       <div className="flex-1 grid grid-cols-12 min-h-0 lg:overflow-hidden relative">
         <TacticalSubtabProgressBar active={Boolean(isRefreshing || isLoading || subtabPulse)} />
-        {/* Panel Izquierdo — Tabla Paginada (12 cols en <lg, 8 cols en Desktop) */}
+        
         <div
           ref={containerRef}
           className="col-span-12 lg:col-span-8 flex flex-col justify-between min-h-0 lg:overflow-hidden lg:border-r border-[#D4D4D0] dark:border-[#242B27] bg-[var(--bg-base)]"
         >
-          {/* Contenedor con scroll horizontal limpio en móvil/tablet */}
+          
           <div
             onClickCapture={() => {
               if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -292,10 +275,9 @@ export default function WorkspaceSplitLayout({
             )}
           </div>
 
-          {/* Barra de Paginación Responsiva */}
           {pagination && (
             <div className="tactical-pagination min-h-[44px] lg:h-11 lg:max-h-[44px] bg-white dark:bg-[#121614] border-t border-[#D4D4D0] dark:border-[#242B27] px-2.5 sm:px-4 py-1.5 lg:py-0 flex flex-wrap items-center justify-between gap-2 text-xs font-mono shrink-0">
-              {/* Contador de Registros */}
+              
               <div className="text-zinc-600 dark:text-zinc-400 text-[11px] tabular-nums">
                 <span className="hidden sm:inline">Mostrando </span>
                 <strong className="text-[#111312] dark:text-white">
@@ -315,7 +297,6 @@ export default function WorkspaceSplitLayout({
                   </button>
                 )}
 
-                {/* Botones de Navegación de Página */}
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => pagination.onPageChange(1)}
@@ -360,7 +341,6 @@ export default function WorkspaceSplitLayout({
           )}
         </div>
 
-        {/* Panel Derecho — Inspector Contextual (4 Cols fijo en Desktop; Drawer/Modal en <lg) */}
         <div
           className={`${
             mobileInspectorOpen && (hasSelection || isEditing)
@@ -377,7 +357,7 @@ export default function WorkspaceSplitLayout({
             onClick={(e) => e.stopPropagation()}
             className="w-full max-h-[88dvh] sm:max-w-lg lg:max-w-none lg:max-h-none lg:h-full flex flex-col min-h-0 overflow-hidden bg-white dark:bg-[#121614] border-t sm:border lg:border-t-0 lg:border-0 border-[#D4D4D0] dark:border-[#242B27] rounded-t-xl sm:rounded-lg lg:rounded-none shadow-2xl lg:shadow-none"
           >
-            {/* Header del Inspector */}
+            
             <div className="p-3 border-b border-[#D4D4D0] dark:border-[#242B27] flex items-center justify-between shrink-0 bg-[#F4F3EF]/60 dark:bg-[#0D100F]">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-1.5 h-1.5 bg-[#D97706] dark:bg-[#F59E0B]" />
@@ -409,7 +389,6 @@ export default function WorkspaceSplitLayout({
               )}
             </div>
 
-            {/* Cuerpo del Inspector */}
             <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4">
               {hasSelection || isEditing ? (
                 inspectorContent
@@ -430,7 +409,6 @@ export default function WorkspaceSplitLayout({
               )}
             </div>
 
-            {/* Barra de Acciones del Inspector (Fija abajo) */}
             {(hasSelection || isEditing) && inspectorActions && (
               <div className="p-3 border-t border-[#D4D4D0] dark:border-[#242B27] bg-[#F4F3EF]/50 dark:bg-[#0D100F] shrink-0">
                 {inspectorActions}

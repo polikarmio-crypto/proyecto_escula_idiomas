@@ -67,7 +67,6 @@ export default function EstructuraAcademicaPage() {
   } | null>(null);
   const [procesandoBaja, setProcesandoBaja] = useState(false);
 
-  // Gestión Académica, Apertura (Automática/Manual) y Visor Histórico Solo-Lectura
   const [gestiones, setGestiones] = useState<GestionInfo[]>([]);
   const [anioActualServer, setAnioActualServer] = useState<number>(new Date().getFullYear());
   const [anioMaximoServer, setAnioMaximoServer] = useState<number>(new Date().getFullYear() + 1);
@@ -395,7 +394,7 @@ export default function EstructuraAcademicaPage() {
 
   return (
     <div className="min-h-0 lg:h-full flex flex-col lg:overflow-hidden bg-[var(--bg-base)] text-[var(--text-main)]">
-      {/* 1. FRANJA SUPERIOR COMPACTA (44px) */}
+      
       <div className="strip-utility-bar">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--military-green-subtle)] border border-[var(--border-accent)] text-[var(--military-green-primary)] dark:text-[var(--military-gold-primary)] font-mono text-[11px] font-bold shrink-0">
@@ -405,7 +404,6 @@ export default function EstructuraAcademicaPage() {
 
           <div className="h-4 w-[1px] bg-[var(--border-fine)] shrink-0" />
 
-          {/* Selector de Gestión Académica */}
           <div className="flex items-center gap-1.5 shrink-0">
             <Calendar className="w-3.5 h-3.5 text-[var(--color-accent)]" />
             <select
@@ -508,10 +506,9 @@ export default function EstructuraAcademicaPage() {
         </div>
       )}
 
-      {/* 2. CONTENIDO PRINCIPAL: VISOR HISTÓRICO SOLO-LECTURA O MALLA CURRICULAR EN CASCADA */}
       {(esSoloLectura || vistaHistorica) ? (
         <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 p-2 lg:overflow-hidden">
-          {/* Izquierda (4 cols): Paralelos de la Gestión */}
+          
           <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col lg:overflow-hidden">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
               <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider flex items-center gap-1.5 font-sans">
@@ -561,7 +558,6 @@ export default function EstructuraAcademicaPage() {
             </div>
           </div>
 
-          {/* Derecha (8 cols): Notas y Asistencias en Solo Lectura + Descargas */}
           <div className="col-span-12 lg:col-span-8 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col lg:overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-fine)] shrink-0">
               <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-0.5 rounded border border-[var(--border-fine)]">
@@ -692,7 +688,7 @@ export default function EstructuraAcademicaPage() {
         </div>
       ) : (
       <div className="lg:flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 p-2 lg:overflow-hidden">
-        {/* Columna 1: Programas de Idioma */}
+        
         <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
             <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider flex items-center gap-1.5 font-sans">
@@ -786,7 +782,6 @@ export default function EstructuraAcademicaPage() {
           </div>
         </div>
 
-        {/* Columna 2: Niveles Curriculares */}
         <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
             <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider flex items-center gap-1.5 font-sans truncate">
@@ -884,7 +879,6 @@ export default function EstructuraAcademicaPage() {
           )}
         </div>
 
-        {/* Columna 3: Libros de Texto Asignados */}
         <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-3 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-fine)] shrink-0">
             <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider flex items-center gap-1.5 font-sans truncate">
@@ -964,7 +958,6 @@ export default function EstructuraAcademicaPage() {
       </div>
       )}
 
-      {/* MODAL APERTURA DE GESTIÓN ACADÉMICA (AUTOMÁTICA + MANUAL) */}
       {modalAperturaGestion && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[3px] max-w-md w-full p-5 shadow-2xl space-y-4">

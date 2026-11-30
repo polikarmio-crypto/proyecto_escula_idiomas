@@ -38,7 +38,6 @@ export function DonutChart({
 
   let accumulatedPercent = 0;
 
-  // Calculamos los offsets para cada segmento
   const segments = data.map((item, index) => {
     const percent = item.value / total;
     const strokeDasharray = `${percent * circumference} ${circumference}`;
@@ -70,13 +69,13 @@ export function DonutChart({
       )}
 
       <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-3 min-h-0">
-        {/* Gráfico SVG Central */}
+        
         <div className="relative shrink-0 flex items-center justify-center w-full max-w-[140px]" style={{ maxWidth: size }}>
           <svg
             viewBox={`0 0 ${size} ${size}`}
             className="w-full h-auto transform -rotate-90"
           >
-            {/* Círculo de Fondo */}
+            
             <circle
               cx={center}
               cy={center}
@@ -87,7 +86,6 @@ export function DonutChart({
               className="text-[#EAE8E1] dark:text-[#181E1B]"
             />
 
-            {/* Segmentos del Donut */}
             {segments.map((seg) => {
               const isHovered = hoveredIndex === seg.index;
               return (
@@ -109,7 +107,6 @@ export function DonutChart({
             })}
           </svg>
 
-          {/* KPI Central */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-1">
             <span className="text-base sm:text-lg font-black font-mono leading-none tracking-tight text-[#111312] dark:text-[#F4F4F0] tabular-nums">
               {activeItem
@@ -124,7 +121,6 @@ export function DonutChart({
           </div>
         </div>
 
-        {/* Leyenda Compacta */}
         {showLegend && (
           <div className="flex-1 flex flex-row sm:flex-col flex-wrap justify-center gap-1.5 sm:gap-1 w-full min-w-0 pr-1">
             {segments.map((seg) => {
@@ -168,14 +164,13 @@ export function DonutChart({
 }
 
 export interface FlagTheme {
-  flag: string;      // Retained for <option> text fallback (ISO code)
-  flagCode: string;  // 2-letter ISO code for <option> elements
+  flag: string;      
+  flagCode: string;  
   gradient: string;
   accent: string;
   pais: string;
 }
 
-/** Renders a small flag stripe using the language gradient — works on Windows (no emoji rendering issues) */
 export function FlagStripe({ gradient, pais, size = 'sm' }: { gradient: string; pais: string; size?: 'sm' | 'xs' }) {
   const dims = size === 'xs' ? 'w-4 h-2.5' : 'w-5 h-3.5';
   return (
@@ -385,9 +380,8 @@ export function BarTrendChart({
         </div>
       )}
 
-      {/* Área del Gráfico de Barras */}
       <div className="flex-1 flex flex-col justify-end min-h-0 relative" style={{ height }}>
-        {/* Líneas Guía de Fondo */}
+        
         <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-40">
           <div className="border-b border-dashed border-[#D4D4D0] dark:border-[#242B27] w-full" />
           <div className="border-b border-dashed border-[#D4D4D0] dark:border-[#242B27] w-full" />
@@ -395,7 +389,6 @@ export function BarTrendChart({
           <div className="border-b border-solid border-[#D4D4D0] dark:border-[#242B27] w-full" />
         </div>
 
-        {/* Barras Flexbox */}
         <div className="relative z-10 flex items-end justify-between gap-1.5 h-full pt-4 pb-1 px-1">
           {data.map((item, index) => {
             const heightPercent = Math.max((item.value / roundedMax) * 100, 4);
@@ -409,14 +402,13 @@ export function BarTrendChart({
                 onMouseEnter={() => setHoveredIndex(index)}
                 onMouseLeave={() => setHoveredIndex(null)}
               >
-                {/* Tooltip en Hover */}
+                
                 {isHovered && (
                   <div className="absolute -top-7 px-1.5 py-0.5 bg-[#121614] text-white text-[10px] font-mono font-bold border border-[#F59E0B] shadow-md z-20 pointer-events-none whitespace-nowrap animate-in fade-in zoom-in-95">
                     {item.label}: {item.value} {unit}
                   </div>
                 )}
 
-                {/* Etiqueta de Valor Flotante */}
                 <span
                   className={`text-[9px] font-mono tabular-nums mb-1 transition-opacity ${
                     isHovered
@@ -427,7 +419,6 @@ export function BarTrendChart({
                   {item.value}
                 </span>
 
-                {/* Contenedor de la Barra */}
                 <div className="w-full max-w-[28px] h-full flex items-end justify-center">
                   <div
                     className="w-full rounded-none transition-all duration-300 relative"
@@ -442,7 +433,6 @@ export function BarTrendChart({
                   </div>
                 </div>
 
-                {/* Etiqueta del Eje X */}
                 <span
                   className={`text-[9px] font-mono uppercase tracking-tight mt-1.5 truncate max-w-[50px] text-center transition-colors ${
                     isHovered

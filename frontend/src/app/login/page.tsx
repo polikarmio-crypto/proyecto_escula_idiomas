@@ -124,7 +124,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // 1. Intentar autenticar contra el backend Laravel
+      
       try {
         const resAuth = await fetch('/api/v1/auth/login', {
           method: 'POST',
@@ -157,10 +157,9 @@ export default function LoginPage() {
           return;
         }
       } catch (backendErr) {
-        // En caso de fallo de red, se procede con fallback client-side seguro
+        
       }
 
-      // 2. Fallback client-side si el backend no respondió
       const rol = detectarRol(emailTrim);
       let nombreFinal = '';
       let ciFinal = '';
@@ -250,7 +249,7 @@ export default function LoginPage() {
           transition: 'all 0.3s ease',
         }}
       >
-        {/* Barra superior de controles: Volver, Modo Claro/Oscuro e Inicio */}
+        
         <div
           className="flex flex-wrap justify-between items-center gap-2"
           style={{
@@ -281,7 +280,7 @@ export default function LoginPage() {
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            {/* Botón de alternancia de Modo Claro / Modo Oscuro */}
+            
             <button
               type="button"
               onClick={alternarTema}
@@ -323,7 +322,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Cabecera institucional del Login con contraste asegurado */}
         <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
           <img
             src="/images/logos/logo-eie.png"
@@ -365,7 +363,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Formulario de Login */}
         <form
           onSubmit={handleSubmit}
           autoComplete="off"

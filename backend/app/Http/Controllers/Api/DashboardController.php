@@ -427,7 +427,6 @@ class DashboardController extends Controller
             $idIdiomaFiltro = $idm?->id_idioma;
         }
 
-        // Métricas globales por idioma (Estudiantes y Docentes) en consultas agregadas (sin N+1)
         $idiomasActivos = Idioma::where('estado_idioma', 'Activo')
             ->orderBy('nombre_idioma')
             ->get(['id_idioma', 'nombre_idioma', 'codigo_idioma']);
@@ -491,7 +490,6 @@ class DashboardController extends Controller
             ];
         })->values();
 
-        // KPIs filtrados por idioma si corresponde
         if ($idIdiomaFiltro) {
             $estudiantesQuery = Estudiante::whereHas('inscripciones', function ($q) use ($idIdiomaFiltro) {
                 $q->whereIn('estado_inscripcion', ['Activa', 'En curso'])

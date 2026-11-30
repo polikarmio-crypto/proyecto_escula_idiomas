@@ -88,7 +88,6 @@ export default function DashboardSacaPage() {
     cargarDashboard(val);
   };
 
-  // Top bar shared header
   const renderTopBar = (badgeLabel: string, extraControls?: React.ReactNode) => (
     <div className="min-h-[36px] lg:h-9 shrink-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 lg:py-0 bg-[var(--bg-surface)] border border-[var(--border-fine)] rounded-[2px]">
       <div className="flex items-center gap-2 min-w-0">
@@ -161,7 +160,6 @@ export default function DashboardSacaPage() {
     </div>
   );
 
-  // ── 1. VISTA ESTUDIANTE (CERO DATOS DE OTROS ALUMNOS NI MÉTRICAS GLOBALES) ──
   if (esEstudiante) {
     const est = data?.estudiante_personal;
     const cursos = est?.cursos || [];
@@ -317,7 +315,6 @@ export default function DashboardSacaPage() {
     );
   }
 
-  // ── 2. VISTA DOCENTE (SOLO SUS PARALELOS, ALUMNOS, PROMEDIOS Y HONOR LOCAL) ──
   if (esDocente) {
     const doc = data?.docente_personal;
     const cursos = doc?.cursos || [];
@@ -464,7 +461,6 @@ export default function DashboardSacaPage() {
     );
   }
 
-  // ── 3. VISTA CAJERO (EXCLUSIVO VENTANILLAS Y RECAUDACIONES) ──
   if (esCajero) {
     const cajas = data?.kpis?.cajas || {};
     const fin = data?.kpis?.financiero || {};
@@ -521,7 +517,6 @@ export default function DashboardSacaPage() {
     );
   }
 
-  // ── 4. VISTA ALMACENERO (EXCLUSIVO INVENTARIO Y ROP) ──
   if (esAlmacenero) {
     const alm = data?.kpis?.almacen || {};
     const alertas = data?.almacen_alertas || [];
@@ -585,7 +580,6 @@ export default function DashboardSacaPage() {
     );
   }
 
-  // ── 5. VISTA EJECUTIVA (ADMIN / JEFE_ACADEMICO) CON FILTRO POR IDIOMA, BANDERAS Y CUADRO DE HONOR ──
   const kpis = data?.kpis || {};
   const idiomasCatalogo: any[] = data?.idiomas_catalogo || [];
   const metricasIdiomas: any[] = data?.metricas_idiomas || [];
@@ -663,7 +657,6 @@ export default function DashboardSacaPage() {
       {renderTopBar('SACA // COCKPIT EJECUTIVO', filterControl)}
       {renderKpiRibbon(kpiCardsEjecutivo)}
 
-      {/* BANNER DE FILTRO ACTIVO */}
       {filtroIdiomaId && (() => {
         const idmSelec = idiomasCatalogo.find((i: any) => String(i.id_idioma) === filtroIdiomaId);
         const fTheme = idmSelec ? getIdiomaFlagTheme(idmSelec.nombre_idioma) : null;
@@ -684,9 +677,8 @@ export default function DashboardSacaPage() {
         ) : null;
       })()}
 
-      {/* BLOQUES PRINCIPALES: ESTUDIANTES POR IDIOMA | DOCENTES POR IDIOMA | CUADRO DE HONOR ★ */}
       <div className="lg:flex-1 min-h-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
-        {/* Bloque 1: Estudiantes por Idioma con banderas y franjas */}
+        
         <div className="col-span-12 md:col-span-6 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5 font-sans">
@@ -719,7 +711,6 @@ export default function DashboardSacaPage() {
           </div>
         </div>
 
-        {/* Bloque 2: Docentes por Idioma con banderas y colores */}
         <div className="col-span-12 md:col-span-6 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5 font-sans">
@@ -754,7 +745,6 @@ export default function DashboardSacaPage() {
           </div>
         </div>
 
-        {/* Bloque 3: Cuadro de Honor ★ Mejores Promedios por Idioma */}
         <div className="col-span-12 lg:col-span-4 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border-fine)] shrink-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)] flex items-center gap-1.5 font-sans">
@@ -813,7 +803,6 @@ export default function DashboardSacaPage() {
         </div>
       </div>
 
-      {/* FRANJA INFERIOR DUAL COMPACTA */}
       <div className="lg:h-40 shrink-0 grid grid-cols-12 gap-2.5 lg:overflow-hidden">
         <div className="col-span-12 md:col-span-7 lg:col-span-7 bg-[var(--bg-card)] border border-[var(--border-fine)] rounded-[2px] p-2.5 flex flex-col justify-between shadow-xs lg:overflow-hidden">
           <div className="flex items-center justify-between pb-1 border-b border-[var(--border-fine)]">

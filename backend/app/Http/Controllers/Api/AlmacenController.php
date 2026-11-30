@@ -15,7 +15,27 @@ class AlmacenController extends Controller
 {
     public function stock()
     {
-        $inventario = AlmacenLibro::with(['libro.nivel.programa.idioma', 'pedidosReposicion'])
+        $inventario = AlmacenLibro::query()
+            ->select([
+                'id_almacen_libro',
+                'id_libro',
+                'stock_actual_almacen',
+                'punto_reorden_almacen',
+                'stock_minimo_almacen',
+                'stock_maximo_almacen',
+            ])
+            ->with([
+                'libro:id_libro,id_nivel,numero_libro,nombre_libro',
+                'libro.nivel:id_nivel,id_programa,nombre_nivel',
+                'libro.nivel.programa:id_programa,id_idioma,nombre_programa',
+                'libro.nivel.programa.idioma:id_idioma,nombre_idioma',
+            ])
+            ->withCount([
+                'pedidosReposicion as pedidos_pendientes_count' => function ($q) {
+                    $q->where('estado_pedido', 'Pendiente');
+                },
+            ])
+            ->orderBy('id_almacen_libro')
             ->get()
             ->map(function ($item) {
                 $porcentajeStock = $item->stock_maximo_almacen > 0
@@ -24,11 +44,11 @@ class AlmacenController extends Controller
 
                 return [
                     'id_almacen_libro'      => $item->id_almacen_libro,
-                    'libro'                 => $item->libro->nombre_libro,
-                    'numero_libro'          => $item->libro->numero_libro,
-                    'nivel'                 => $item->libro->nivel->nombre_nivel,
-                    'programa'              => $item->libro->nivel->programa->nombre_programa,
-                    'idioma'                => $item->libro->nivel->programa->idioma->nombre_idioma,
+                    'libro'                 => $item->libro?->nombre_libro ?? 'Libro',
+                    'numero_libro'          => $item->libro?->numero_libro ?? 0,
+                    'nivel'                 => $item->libro?->nivel?->nombre_nivel ?? 'Nivel',
+                    'programa'              => $item->libro?->nivel?->programa?->nombre_programa ?? 'Programa',
+                    'idioma'                => $item->libro?->nivel?->programa?->idioma?->nombre_idioma ?? 'Idioma',
                     'stock_actual'          => $item->stock_actual_almacen,
                     'punto_reorden_rop'     => $item->punto_reorden_almacen,
                     'stock_minimo'          => $item->stock_minimo_almacen,
@@ -36,7 +56,7 @@ class AlmacenController extends Controller
                     'porcentaje_stock'      => $porcentajeStock,
                     'requiere_reposicion'   => $item->requiere_reposicion,
                     'alerta_critica'        => $item->stock_actual_almacen <= $item->stock_minimo_almacen,
-                    'pedidos_pendientes'    => $item->pedidosReposicion->where('estado_pedido', 'Pendiente')->count(),
+                    'pedidos_pendientes'    => (int) ($item->pedidos_pendientes_count ?? 0),
                 ];
             });
 
@@ -56,7 +76,21 @@ class AlmacenController extends Controller
     public function alertasRop()
     {
         $alertas = AlmacenLibro::bajoPuntoReorden()
-            ->with('libro.nivel.programa.idioma')
+            ->select([
+                'id_almacen_libro',
+                'id_libro',
+                'stock_actual_almacen',
+                'punto_reorden_almacen',
+                'stock_minimo_almacen',
+                'stock_maximo_almacen',
+            ])
+            ->with([
+                'libro:id_libro,id_nivel,nombre_libro',
+                'libro.nivel:id_nivel,id_programa',
+                'libro.nivel.programa:id_programa,id_idioma',
+                'libro.nivel.programa.idioma:id_idioma,nombre_idioma',
+            ])
+            ->orderBy('id_almacen_libro')
             ->get()
             ->map(function ($item) {
                 $deficit = $item->punto_reorden_almacen - $item->stock_actual_almacen;
@@ -64,8 +98,8 @@ class AlmacenController extends Controller
 
                 return [
                     'id_almacen_libro'   => $item->id_almacen_libro,
-                    'libro'              => $item->libro->nombre_libro,
-                    'idioma'             => $item->libro->nivel->programa->idioma->nombre_idioma,
+                    'libro'              => $item->libro?->nombre_libro ?? 'Libro',
+                    'idioma'             => $item->libro?->nivel?->programa?->idioma?->nombre_idioma ?? 'Idioma',
                     'stock_actual'       => $item->stock_actual_almacen,
                     'punto_reorden'      => $item->punto_reorden_almacen,
                     'stock_minimo'       => $item->stock_minimo_almacen,
@@ -158,15 +192,29 @@ class AlmacenController extends Controller
 
     public function kardex($idAlmacenLibro)
     {
-        $almacen = AlmacenLibro::with(['libro.nivel.programa.idioma'])->findOrFail($idAlmacenLibro);
+        $almacen = AlmacenLibro::query()
+            ->select(['id_almacen_libro', 'id_libro', 'stock_actual_almacen'])
+            ->with(['libro:id_libro,nombre_libro'])
+            ->findOrFail($idAlmacenLibro);
 
-        $movimientos = MovimientoAlmacen::where('id_almacen_libro', $idAlmacenLibro)
-            ->with('paralelo')
+        $movimientos = MovimientoAlmacen::query()
+            ->select([
+                'id_movimiento',
+                'id_almacen_libro',
+                'id_paralelo',
+                'tipo_movimiento',
+                'cantidad_movimiento',
+                'fecha_movimiento',
+                'motivo_movimiento',
+            ])
+            ->where('id_almacen_libro', $idAlmacenLibro)
+            ->with('paralelo:id_paralelo,codigo_paralelo')
             ->orderByDesc('fecha_movimiento')
+            ->orderByDesc('id_movimiento')
             ->paginate(30);
 
         return response()->json([
-            'libro'        => $almacen->libro->nombre_libro,
+            'libro'        => $almacen->libro?->nombre_libro ?? 'Libro',
             'stock_actual' => $almacen->stock_actual_almacen,
             'movimientos'  => $movimientos,
         ]);
@@ -257,9 +305,21 @@ class AlmacenController extends Controller
 
     public function listaPedidos(Request $request)
     {
-        $query = PedidoReposicion::with('almacenLibro.libro');
+        $query = PedidoReposicion::query()
+            ->select([
+                'id_pedido',
+                'id_almacen_libro',
+                'cantidad_pedido',
+                'fecha_pedido',
+                'fecha_recepcion_pedido',
+                'estado_pedido',
+            ])
+            ->with([
+                'almacenLibro:id_almacen_libro,id_libro',
+                'almacenLibro.libro:id_libro,nombre_libro',
+            ]);
 
-        if ($request->has('estado')) {
+        if ($request->filled('estado')) {
             $query->where('estado_pedido', $request->estado);
         }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Landmark,
   Ticket,
@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
+import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
@@ -36,12 +38,13 @@ export default function CajasPage() {
   // Estado de sub-pestañas operativas
   const [activeTab, setActiveTab] = useState<'ventanilla' | 'cobro' | 'historial' | 'arqueo'>('ventanilla');
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [cajas, setCajas] = useState<any[]>([]);
   const [colaEspera, setColaEspera] = useState<any[]>([]);
   const [metricas, setMetricas] = useState<any | null>(null);
   const [pagos, setPagos] = useState<any[]>([]);
   const [alerta, setAlerta] = useState<{ tipo: 'ok' | 'error'; mensaje: string } | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
   const [cajaActivaId, setCajaActivaId] = useState<number>(1);
   const [filtrarPorVentanilla, setFiltrarPorVentanilla] = useState<boolean>(true);
@@ -71,10 +74,10 @@ export default function CajasPage() {
     observacion: '',
   });
 
-  // Historial de pagos
+  // Historial de pagos (filas de 2 líneas: Nombre + CI -> altura fija garantizada 56px)
   const [busquedaHistorial, setBusquedaHistorial] = useState('');
   const [pageHistorial, setPageHistorial] = useState(1);
-  const { pageSize: pageSizeHistorial, containerRef: containerRefHistorial } = useDynamicPagination({ rowHeight: 40, minItems: 8, maxItems: 25 });
+  const { pageSize: pageSizeHistorial, containerRef: containerRefHistorial } = useDynamicPagination({ rowHeight: 56, minItems: 4, maxItems: 25 });
 
   // Comprobante emitido
   const [comprobanteEmitido, setComprobanteEmitido] = useState<any | null>(null);
@@ -86,56 +89,89 @@ export default function CajasPage() {
     setTimeout(() => setAlerta(null), 5000);
   };
 
-  const cargarDatosCaja = async (cajaIdOverride?: number, forzarTodas?: boolean) => {
-    setLoading(true);
-    try {
-      const activeCaja = cajaIdOverride !== undefined ? cajaIdOverride : cajaActivaId;
-      const usarFiltro = forzarTodas !== undefined ? !forzarTodas : filtrarPorVentanilla;
-      const urlCola = (puedeOperarCaja && usarFiltro && activeCaja)
-        ? `${API_BASE}/cajas/cola-espera?id_caja=${activeCaja}`
-        : `${API_BASE}/cajas/cola-espera`;
+  const cargarDatosCaja = async (
+    cajaIdOverride?: number,
+    forzarTodas?: boolean,
+    bypassCache = false,
+    externalSignal?: AbortSignal
+  ) => {
+    let signal = externalSignal;
+    if (!signal) {
+      if (activeAbortRef.current) activeAbortRef.current.abort();
+      const ctrl = new AbortController();
+      activeAbortRef.current = ctrl;
+      signal = ctrl.signal;
+    }
 
-      const [resCajas, resCola, resMetricas, resPagos] = await Promise.all([
-        fetch(`${API_BASE}/cajas`).catch(() => null),
-        fetch(urlCola).catch(() => null),
-        fetch(`${API_BASE}/cajas/metricas`).catch(() => null),
-        fetch(`${API_BASE}/cajas/pagos?per_page=100`).catch(() => null),
+    const activeCaja = cajaIdOverride !== undefined ? cajaIdOverride : cajaActivaId;
+    const usarFiltro = forzarTodas !== undefined ? !forzarTodas : filtrarPorVentanilla;
+    const urlCajas = `${API_BASE}/cajas`;
+    const urlCola = (puedeOperarCaja && usarFiltro && activeCaja)
+      ? `${API_BASE}/cajas/cola-espera?id_caja=${activeCaja}`
+      : `${API_BASE}/cajas/cola-espera`;
+    const urlMetricas = `${API_BASE}/cajas/metricas`;
+    const urlPagos = `${API_BASE}/cajas/pagos?per_page=100`;
+
+    const applyCajas = (dataC: any) => {
+      const lista = Array.isArray(dataC) ? dataC : (dataC?.data || []);
+      setCajas(lista);
+      if (lista.length > 0 && !cajaActivaId) {
+        setCajaActivaId(lista[0].id_caja);
+      }
+    };
+    const applyPagos = (dataP: any) => {
+      const listaP = Array.isArray(dataP) ? dataP : (dataP?.data || []);
+      setPagos(listaP);
+    };
+
+    const cachedCajas = !bypassCache ? getCachedData<any>(urlCajas) : null;
+    const cachedPagos = !bypassCache ? getCachedData<any>(urlPagos) : null;
+    if (cachedCajas || cachedPagos) {
+      if (cachedCajas) applyCajas(cachedCajas.data);
+      if (cachedPagos) applyPagos(cachedPagos.data);
+      const cachedCola = getCachedData<any>(urlCola);
+      const cachedMetricas = getCachedData<any>(urlMetricas);
+      if (cachedCola) setColaEspera(cachedCola.data?.cola_espera || cachedCola.data?.cola_atencion || []);
+      if (cachedMetricas) setMetricas(cachedMetricas.data);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    try {
+      const [dataC, dataQ, dataM, dataP] = await Promise.all([
+        swrFetchJson<any>(urlCajas, { signal, bypassCache, onCacheHit: applyCajas }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
+        swrFetchJson<any>(urlCola, { signal, bypassCache, onCacheHit: (d) => setColaEspera(d?.cola_espera || d?.cola_atencion || []) }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
+        swrFetchJson<any>(urlMetricas, { signal, bypassCache, onCacheHit: (d) => setMetricas(d) }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
+        swrFetchJson<any>(urlPagos, { signal, bypassCache, onCacheHit: applyPagos }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
       ]);
 
-      if (resCajas && resCajas.ok) {
-        const dataC = await resCajas.json();
-        const lista = Array.isArray(dataC) ? dataC : (dataC.data || []);
-        setCajas(lista);
-        if (lista.length > 0 && !cajaActivaId) {
-          setCajaActivaId(lista[0].id_caja);
-        }
-      }
-
-      if (resCola && resCola.ok) {
-        const dataQ = await resCola.json();
-        setColaEspera(dataQ.cola_espera || dataQ.cola_atencion || []);
-      }
-
-      if (resMetricas && resMetricas.ok) {
-        const dataM = await resMetricas.json();
-        setMetricas(dataM);
-      }
-
-      if (resPagos && resPagos.ok) {
-        const dataP = await resPagos.json();
-        const listaP = Array.isArray(dataP) ? dataP : (dataP.data || []);
-        setPagos(listaP);
-      }
-    } catch (e) {
+      if (signal.aborted) return;
+      if (dataC) applyCajas(dataC);
+      if (dataQ) setColaEspera(dataQ.cola_espera || dataQ.cola_atencion || []);
+      if (dataM) setMetricas(dataM);
+      if (dataP) applyPagos(dataP);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
     } finally {
-      setLoading(false);
+      if (!signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    cargarDatosCaja();
-    const interval = setInterval(() => cargarDatosCaja(), 15000);
-    return () => clearInterval(interval);
+    const ctrl = new AbortController();
+    activeAbortRef.current = ctrl;
+    cargarDatosCaja(undefined, undefined, false, ctrl.signal);
+    const interval = setInterval(() => {
+      const pollCtrl = new AbortController();
+      cargarDatosCaja(undefined, undefined, true, pollCtrl.signal);
+    }, 15000);
+    return () => {
+      ctrl.abort();
+      clearInterval(interval);
+    };
   }, [cajaActivaId, filtrarPorVentanilla]);
 
   // Búsqueda en vivo de postulantes para cobro directo
@@ -145,20 +181,29 @@ export default function CajasPage() {
       setEstudiantesSugerencias([]);
       return;
     }
+    const ctrl = new AbortController();
     const timer = setTimeout(async () => {
       setBuscandoEstudiantes(true);
       try {
-        const res = await fetch(`${API_BASE}/estudiantes?q=${encodeURIComponent(q)}&per_page=8`);
+        const res = await fetch(`${API_BASE}/estudiantes?q=${encodeURIComponent(q)}&per_page=8`, { signal: ctrl.signal });
         if (res.ok) {
           const json = await res.json();
-          setEstudiantesSugerencias(json.data || (Array.isArray(json) ? json : []));
+          if (!ctrl.signal.aborted) {
+            setEstudiantesSugerencias(json.data || (Array.isArray(json) ? json : []));
+          }
         }
-      } catch (e) {
+      } catch (e: any) {
+        if (e?.name === 'AbortError') return;
       } finally {
-        setBuscandoEstudiantes(false);
+        if (!ctrl.signal.aborted) {
+          setBuscandoEstudiantes(false);
+        }
       }
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      ctrl.abort();
+      clearTimeout(timer);
+    };
   }, [cobroDirectoEstudiante]);
 
   const handleSolicitarFicha = async () => {
@@ -201,7 +246,8 @@ export default function CajasPage() {
       setMiFicha(fichaObj);
       const ventanillaNombre = fichaObj.caja?.nombre_caja || (fichaObj.id_caja === 3 ? 'Ventanilla 3 - Material & Libros' : (fichaObj.id_caja === 1 ? 'Ventanilla 1 - Militar' : 'Ventanilla 2 - Civiles'));
       mostrarMensaje('ok', `Turno N° ${data.numero_ficha || fichaObj.numero_ficha} emitido para ${ventanillaNombre}.`);
-      cargarDatosCaja();
+      invalidateCache(`${API_BASE}/cajas`);
+      cargarDatosCaja(undefined, undefined, true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -232,7 +278,8 @@ export default function CajasPage() {
         : (typeof siguiente.estudiante === 'string' ? siguiente.estudiante : 'Estudiante');
 
       mostrarMensaje('ok', `Turno N° ${siguiente.numero_ficha} convocado a ventanilla (${nombreEstudiante}).`);
-      cargarDatosCaja();
+      invalidateCache(`${API_BASE}/cajas`);
+      cargarDatosCaja(undefined, undefined, true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -270,7 +317,8 @@ export default function CajasPage() {
       });
 
       setTurnoEnAtencion(null);
-      cargarDatosCaja();
+      invalidateCache(`${API_BASE}/cajas`);
+      cargarDatosCaja(undefined, undefined, true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -313,7 +361,8 @@ export default function CajasPage() {
       setCobroDirectoEstudiante('');
       setIdEstudianteCobroDirecto(null);
       setEstudiantesSugerencias([]);
-      cargarDatosCaja();
+      invalidateCache(`${API_BASE}/cajas`);
+      cargarDatosCaja(undefined, undefined, true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -337,6 +386,12 @@ export default function CajasPage() {
     const start = (pageHistorial - 1) * pageSizeHistorial;
     return historialFiltrado.slice(start, start + pageSizeHistorial);
   }, [historialFiltrado, pageHistorial, pageSizeHistorial]);
+
+  useEffect(() => {
+    if (pageHistorial > totalPagesHistorial) {
+      setPageHistorial(totalPagesHistorial);
+    }
+  }, [pageHistorial, totalPagesHistorial]);
 
   // Cálculos de Arqueo Diario
   const arqueoStats = useMemo(() => {
@@ -472,7 +527,7 @@ export default function CajasPage() {
         {/* Acciones de la derecha */}
         <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={() => cargarDatosCaja()}
+            onClick={() => cargarDatosCaja(undefined, undefined, true)}
             disabled={loading}
             className="btn btn-secondary"
             style={{ padding: '0.2rem 0.55rem', fontSize: '0.70rem', height: '28px' }}
@@ -684,7 +739,8 @@ export default function CajasPage() {
                             });
                             setTurnoEnAtencion(null);
                             mostrarMensaje('ok', 'Atención de turno finalizada.');
-                            cargarDatosCaja();
+                            invalidateCache(`${API_BASE}/cajas`);
+                            cargarDatosCaja(undefined, undefined, true);
                           }}
                           className="w-full py-1.5 btn btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5"
                         >
@@ -735,7 +791,7 @@ export default function CajasPage() {
                     onClick={() => {
                       const nuevo = !filtrarPorVentanilla;
                       setFiltrarPorVentanilla(nuevo);
-                      cargarDatosCaja(cajaActivaId, !nuevo);
+                      cargarDatosCaja(cajaActivaId, !nuevo, true);
                     }}
                     className="btn btn-secondary text-xs px-2.5 py-1"
                   >
@@ -756,40 +812,50 @@ export default function CajasPage() {
                         <th className="text-right">Espera</th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {colaEspera.map((f) => (
-                        <tr key={f.id_ficha}>
-                          <td className="font-bold font-mono text-[#D97706] dark:text-[#F59E0B]">#{f.posicion || f.posicion_cola}</td>
-                          <td className="font-bold font-mono text-[var(--text-main)]">#{f.numero_ficha}</td>
-                          <td>
-                            <div className="font-semibold text-[var(--text-main)] truncate max-w-[200px]">
-                              {f.estudiante?.nombre_estudiante
-                                ? `${f.estudiante.nombre_estudiante} ${f.estudiante.apellido_estudiante}`
-                                : (typeof f.estudiante === 'string' ? f.estudiante : 'Estudiante')}
-                            </div>
-                          </td>
-                          <td>
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
-                              f.tipo_cliente === 'Militar'
-                                ? 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-700/50'
-                                : 'bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-700/50'
-                            }`}>
-                              {f.tipo_cliente || 'Civil'}
-                            </span>
-                          </td>
-                          <td className="text-[11px] text-[var(--text-muted)] font-mono truncate max-w-[150px]">
-                            {f.caja?.nombre_caja || (f.id_caja === 3 ? 'Ventanilla 3 - Libros' : (f.id_caja === 1 ? 'Ventanilla 1 - Militar' : 'Ventanilla 2 - Civiles'))}
-                          </td>
-                          <td className="font-mono text-[10px] text-[var(--text-dim)]">
-                            {f.hora_llegada_ficha ? new Date(f.hora_llegada_ficha).toLocaleTimeString() : '—'}
-                          </td>
-                          <td className="text-right font-mono text-[11px] font-bold text-[#D97706] dark:text-[#F59E0B]">
-                            {f.tiempo_espera_minutos !== undefined ? `${f.tiempo_espera_minutos} min` : '—'}
-                          </td>
-                        </tr>
-                      ))}
-                      {colaEspera.length === 0 && (
-                        <tr>
+                    <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                      {loading && colaEspera.length === 0 ? (
+                        <TableSkeletonRows rows={6} columns={7} rowHeight={44} />
+                      ) : (
+                        colaEspera.map((f) => {
+                          const tipoCliente = f.tipo_cliente || f.tipo_estudiante || 'Civil';
+                          const ventanillaTxt = f.caja?.nombre_caja || f.nombre_caja || (f.id_caja === 3 ? 'Ventanilla 3 - Libros' : (f.id_caja === 1 ? 'Ventanilla 1 - Militar' : 'Ventanilla 2 - Civiles'));
+                          const horaTxt = f.hora_llegada_ficha ? new Date(f.hora_llegada_ficha).toLocaleTimeString() : (f.hora_llegada || '—');
+                          const esperaMin = f.tiempo_espera_minutos ?? f.minutos_esperando;
+                          return (
+                            <tr key={f.id_ficha} className="row-1line min-h-[44px] h-[44px]">
+                              <td className="font-bold font-mono text-[#D97706] dark:text-[#F59E0B] whitespace-nowrap">#{f.posicion || f.posicion_cola}</td>
+                              <td className="font-bold font-mono text-[var(--text-main)] whitespace-nowrap">#{f.numero_ficha}</td>
+                              <td>
+                                <div className="font-semibold text-[var(--text-main)] truncate max-w-[200px]">
+                                  {f.estudiante?.nombre_estudiante
+                                    ? `${f.estudiante.nombre_estudiante} ${f.estudiante.apellido_estudiante}`
+                                    : (typeof f.estudiante === 'string' ? f.estudiante : 'Estudiante')}
+                                </div>
+                              </td>
+                              <td className="whitespace-nowrap">
+                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                  tipoCliente === 'Militar'
+                                    ? 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-700/50'
+                                    : 'bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-700/50'
+                                }`}>
+                                  {tipoCliente}
+                                </span>
+                              </td>
+                              <td className="text-[11px] text-[var(--text-muted)] font-mono truncate max-w-[150px]">
+                                {ventanillaTxt}
+                              </td>
+                              <td className="font-mono text-[10px] text-[var(--text-dim)] whitespace-nowrap">
+                                {horaTxt}
+                              </td>
+                              <td className="text-right font-mono text-[11px] font-bold text-[#D97706] dark:text-[#F59E0B] whitespace-nowrap">
+                                {esperaMin !== undefined && esperaMin !== null ? `${esperaMin} min` : '—'}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                      {colaEspera.length === 0 && !loading && (
+                        <tr data-empty-row="true">
                           <td colSpan={7} className="p-8 text-center text-[var(--text-muted)] font-mono text-xs">
                             No existen fichas pendientes en sala de espera.
                           </td>
@@ -988,7 +1054,7 @@ export default function CajasPage() {
               </div>
 
               {/* Tabla Paginada de Historial */}
-              <div ref={containerRefHistorial} className="flex-1 min-h-0 overflow-y-auto">
+              <div ref={containerRefHistorial} className="flex-1 min-h-0 overflow-y-hidden flex flex-col justify-between">
                 <table className="compact-table">
                   <thead>
                     <tr>
@@ -1001,41 +1067,45 @@ export default function CajasPage() {
                       <th className="text-right">Monto (Bs.)</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {historialPaginado.map((p) => (
-                      <tr key={p.id_pago}>
-                        <td className="font-mono font-bold text-[#D97706] dark:text-[#F59E0B]">
-                          #{p.id_pago}
-                        </td>
-                        <td>
-                          <div className="font-semibold text-[var(--text-main)] truncate max-w-[220px]">
-                            {p.estudiante?.nombre_estudiante || p.estudiante?.nombre_completo || 'Estudiante'} {p.estudiante?.apellido_estudiante || ''}
-                          </div>
-                          <span className="text-[10px] text-zinc-500 font-mono">
-                            CI: {p.estudiante?.ci_estudiante || p.estudiante?.ci || '—'}
-                          </span>
-                        </td>
-                        <td className="text-[11px] font-mono text-[var(--text-main)] truncate max-w-[200px]">
-                          {p.tipoPago?.nombre_tipo_pago || 'Arancel'}
-                        </td>
-                        <td className="text-[11px] font-mono text-[var(--text-muted)]">
-                          {p.caja?.nombre_caja || `Ventanilla ${p.id_caja || 1}`}
-                        </td>
-                        <td className="text-[10.5px] font-mono text-[var(--text-dim)]">
-                          {p.fecha_pago ? new Date(p.fecha_pago).toLocaleString('es-BO') : '—'}
-                        </td>
-                        <td className="text-center">
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-100 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700/50">
-                            PAGADO
-                          </span>
-                        </td>
-                        <td className="text-right font-mono text-xs font-black text-emerald-600 dark:text-emerald-400">
-                          {Number(p.monto_pago || 0).toFixed(2)} Bs.
-                        </td>
-                      </tr>
-                    ))}
-                    {historialFiltrado.length === 0 && (
-                      <tr>
+                  <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                    {loading && pagos.length === 0 ? (
+                      <TableSkeletonRows rows={pageSizeHistorial} columns={7} rowHeight={56} />
+                    ) : (
+                      historialPaginado.map((p) => (
+                        <tr key={p.id_pago} className="row-2line min-h-[56px] h-[56px]">
+                          <td className="font-mono font-bold text-[#D97706] dark:text-[#F59E0B] whitespace-nowrap">
+                            #{p.id_pago}
+                          </td>
+                          <td>
+                            <div className="font-semibold text-[var(--text-main)] truncate max-w-[220px] leading-tight">
+                              {p.estudiante?.nombre_estudiante || p.estudiante?.nombre_completo || 'Estudiante'} {p.estudiante?.apellido_estudiante || ''}
+                            </div>
+                            <span className="text-[10px] text-zinc-500 font-mono block leading-tight mt-0.5 truncate max-w-[220px]">
+                              CI: {p.estudiante?.ci_estudiante || p.estudiante?.ci || '—'}
+                            </span>
+                          </td>
+                          <td className="text-[11px] font-mono text-[var(--text-main)] truncate max-w-[200px]">
+                            {p.tipoPago?.nombre_tipo_pago || 'Arancel'}
+                          </td>
+                          <td className="text-[11px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                            {p.caja?.nombre_caja || `Ventanilla ${p.id_caja || 1}`}
+                          </td>
+                          <td className="text-[10.5px] font-mono text-[var(--text-dim)] whitespace-nowrap">
+                            {p.fecha_pago ? new Date(p.fecha_pago).toLocaleString('es-BO') : '—'}
+                          </td>
+                          <td className="text-center whitespace-nowrap">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-100 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700/50">
+                              PAGADO
+                            </span>
+                          </td>
+                          <td className="text-right font-mono text-xs font-black text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                            {Number(p.monto_pago || 0).toFixed(2)} Bs.
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                    {historialFiltrado.length === 0 && !loading && (
+                      <tr data-empty-row="true">
                         <td colSpan={7} className="p-8 text-center text-zinc-500 font-mono text-xs">
                           No se encontraron recaudaciones con los criterios de búsqueda.
                         </td>

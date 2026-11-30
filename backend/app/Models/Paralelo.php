@@ -73,6 +73,10 @@ class Paralelo extends Model
 
     public function getInscritosCountAttribute(): int
     {
+        if (array_key_exists('inscritos_activos_count', $this->attributes)) {
+            return (int) $this->attributes['inscritos_activos_count'];
+        }
+
         return $this->inscripciones()->where('estado_inscripcion', 'Activa')->count();
     }
 

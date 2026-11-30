@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Users,
   Shield,
@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
+import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 
 interface EstudianteItem {
   id: number;
@@ -53,14 +55,21 @@ export default function EstudiantesPage() {
   const { esJefeAcademico, esAdmin, rolConfig } = useAuthRole();
   const puedeAdministrar = esJefeAcademico || esAdmin;
 
-  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 42, minItems: 8, maxItems: 25 });
+  // Filas de 2 líneas -> altura fija garantizada 56px con margen -12px en useDynamicPagination
+  const { pageSize, ready: paginationReady, containerRef } = useDynamicPagination({
+    rowHeight: 56,
+    minItems: 4,
+    maxItems: 25,
+  });
 
   const [estudiantes, setEstudiantes] = useState<EstudianteItem[]>([]);
   const [estudianteSeleccionado, setEstudianteSeleccionado] = useState<EstudianteItem | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [alerta, setAlerta] = useState<{ tipo: 'ok' | 'error'; mensaje: string } | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
+  const prevPageSizeRef = useRef<number>(pageSize);
 
   const [filtroTipo, setFiltroTipo] = useState<'TODOS' | 'MILITAR' | 'CIVIL'>('TODOS');
   const [filtroIdioma, setFiltroIdioma] = useState('');
@@ -98,60 +107,96 @@ export default function EstudiantesPage() {
     setTimeout(() => setAlerta(null), 5000);
   };
 
-  const cargarEstudiantes = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      params.append('page', page.toString());
-      params.append('per_page', pageSize.toString());
-      if (filtroTipo !== 'TODOS') params.append('tipo', filtroTipo);
-      if (filtroIdioma) params.append('idioma', filtroIdioma);
-      if (filtroParalelo) params.append('paralelo', filtroParalelo);
-      if (busqueda.trim()) params.append('q', busqueda.trim());
+  const applyEstudiantesResponse = (data: any) => {
+    const lista: EstudianteItem[] = data.data || [];
+    setEstudiantes(lista);
+    setTotal(data.total || 0);
 
-      const res = await fetch(`/api/v1/estudiantes?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        const lista = data.data || [];
-        setEstudiantes(lista);
-        setTotal(data.total || 0);
-
-        if (lista.length > 0) {
-          setEstudianteSeleccionado((prev) => {
-            if (!prev || !lista.some((e: EstudianteItem) => (e.id_estudiante || e.id) === (prev.id_estudiante || prev.id))) {
-              return lista[0];
-            }
-            return prev;
-          });
-        } else {
-          setEstudianteSeleccionado(null);
+    if (lista.length > 0) {
+      setEstudianteSeleccionado((prev) => {
+        if (!prev || !lista.some((e: EstudianteItem) => (e.id_estudiante || e.id) === (prev.id_estudiante || prev.id))) {
+          return lista[0];
         }
+        return prev;
+      });
+    } else {
+      setEstudianteSeleccionado(null);
+    }
 
-        const idSet = new Set<string>();
-        const parSet = new Set<string>();
-        lista.forEach((e: EstudianteItem) => {
-          if (e.idiomaActual && e.idiomaActual !== 'Sin asignar') idSet.add(e.idiomaActual);
-          if (e.paralelo && e.paralelo !== 'Sin asignar') parSet.add(e.paralelo);
-        });
-        if (idiomasDisponibles.length === 0) setIdiomasDisponibles(Array.from(idSet));
-        if (paralelosDisponibles.length === 0) setParalelosDisponibles(Array.from(parSet));
-      }
-    } catch (e) {
+    const idSet = new Set<string>();
+    const parSet = new Set<string>();
+    lista.forEach((e: EstudianteItem) => {
+      if (e.idiomaActual && e.idiomaActual !== 'Sin asignar') idSet.add(e.idiomaActual);
+      if (e.paralelo && e.paralelo !== 'Sin asignar') parSet.add(e.paralelo);
+    });
+    if (idiomasDisponibles.length === 0 && idSet.size > 0) setIdiomasDisponibles(Array.from(idSet));
+    if (paralelosDisponibles.length === 0 && parSet.size > 0) setParalelosDisponibles(Array.from(parSet));
+  };
+
+  const cargarEstudiantes = async (bypassCache = false, externalSignal?: AbortSignal) => {
+    const params = new URLSearchParams();
+    params.append('page', page.toString());
+    params.append('per_page', pageSize.toString());
+    if (filtroTipo !== 'TODOS') params.append('tipo', filtroTipo);
+    if (filtroIdioma) params.append('idioma', filtroIdioma);
+    if (filtroParalelo) params.append('paralelo', filtroParalelo);
+    if (busqueda.trim()) params.append('q', busqueda.trim());
+
+    const url = `/api/v1/estudiantes?${params.toString()}`;
+
+    let signal = externalSignal;
+    if (!signal) {
+      if (activeAbortRef.current) activeAbortRef.current.abort();
+      const ctrl = new AbortController();
+      activeAbortRef.current = ctrl;
+      signal = ctrl.signal;
+    }
+
+    const cached = !bypassCache ? getCachedData<any>(url) : null;
+    if (cached) {
+      applyEstudiantesResponse(cached.data);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    try {
+      const data = await swrFetchJson<any>(url, { signal, bypassCache });
+      if (signal.aborted) return;
+      applyEstudiantesResponse(data);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       console.error(e);
       mostrarMensaje('error', 'Error al conectar con el servidor.');
     } finally {
-      setLoading(false);
+      if (!signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    cargarEstudiantes();
-  }, [page, filtroTipo, filtroIdioma, filtroParalelo, pageSize]);
+    if (!paginationReady) return;
+    if (prevPageSizeRef.current !== pageSize) {
+      prevPageSizeRef.current = pageSize;
+      if (page !== 1) {
+        setPage(1);
+        return;
+      }
+    }
+    const ctrl = new AbortController();
+    activeAbortRef.current = ctrl;
+    cargarEstudiantes(false, ctrl.signal);
+    return () => ctrl.abort();
+  }, [paginationReady, page, filtroTipo, filtroIdioma, filtroParalelo, pageSize]);
 
   const handleBuscar = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
-    cargarEstudiantes();
+    if (page !== 1) {
+      setPage(1);
+    } else {
+      cargarEstudiantes(true);
+    }
   };
 
   const abrirModalNuevo = () => {
@@ -262,7 +307,9 @@ export default function EstudiantesPage() {
 
       mostrarMensaje('ok', data.message || 'Operación completada exitosamente.');
       setModalAbierto(false);
-      cargarEstudiantes();
+      invalidateCache('/api/v1/estudiantes');
+      invalidateCache('/api/v1/paralelos');
+      cargarEstudiantes(true);
 
       if (!modoEdicion && data.credenciales_iniciales) {
         setCredencialesCreadas({
@@ -288,7 +335,9 @@ export default function EstudiantesPage() {
       if (!res.ok) throw new Error(data.error || 'Error al procesar baja lógica.');
       mostrarMensaje('ok', data.message || 'Estado del estudiante actualizado.');
       setModalConfirmarBaja(null);
-      cargarEstudiantes();
+      invalidateCache('/api/v1/estudiantes');
+      invalidateCache('/api/v1/paralelos');
+      cargarEstudiantes(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -304,7 +353,9 @@ export default function EstudiantesPage() {
       if (!res.ok) throw new Error(data.error || 'Error al ejecutar baja física.');
       mostrarMensaje('ok', data.message || 'Estudiante eliminado definitivamente.');
       setModalConfirmarFisica(null);
-      cargarEstudiantes();
+      invalidateCache('/api/v1/estudiantes');
+      invalidateCache('/api/v1/paralelos');
+      cargarEstudiantes(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -327,6 +378,12 @@ export default function EstudiantesPage() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  useEffect(() => {
+    if (!loading && total > 0 && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [loading, total, page, totalPages]);
 
   return (
     <div className="h-full flex flex-col min-h-0 overflow-hidden">
@@ -404,7 +461,7 @@ export default function EstudiantesPage() {
           </button>
 
           <button
-            onClick={cargarEstudiantes}
+            onClick={() => cargarEstudiantes(true)}
             disabled={loading}
             className="btn btn-secondary"
             style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', height: '28px' }}
@@ -432,7 +489,7 @@ export default function EstudiantesPage() {
       <div className="split-workspace">
         {/* PANEL PRINCIPAL: TABLA DINÁMICA DE ALTO ADAPTATIVO */}
         <div ref={containerRef} className="workspace-main-panel">
-          <div className="workspace-table-container">
+          <div className="workspace-table-container overflow-y-hidden">
             <table className="compact-table">
               <thead>
                 <tr>
@@ -445,76 +502,80 @@ export default function EstudiantesPage() {
                   <th className="text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody>
-                {estudiantes.map((est) => {
-                  const esActivo = (estudianteSeleccionado?.id_estudiante || estudianteSeleccionado?.id) === (est.id_estudiante || est.id);
+              <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                {loading && estudiantes.length === 0 ? (
+                  <TableSkeletonRows rows={pageSize} columns={7} rowHeight={56} />
+                ) : (
+                  estudiantes.slice(0, pageSize).map((est) => {
+                    const esActivo = (estudianteSeleccionado?.id_estudiante || estudianteSeleccionado?.id) === (est.id_estudiante || est.id);
 
-                  return (
-                    <tr
-                      key={est.id_estudiante || est.id}
-                      onClick={() => setEstudianteSeleccionado(est)}
-                      className={`cursor-pointer transition ${esActivo ? 'selected' : ''}`}
-                    >
-                      <td className="font-mono text-[11px] text-[var(--military-gold-primary)] font-bold whitespace-nowrap">
-                        {est.codigoMatricula}
-                      </td>
-                      <td>
-                        <div className="font-bold text-[var(--text-main)] truncate max-w-[190px]">
-                          {est.nombres} {est.apellidos}
-                        </div>
-                        {est.tipo === 'MILITAR' && est.gradoMilitar ? (
-                          <p className="text-[10px] text-[var(--military-gold-primary)] flex items-center gap-1 font-mono">
-                            <Shield className="w-2.5 h-2.5" /> {est.gradoMilitar} &bull; {est.unidadMilitar || 'FFAA'}
-                          </p>
-                        ) : (
-                          <span className="text-[10px] text-[var(--text-dim)] font-mono">ESTUDIANTE CIVIL</span>
-                        )}
-                      </td>
-                      <td className="font-mono text-[var(--text-muted)] font-semibold text-xs whitespace-nowrap">
-                        {est.ci}
-                      </td>
-                      <td className="whitespace-nowrap">
-                        <span className={`badge ${est.tipo === 'MILITAR' ? 'badge-gold' : 'badge-civil'}`}>
-                          {est.tipo}
-                        </span>
-                      </td>
-                      <td className="truncate max-w-[160px]">
-                        <div className="font-medium text-[var(--text-main)] text-xs">
-                          {est.idiomaActual || 'Sin asignar'}
-                        </div>
-                        <div className="text-[10px] text-[var(--text-dim)] font-mono">
-                          Par: {est.paralelo || 'Sin asignar'}
-                        </div>
-                      </td>
-                      <td className="text-[11px] text-[var(--text-muted)] font-mono whitespace-nowrap">
-                        <div>{est.telefono || '—'}</div>
-                      </td>
-                      <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => abrirModalEditar(est)}
-                            className="btn btn-secondary"
-                            style={{ padding: '0.15rem 0.45rem', fontSize: '0.68rem', height: '24px' }}
-                            title="Editar Datos"
-                          >
-                            <Edit className="w-3 h-3 text-[var(--military-gold-primary)]" />
-                            <span>Editar</span>
-                          </button>
-                          <button
-                            onClick={() => setModalConfirmarBaja({ id: est.id_estudiante || est.id, nombre: `${est.nombres} ${est.apellidos}` })}
-                            className="btn btn-secondary"
-                            style={{ padding: '0.15rem 0.45rem', fontSize: '0.68rem', height: '24px' }}
-                            title="Baja Lógica / Reactivar"
-                          >
-                            <ShieldAlert className="w-3 h-3 text-[var(--status-danger)]" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                    return (
+                      <tr
+                        key={est.id_estudiante || est.id}
+                        onClick={() => setEstudianteSeleccionado(est)}
+                        className={`cursor-pointer transition row-2line min-h-[56px] h-[56px] ${esActivo ? 'selected' : ''}`}
+                      >
+                        <td className="font-mono text-[11px] text-[var(--military-gold-primary)] font-bold whitespace-nowrap">
+                          {est.codigoMatricula}
+                        </td>
+                        <td>
+                          <div className="font-bold text-[var(--text-main)] truncate max-w-[190px] leading-tight">
+                            {est.nombres} {est.apellidos}
+                          </div>
+                          {est.tipo === 'MILITAR' && est.gradoMilitar ? (
+                            <p className="text-[10px] text-[var(--military-gold-primary)] flex items-center gap-1 font-mono truncate max-w-[190px] leading-tight mt-0.5">
+                              <Shield className="w-2.5 h-2.5 shrink-0" /> <span className="truncate">{est.gradoMilitar} &bull; {est.unidadMilitar || 'FFAA'}</span>
+                            </p>
+                          ) : (
+                            <span className="text-[10px] text-[var(--text-dim)] font-mono block leading-tight mt-0.5">ESTUDIANTE CIVIL</span>
+                          )}
+                        </td>
+                        <td className="font-mono text-[var(--text-muted)] font-semibold text-xs whitespace-nowrap">
+                          {est.ci}
+                        </td>
+                        <td className="whitespace-nowrap">
+                          <span className={`badge ${est.tipo === 'MILITAR' ? 'badge-gold' : 'badge-civil'}`}>
+                            {est.tipo}
+                          </span>
+                        </td>
+                        <td className="truncate max-w-[160px]">
+                          <div className="font-medium text-[var(--text-main)] text-xs truncate leading-tight">
+                            {est.idiomaActual || 'Sin asignar'}
+                          </div>
+                          <div className="text-[10px] text-[var(--text-dim)] font-mono truncate leading-tight mt-0.5">
+                            Par: {est.paralelo || 'Sin asignar'}
+                          </div>
+                        </td>
+                        <td className="text-[11px] text-[var(--text-muted)] font-mono whitespace-nowrap">
+                          <div>{est.telefono || '—'}</div>
+                        </td>
+                        <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              onClick={() => abrirModalEditar(est)}
+                              className="btn btn-secondary"
+                              style={{ padding: '0.15rem 0.45rem', fontSize: '0.68rem', height: '24px' }}
+                              title="Editar Datos"
+                            >
+                              <Edit className="w-3 h-3 text-[var(--military-gold-primary)]" />
+                              <span>Editar</span>
+                            </button>
+                            <button
+                              onClick={() => setModalConfirmarBaja({ id: est.id_estudiante || est.id, nombre: `${est.nombres} ${est.apellidos}` })}
+                              className="btn btn-secondary"
+                              style={{ padding: '0.15rem 0.45rem', fontSize: '0.68rem', height: '24px' }}
+                              title="Baja Lógica / Reactivar"
+                            >
+                              <ShieldAlert className="w-3 h-3 text-[var(--status-danger)]" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
                 {estudiantes.length === 0 && !loading && (
-                  <tr>
+                  <tr data-empty-row="true">
                     <td colSpan={7} className="p-8 text-center text-[var(--text-dim)]">
                       No se encontraron estudiantes con los filtros seleccionados.
                     </td>

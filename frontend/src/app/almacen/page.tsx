@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Package,
   Search,
@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
+import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
@@ -25,16 +27,23 @@ export default function AlmacenPage() {
   const { esAlmacenero, esAdmin, rolConfig } = useAuthRole();
   const puedeOperarAlmacen = esAlmacenero || esAdmin;
 
-  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 42, minItems: 8, maxItems: 25 });
+  const [tab, setTab] = useState<'stock' | 'alertas' | 'pedidos'>('stock');
+  // Stock usa filas de 2 líneas (56px); Alertas y Órdenes usan filas de 1 línea (44px)
+  const activeRowHeight: 44 | 56 = tab === 'stock' ? 56 : 44;
+  const { pageSize, containerRef } = useDynamicPagination({
+    rowHeight: activeRowHeight,
+    minItems: 4,
+    maxItems: 25,
+  });
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [inventario, setInventario] = useState<any[]>([]);
   const [resumen, setResumen] = useState<any | null>(null);
   const [alertasRop, setAlertasRop] = useState<any[]>([]);
   const [pedidos, setPedidos] = useState<any[]>([]);
   const [alerta, setAlerta] = useState<{ tipo: 'ok' | 'error'; mensaje: string } | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
-  const [tab, setTab] = useState<'stock' | 'alertas' | 'pedidos'>('stock');
   const [busqueda, setBusqueda] = useState('');
   const [pageStock, setPageStock] = useState(1);
   const [pagePedidos, setPagePedidos] = useState(1);
@@ -60,44 +69,73 @@ export default function AlmacenPage() {
     setTimeout(() => setAlerta(null), 5000);
   };
 
-  const cargarDatosAlmacen = async () => {
-    setLoading(true);
+  const cargarDatosAlmacen = async (bypassCache = false, externalSignal?: AbortSignal) => {
+    let signal = externalSignal;
+    if (!signal) {
+      if (activeAbortRef.current) activeAbortRef.current.abort();
+      const ctrl = new AbortController();
+      activeAbortRef.current = ctrl;
+      signal = ctrl.signal;
+    }
+
+    const urlStock = `${API_BASE}/almacen/stock`;
+    const urlRop = `${API_BASE}/almacen/alertas-rop`;
+    const urlPedidos = `${API_BASE}/almacen/pedidos`;
+
+    const applyStock = (dataS: any) => {
+      const inv = dataS?.inventario || [];
+      setInventario(inv);
+      setResumen(dataS?.resumen || null);
+      if (inv.length > 0 && formMov.id_almacen_libro === 1) {
+        setFormMov((f) => ({ ...f, id_almacen_libro: inv[0].id_almacen_libro }));
+        setFormPed((f) => ({ ...f, id_almacen_libro: inv[0].id_almacen_libro }));
+      }
+    };
+
+    const cachedStock = !bypassCache ? getCachedData<any>(urlStock) : null;
+    if (cachedStock) {
+      applyStock(cachedStock.data);
+      const cachedRop = getCachedData<any>(urlRop);
+      const cachedPed = getCachedData<any>(urlPedidos);
+      if (cachedRop) setAlertasRop(cachedRop.data?.alertas || []);
+      if (cachedPed) {
+        const lp = Array.isArray(cachedPed.data) ? cachedPed.data : (cachedPed.data?.data || []);
+        setPedidos(lp);
+      }
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     try {
-      const [resStock, resRop, resPed] = await Promise.all([
-        fetch(`${API_BASE}/almacen/stock`).catch(() => null),
-        fetch(`${API_BASE}/almacen/alertas-rop`).catch(() => null),
-        fetch(`${API_BASE}/almacen/pedidos`).catch(() => null),
+      const [dataS, dataR, dataP] = await Promise.all([
+        swrFetchJson<any>(urlStock, { signal, bypassCache, onCacheHit: applyStock }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
+        swrFetchJson<any>(urlRop, { signal, bypassCache, onCacheHit: (d) => setAlertasRop(d?.alertas || []) }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
+        swrFetchJson<any>(urlPedidos, { signal, bypassCache }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
       ]);
 
-      if (resStock && resStock.ok) {
-        const dataS = await resStock.json();
-        const inv = dataS.inventario || [];
-        setInventario(inv);
-        setResumen(dataS.resumen);
-        if (inv.length > 0 && formMov.id_almacen_libro === 1) {
-          setFormMov((f) => ({ ...f, id_almacen_libro: inv[0].id_almacen_libro }));
-          setFormPed((f) => ({ ...f, id_almacen_libro: inv[0].id_almacen_libro }));
-        }
-      }
+      if (signal.aborted) return;
 
-      if (resRop && resRop.ok) {
-        const dataR = await resRop.json();
-        setAlertasRop(dataR.alertas || []);
-      }
-
-      if (resPed && resPed.ok) {
-        const dataP = await resPed.json();
+      if (dataS) applyStock(dataS);
+      if (dataR) setAlertasRop(dataR.alertas || []);
+      if (dataP) {
         const listaPedidos = Array.isArray(dataP) ? dataP : (dataP.data || []);
         setPedidos(listaPedidos);
       }
-    } catch (e) {
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
     } finally {
-      setLoading(false);
+      if (!signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    cargarDatosAlmacen();
+    const ctrl = new AbortController();
+    activeAbortRef.current = ctrl;
+    cargarDatosAlmacen(false, ctrl.signal);
+    return () => ctrl.abort();
   }, []);
 
   const handleRegistrarMovimiento = async (e: React.FormEvent) => {
@@ -117,7 +155,8 @@ export default function AlmacenPage() {
       if (!res.ok) throw new Error(data.error || 'Error al registrar movimiento.');
       mostrarMensaje('ok', data.message || 'Movimiento registrado exitosamente.');
       setModalMovimiento(false);
-      cargarDatosAlmacen();
+      invalidateCache(`${API_BASE}/almacen`);
+      cargarDatosAlmacen(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -138,7 +177,8 @@ export default function AlmacenPage() {
       if (!res.ok) throw new Error(data.error || 'Error al emitir orden de reposición.');
       mostrarMensaje('ok', data.message || 'Orden emitida exitosamente.');
       setModalPedido(false);
-      cargarDatosAlmacen();
+      invalidateCache(`${API_BASE}/almacen`);
+      cargarDatosAlmacen(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -152,7 +192,8 @@ export default function AlmacenPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al recepcionar pedido.');
       mostrarMensaje('ok', data.message || 'Lote recepcionado.');
-      cargarDatosAlmacen();
+      invalidateCache(`${API_BASE}/almacen`);
+      cargarDatosAlmacen(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -192,6 +233,18 @@ export default function AlmacenPage() {
     const start = (pageAlertas - 1) * pageSize;
     return alertasRop.slice(start, start + pageSize);
   }, [alertasRop, pageAlertas, pageSize]);
+
+  useEffect(() => {
+    if (pageStock > totalPagesStock) setPageStock(totalPagesStock);
+  }, [pageStock, totalPagesStock]);
+
+  useEffect(() => {
+    if (pageAlertas > totalPagesAlertas) setPageAlertas(totalPagesAlertas);
+  }, [pageAlertas, totalPagesAlertas]);
+
+  useEffect(() => {
+    if (pagePedidos > totalPagesPedidos) setPagePedidos(totalPagesPedidos);
+  }, [pagePedidos, totalPagesPedidos]);
 
   if (!puedeOperarAlmacen) {
     return (
@@ -294,7 +347,7 @@ export default function AlmacenPage() {
           </button>
 
           <button
-            onClick={cargarDatosAlmacen}
+            onClick={() => cargarDatosAlmacen(true)}
             disabled={loading}
             className="btn btn-secondary"
             style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', height: '28px' }}
@@ -321,8 +374,8 @@ export default function AlmacenPage() {
       {/* 2. ÁREA DE TABLA COMPACTA PAGINADA */}
       <div ref={containerRef} className="workspace-main-panel flex-1 min-h-0 flex flex-col overflow-hidden m-2 border border-[var(--border-fine)] rounded-[2px] bg-[var(--bg-card)]">
         {tab === 'stock' && (
-          <div key="stock" className="flex-1 flex flex-col min-h-0 overflow-hidden animate-panel-fade">
-            <div className="workspace-table-container flex-1 min-h-0 overflow-y-auto">
+          <div key="stock" className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div className="workspace-table-container flex-1 min-h-0 overflow-y-hidden flex flex-col justify-between">
               <table className="compact-table">
                 <thead>
                   <tr>
@@ -335,64 +388,68 @@ export default function AlmacenPage() {
                     <th className="text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {inventarioPaginado.map((item) => (
-                    <tr key={item.id_almacen_libro}>
-                      <td>
-                        <div className="font-bold text-[var(--text-main)] truncate max-w-[280px]">
-                          {item.libro}
-                        </div>
-                        <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                          ID: #{item.id_almacen_libro}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="font-semibold text-xs text-[var(--text-main)]">{item.idioma}</span>
-                        <p className="text-[10px] text-[var(--text-muted)] font-mono">{item.nivel} • {item.programa}</p>
-                      </td>
-                      <td className="text-center font-mono text-xs font-black text-[var(--text-main)] tabular-nums">
-                        {item.stock_actual} unids.
-                      </td>
-                      <td className="text-center font-mono text-xs text-amber-600 dark:text-amber-400 font-bold tabular-nums">
-                        {item.punto_reorden_rop} unids.
-                      </td>
-                      <td className="text-center font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                        {item.stock_minimo} unids.
-                      </td>
-                      <td className="text-center">
-                        {item.alerta_critica ? (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-red-950/30 text-red-500 border border-red-500/30">
-                            CRÍTICO
+                <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                  {loading && inventario.length === 0 ? (
+                    <TableSkeletonRows rows={pageSize} columns={7} rowHeight={56} />
+                  ) : (
+                    inventarioPaginado.map((item) => (
+                      <tr key={item.id_almacen_libro} className="row-2line min-h-[56px] h-[56px]">
+                        <td>
+                          <div className="font-bold text-[var(--text-main)] truncate max-w-[280px] leading-tight">
+                            {item.libro}
+                          </div>
+                          <span className="text-[10px] text-[var(--text-muted)] font-mono block leading-tight mt-0.5">
+                            ID: #{item.id_almacen_libro}
                           </span>
-                        ) : item.requiere_reposicion ? (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/30 text-amber-500 border border-amber-500/30">
-                            POR REPONER
-                          </span>
-                        ) : (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/30 text-emerald-500 border border-emerald-500/30">
-                            ÓPTIMO
-                          </span>
-                        )}
-                      </td>
-                      <td className="text-right">
-                        {item.requiere_reposicion ? (
-                          <button
-                            onClick={() => {
-                              setFormPed({ id_almacen_libro: item.id_almacen_libro, cantidad: 50 });
-                              setModalPedido(true);
-                            }}
-                            className="btn btn-secondary text-[10px] font-mono font-bold py-1 px-2"
-                          >
-                            + Reposición
-                          </button>
-                        ) : (
-                          <span className="text-[10.5px] font-mono text-[var(--text-muted)]">Normal</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td>
+                          <div className="font-semibold text-xs text-[var(--text-main)] truncate max-w-[200px] leading-tight">{item.idioma}</div>
+                          <p className="text-[10px] text-[var(--text-muted)] font-mono truncate max-w-[200px] leading-tight mt-0.5">{item.nivel} • {item.programa}</p>
+                        </td>
+                        <td className="text-center font-mono text-xs font-black text-[var(--text-main)] tabular-nums whitespace-nowrap">
+                          {item.stock_actual} unids.
+                        </td>
+                        <td className="text-center font-mono text-xs text-amber-600 dark:text-amber-400 font-bold tabular-nums whitespace-nowrap">
+                          {item.punto_reorden_rop} unids.
+                        </td>
+                        <td className="text-center font-mono text-xs text-[var(--text-muted)] tabular-nums whitespace-nowrap">
+                          {item.stock_minimo} unids.
+                        </td>
+                        <td className="text-center whitespace-nowrap">
+                          {item.alerta_critica ? (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-red-950/30 text-red-500 border border-red-500/30">
+                              CRÍTICO
+                            </span>
+                          ) : item.requiere_reposicion ? (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/30 text-amber-500 border border-amber-500/30">
+                              POR REPONER
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/30 text-emerald-500 border border-emerald-500/30">
+                              ÓPTIMO
+                            </span>
+                          )}
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          {item.requiere_reposicion ? (
+                            <button
+                              onClick={() => {
+                                setFormPed({ id_almacen_libro: item.id_almacen_libro, cantidad: 50 });
+                                setModalPedido(true);
+                              }}
+                              className="btn btn-secondary text-[10px] font-mono font-bold py-1 px-2"
+                            >
+                              + Reposición
+                            </button>
+                          ) : (
+                            <span className="text-[10.5px] font-mono text-[var(--text-muted)]">Normal</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                   {inventarioFiltrado.length === 0 && !loading && (
-                    <tr>
+                    <tr data-empty-row="true">
                       <td colSpan={7} className="p-8 text-center text-[var(--text-muted)]">
                         No se encontraron libros en inventario.
                       </td>
@@ -435,8 +492,8 @@ export default function AlmacenPage() {
         )}
 
         {tab === 'alertas' && (
-          <div key="alertas" className="flex-1 flex flex-col min-h-0 overflow-hidden animate-panel-fade">
-            <div className="workspace-table-container flex-1 min-h-0 overflow-y-auto">
+          <div key="alertas" className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div className="workspace-table-container flex-1 min-h-0 overflow-y-hidden flex flex-col justify-between">
               <table className="compact-table">
                 <thead>
                   <tr>
@@ -449,30 +506,34 @@ export default function AlmacenPage() {
                     <th className="text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {alertasPaginadas.map((a) => (
-                    <tr key={a.id_almacen_libro}>
-                      <td className="font-bold text-[var(--text-main)]">{a.libro}</td>
-                      <td className="text-xs text-[var(--text-muted)] font-mono">{a.idioma}</td>
-                      <td className="text-center font-mono font-bold text-red-500">{a.stock_actual}</td>
-                      <td className="text-center font-mono text-amber-500">{a.punto_reorden}</td>
-                      <td className="text-center font-mono text-[var(--text-main)]">{a.deficit_unidades} unids.</td>
-                      <td className="text-center font-mono font-bold text-[var(--color-accent)]">{a.sugerencia_pedido} unids.</td>
-                      <td className="text-right">
-                        <button
-                          onClick={() => {
-                            setFormPed({ id_almacen_libro: a.id_almacen_libro, cantidad: a.sugerencia_pedido || 50 });
-                            setModalPedido(true);
-                          }}
-                          className="btn btn-primary text-xs font-bold py-1 px-2.5"
-                        >
-                          Emitir Orden
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {alertasRop.length === 0 && (
-                    <tr>
+                <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                  {loading && alertasRop.length === 0 ? (
+                    <TableSkeletonRows rows={pageSize} columns={7} rowHeight={44} />
+                  ) : (
+                    alertasPaginadas.map((a) => (
+                      <tr key={a.id_almacen_libro} className="row-1line min-h-[44px] h-[44px]">
+                        <td className="font-bold text-[var(--text-main)] truncate max-w-[260px]">{a.libro}</td>
+                        <td className="text-xs text-[var(--text-muted)] font-mono whitespace-nowrap">{a.idioma}</td>
+                        <td className="text-center font-mono font-bold text-red-500 whitespace-nowrap">{a.stock_actual}</td>
+                        <td className="text-center font-mono text-amber-500 whitespace-nowrap">{a.punto_reorden}</td>
+                        <td className="text-center font-mono text-[var(--text-main)] whitespace-nowrap">{a.deficit_unidades} unids.</td>
+                        <td className="text-center font-mono font-bold text-[var(--color-accent)] whitespace-nowrap">{a.sugerencia_pedido} unids.</td>
+                        <td className="text-right whitespace-nowrap">
+                          <button
+                            onClick={() => {
+                              setFormPed({ id_almacen_libro: a.id_almacen_libro, cantidad: a.sugerencia_pedido || 50 });
+                              setModalPedido(true);
+                            }}
+                            className="btn btn-primary text-xs font-bold py-1 px-2.5"
+                          >
+                            Emitir Orden
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                  {alertasRop.length === 0 && !loading && (
+                    <tr data-empty-row="true">
                       <td colSpan={7} className="p-8 text-center text-[var(--text-muted)]">
                         Todos los títulos se encuentran con existencias suficientes.
                       </td>
@@ -506,8 +567,8 @@ export default function AlmacenPage() {
         )}
 
         {tab === 'pedidos' && (
-          <div key="pedidos" className="flex-1 flex flex-col min-h-0 overflow-hidden animate-panel-fade">
-            <div className="workspace-table-container flex-1 min-h-0 overflow-y-auto">
+          <div key="pedidos" className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div className="workspace-table-container flex-1 min-h-0 overflow-y-hidden flex flex-col justify-between">
               <table className="compact-table">
                 <thead>
                   <tr>
@@ -519,38 +580,42 @@ export default function AlmacenPage() {
                     <th className="text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {pedidosPaginados.map((p) => (
-                    <tr key={p.id_pedido}>
-                      <td className="font-mono font-bold text-[var(--color-accent)]">#{p.id_pedido}</td>
-                      <td className="font-semibold text-[var(--text-main)] truncate max-w-[280px]">
-                        {p.almacen_libro?.libro?.nombre_libro || `Libro N° ${p.id_almacen_libro}`}
-                      </td>
-                      <td className="text-center font-mono font-bold text-[var(--text-main)]">{p.cantidad_pedido} unids.</td>
-                      <td className="font-mono text-xs text-[var(--text-muted)]">{p.fecha_pedido}</td>
-                      <td className="text-center">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                          p.estado_pedido === 'Recibido'
-                            ? 'bg-emerald-950/30 text-emerald-500 border border-emerald-500/30'
-                            : 'bg-amber-950/30 text-amber-500 border border-amber-500/30'
-                        }`}>
-                          {p.estado_pedido}
-                        </span>
-                      </td>
-                      <td className="text-right">
-                        {p.estado_pedido === 'Pendiente' && (
-                          <button
-                            onClick={() => handleRecibirPedido(p.id_pedido)}
-                            className="btn btn-primary text-xs font-bold py-1 px-2.5"
-                          >
-                            Confirmar Ingreso
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                  {loading && pedidosValidos.length === 0 ? (
+                    <TableSkeletonRows rows={pageSize} columns={6} rowHeight={44} />
+                  ) : (
+                    pedidosPaginados.map((p) => (
+                      <tr key={p.id_pedido} className="row-1line min-h-[44px] h-[44px]">
+                        <td className="font-mono font-bold text-[var(--color-accent)] whitespace-nowrap">#{p.id_pedido}</td>
+                        <td className="font-semibold text-[var(--text-main)] truncate max-w-[280px]">
+                          {p.almacen_libro?.libro?.nombre_libro || `Libro N° ${p.id_almacen_libro}`}
+                        </td>
+                        <td className="text-center font-mono font-bold text-[var(--text-main)] whitespace-nowrap">{p.cantidad_pedido} unids.</td>
+                        <td className="font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">{p.fecha_pedido}</td>
+                        <td className="text-center whitespace-nowrap">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                            p.estado_pedido === 'Recibido'
+                              ? 'bg-emerald-950/30 text-emerald-500 border border-emerald-500/30'
+                              : 'bg-amber-950/30 text-amber-500 border border-amber-500/30'
+                          }`}>
+                            {p.estado_pedido}
+                          </span>
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          {p.estado_pedido === 'Pendiente' && (
+                            <button
+                              onClick={() => handleRecibirPedido(p.id_pedido)}
+                              className="btn btn-primary text-xs font-bold py-1 px-2.5"
+                            >
+                              Confirmar Ingreso
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                   {pedidosValidos.length === 0 && !loading && (
-                    <tr>
+                    <tr data-empty-row="true">
                       <td colSpan={6} className="p-8 text-center text-[var(--text-muted)]">
                         No se han registrado órdenes de reposición.
                       </td>

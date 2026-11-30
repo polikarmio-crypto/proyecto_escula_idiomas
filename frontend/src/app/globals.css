@@ -1431,6 +1431,10 @@ a.bg-\[\#4D6B53\] * {
   border-collapse: collapse;
 }
 
+.compact-table tbody {
+  overflow: hidden;
+}
+
 .compact-table th {
   padding: 0.35rem 0.6rem !important;
   font-size: 0.68rem !important;
@@ -1444,11 +1448,35 @@ a.bg-\[\#4D6B53\] * {
 }
 
 .compact-table td {
-  padding: 0.3rem 0.6rem !important;
+  padding: 0.28rem 0.6rem !important;
   font-size: 0.78rem !important;
-  height: 38px !important;
   vertical-align: middle;
   border-bottom: 1px solid var(--border-fine) !important;
+  box-sizing: border-box;
+}
+
+.compact-table tr.row-1line {
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+}
+
+.compact-table tr.row-1line td {
+  height: 44px;
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+}
+
+.compact-table tr.row-2line {
+  height: 56px;
+  min-height: 56px;
+  max-height: 56px;
+}
+
+.compact-table tr.row-2line td {
+  height: 56px;
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
 }
 
 .compact-table tr:hover td {

@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import { useAuthRole, RolUsuario, ROLES_CONFIG } from '@/context/AuthRoleContext';
 import { logger } from '@/utils/logger';
+import { prefetchApi } from '@/utils/swrCache';
 
 import ThemeToggle from '@/components/workspace/ThemeToggle';
 
@@ -178,10 +179,31 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       if (saved && (saved === 'light' || saved === 'dark' || saved === 'high-contrast')) {
         return saved;
       }
+      const attrTheme = document.documentElement.getAttribute('data-theme') as ThemeMode;
+      if (attrTheme === 'light' || attrTheme === 'dark' || attrTheme === 'high-contrast') {
+        return attrTheme;
+      }
     }
-    return 'light';
+    return 'dark';
   });
   const [fontSize, setFontSize] = useState<TextScale>('normal');
+
+  useEffect(() => {
+    const syncThemeFromStorage = () => {
+      try {
+        const saved = localStorage.getItem('eie_theme') as ThemeMode;
+        if (saved === 'light' || saved === 'dark' || saved === 'high-contrast') {
+          setTheme((prev) => (prev !== saved ? saved : prev));
+        }
+      } catch {}
+    };
+    window.addEventListener('eie_theme_change', syncThemeFromStorage);
+    window.addEventListener('storage', syncThemeFromStorage);
+    return () => {
+      window.removeEventListener('eie_theme_change', syncThemeFromStorage);
+      window.removeEventListener('storage', syncThemeFromStorage);
+    };
+  }, []);
 
   const cambiarTema = (nuevoTema: ThemeMode) => {
     setTheme(nuevoTema);
@@ -222,6 +244,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [transPhase]);
 
+  const PREFETCH_ROUTES: Record<string, string[]> = {
+    '/paralelos': ['/api/v1/paralelos', '/api/v1/docentes', '/api/v1/catalogos'],
+    '/docentes': ['/api/v1/docentes', '/api/v1/docentes/alertas/rotacion', '/api/v1/paralelos'],
+    '/inscripciones': ['/api/v1/inscripciones?per_page=100', '/api/v1/paralelos'],
+    '/calificaciones': ['/api/v1/paralelos'],
+    '/asistencia': ['/api/v1/paralelos'],
+    '/almacen': ['/api/v1/almacen/stock', '/api/v1/almacen/alertas-rop', '/api/v1/almacen/pedidos'],
+    '/cajas': ['/api/v1/cajas', '/api/v1/cajas/metricas', '/api/v1/cajas/pagos?per_page=100'],
+    '/logs': ['/api/v1/logs/folders'],
+  };
+
+  const handleNavHover = (href: string) => {
+    const urls = PREFETCH_ROUTES[href];
+    if (urls) {
+      urls.forEach((u) => prefetchApi(u));
+    }
+  };
+
   const handleNavClick = (e: React.MouseEvent, item: NavItem) => {
     if (pathname === item.href) {
       e.preventDefault();
@@ -230,12 +270,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }
     e.preventDefault();
     setMobileMenuOpen(false);
-
-    setTransLabel(item.label);
-    setTransIcon(() => item.icon);
-    setTransPhase('entering');
+    // Navegación inmediata sin retardar con cortina ni animar antes de que carguen los datos
     expectedPathname.current = item.href;
-
     router.push(item.href);
   };
 
@@ -686,6 +722,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         <Link
                           key={item.href}
                           href={item.href}
+                          onMouseEnter={() => handleNavHover(item.href)}
                           onClick={(e) => handleNavClick(e, item)}
                           className={`nav-item flex items-center gap-2.5 px-2 py-1.5 text-xs font-mono transition-all border-l-2 ${
                             isActive
@@ -754,9 +791,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 />
               </div>
 
-              {/* Contenedor de la Página Actual */}
+              {/* Contenedor de la Página Actual (el fade-in real ocurre al cargar datos en cada vista) */}
               <main className="page-content flex-1 h-full min-h-0 overflow-hidden flex flex-col p-0 z-10">
-                <div key={pathname} className="h-full w-full min-h-0 overflow-hidden flex flex-col animate-panel-fade">
+                <div key={pathname} className="h-full w-full min-h-0 overflow-hidden flex flex-col">
                   {children}
                 </div>
               </main>

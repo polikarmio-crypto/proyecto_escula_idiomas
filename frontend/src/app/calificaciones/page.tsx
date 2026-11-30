@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Award,
   Shield,
@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
+import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 
 interface AlumnoCalificacion {
   id_inscripcion: number;
@@ -55,13 +57,14 @@ export default function CalificacionesPage() {
   const { rolActivo, esDocente, esJefeAcademico, esEstudiante, esAdmin, rolConfig, usuario } = useAuthRole();
   const puedeCalificar = esDocente || esJefeAcademico || esAdmin;
 
-  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 56, minItems: 5, maxItems: 25 });
+  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 56, minItems: 4, maxItems: 25 });
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [paralelos, setParalelos] = useState<any[]>([]);
   const [idParaleloSeleccionado, setIdParaleloSeleccionado] = useState<string>('');
   const [alumnos, setAlumnos] = useState<AlumnoCalificacion[]>([]);
   const [infoParalelo, setInfoParalelo] = useState<any | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
   const [filtroIdioma, setFiltroIdioma] = useState('');
   const [busqueda, setBusqueda] = useState('');
@@ -89,30 +92,30 @@ export default function CalificacionesPage() {
     setTimeout(() => setAlerta(null), 5000);
   };
 
-  const cargarParalelos = async () => {
+  const cargarParalelos = async (signal?: AbortSignal) => {
     try {
       // Flujo especial para ESTUDIANTE: buscar en qué paralelo está inscrito
       if (esEstudiante && usuario.id_estudiante) {
-        const insRes = await fetch(`/api/v1/inscripciones?id_estudiante=${usuario.id_estudiante}`);
-        if (insRes.ok) {
-          const insData = await insRes.json();
-          const inscList: any[] = insData.data || (Array.isArray(insData) ? insData : []);
-          if (inscList.length > 0) {
-            const paraleloIds = inscList.map((i: any) => i.id_paralelo);
-            const resP = await fetch('/api/v1/paralelos');
-            if (resP.ok) {
-              const dataP = await resP.json();
-              const all = Array.isArray(dataP) ? dataP : (dataP.data || []);
-              const lista = all.filter((p: any) => paraleloIds.includes(p.id_paralelo));
-              setParalelos(lista);
-              if (lista.length > 0) setIdParaleloSeleccionado(lista[0].id_paralelo.toString());
-              else setIdParaleloSeleccionado('');
-            }
-          } else {
-            // Estudiante sin inscripciones
-            setParalelos([]);
+        const [insData, dataP] = await Promise.all([
+          swrFetchJson<any>(`/api/v1/inscripciones?id_estudiante=${usuario.id_estudiante}`, { signal }),
+          swrFetchJson<any>('/api/v1/paralelos', { signal }),
+        ]);
+        if (signal?.aborted) return;
+        const inscList: any[] = insData.data || (Array.isArray(insData) ? insData : []);
+        if (inscList.length > 0) {
+          const paraleloIds = inscList.map((i: any) => i.id_paralelo);
+          const all = Array.isArray(dataP) ? dataP : (dataP.data || []);
+          const lista = all.filter((p: any) => paraleloIds.includes(p.id_paralelo));
+          setParalelos(lista);
+          if (lista.length > 0) setIdParaleloSeleccionado(lista[0].id_paralelo.toString());
+          else {
             setIdParaleloSeleccionado('');
+            setLoading(false);
           }
+        } else {
+          setParalelos([]);
+          setIdParaleloSeleccionado('');
+          setLoading(false);
         }
         return;
       }
@@ -122,68 +125,88 @@ export default function CalificacionesPage() {
         ? `/api/v1/paralelos?id_docente=${idDoc}&email_docente=${encodeURIComponent(usuario.email || '')}`
         : '/api/v1/paralelos';
 
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
+      const applyParalelos = (data: any) => {
         let lista = Array.isArray(data) ? data : (data.data || []);
         if (esDocente) {
-          if (idDoc) {
-            lista = lista.filter((p: any) => Number(p.id_docente_actual) === Number(idDoc));
-          } else {
-            lista = [];
-          }
+          lista = idDoc ? lista.filter((p: any) => Number(p.id_docente_actual) === Number(idDoc)) : [];
         }
         setParalelos(lista);
         if (lista.length > 0) {
-          setIdParaleloSeleccionado(lista[0].id_paralelo.toString());
+          setIdParaleloSeleccionado((prev) => prev && lista.some((p: any) => p.id_paralelo.toString() === prev) ? prev : lista[0].id_paralelo.toString());
         } else {
           setIdParaleloSeleccionado('');
+          setLoading(false);
         }
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
+      };
 
-  const cargarNotasParalelo = async (id: string) => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      const idDoc = esDocente ? (usuario.id_docente || 1) : '';
-      let url: string;
-      if (esEstudiante && usuario.id_estudiante) {
-        url = `/api/v1/calificaciones/paralelo/${id}?id_estudiante=${usuario.id_estudiante}`;
-      } else if (idDoc) {
-        url = `/api/v1/calificaciones/paralelo/${id}?id_docente=${idDoc}`;
-      } else {
-        url = `/api/v1/calificaciones/paralelo/${id}`;
-      }
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        setAlumnos(data.alumnos || []);
-        setInfoParalelo({ codigo: data.paralelo, nivel: data.nivel });
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        mostrarMensaje('error', errData.error || 'Error al obtener matriz de calificaciones.');
-        setAlumnos([]);
-      }
-    } catch (e) {
+      const data = await swrFetchJson<any>(url, { signal, onCacheHit: applyParalelos });
+      if (signal?.aborted) return;
+      applyParalelos(data);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       console.error(e);
-      mostrarMensaje('error', 'Error al obtener matriz de calificaciones.');
-    } finally {
       setLoading(false);
     }
   };
 
+  const cargarNotasParalelo = async (id: string, bypassCache = false, externalSignal?: AbortSignal) => {
+    if (!id) return;
+    const idDoc = esDocente ? (usuario.id_docente || 1) : '';
+    let url: string;
+    if (esEstudiante && usuario.id_estudiante) {
+      url = `/api/v1/calificaciones/paralelo/${id}?id_estudiante=${usuario.id_estudiante}`;
+    } else if (idDoc) {
+      url = `/api/v1/calificaciones/paralelo/${id}?id_docente=${idDoc}`;
+    } else {
+      url = `/api/v1/calificaciones/paralelo/${id}`;
+    }
+
+    let signal = externalSignal;
+    if (!signal) {
+      if (activeAbortRef.current) activeAbortRef.current.abort();
+      const ctrl = new AbortController();
+      activeAbortRef.current = ctrl;
+      signal = ctrl.signal;
+    }
+
+    const cached = !bypassCache ? getCachedData<any>(url) : null;
+    if (cached) {
+      setAlumnos(cached.data.alumnos || []);
+      setInfoParalelo({ codigo: cached.data.paralelo, nivel: cached.data.nivel });
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    try {
+      const data = await swrFetchJson<any>(url, { signal, bypassCache });
+      if (signal.aborted) return;
+      setAlumnos(data.alumnos || []);
+      setInfoParalelo({ codigo: data.paralelo, nivel: data.nivel });
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      console.error(e);
+      mostrarMensaje('error', e?.message || 'Error al obtener matriz de calificaciones.');
+      setAlumnos([]);
+    } finally {
+      if (!signal.aborted) {
+        setLoading(false);
+      }
+    }
+  };
+
   useEffect(() => {
-    cargarParalelos();
+    const ctrl = new AbortController();
+    cargarParalelos(ctrl.signal);
+    return () => ctrl.abort();
   }, [esDocente, usuario.id_docente, usuario.email, rolActivo]);
 
   useEffect(() => {
-    if (idParaleloSeleccionado) {
-      cargarNotasParalelo(idParaleloSeleccionado);
-    }
+    if (!idParaleloSeleccionado) return;
+    const ctrl = new AbortController();
+    activeAbortRef.current = ctrl;
+    cargarNotasParalelo(idParaleloSeleccionado, false, ctrl.signal);
+    return () => ctrl.abort();
   }, [idParaleloSeleccionado]);
 
   const idiomasDisponibles = useMemo(() => {
@@ -225,6 +248,12 @@ export default function CalificacionesPage() {
     const start = (page - 1) * pageSize;
     return alumnosFiltrados.slice(start, start + pageSize);
   }, [alumnosFiltrados, page, pageSize]);
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   const [alumnoSeleccionado, setAlumnoSeleccionado] = useState<AlumnoCalificacion | null>(null);
 
@@ -318,7 +347,9 @@ export default function CalificacionesPage() {
 
       mostrarMensaje('ok', `${data.message} Nota final: ${data.nota_final} (${data.resultado})`);
       setModalCalificar(false);
-      cargarNotasParalelo(idParaleloSeleccionado);
+      invalidateCache('/api/v1/calificaciones');
+      invalidateCache('/api/v1/estudiantes');
+      cargarNotasParalelo(idParaleloSeleccionado, true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -398,7 +429,7 @@ export default function CalificacionesPage() {
           )}
 
           <button
-            onClick={() => cargarNotasParalelo(idParaleloSeleccionado)}
+            onClick={() => cargarNotasParalelo(idParaleloSeleccionado, true)}
             disabled={loading}
             className="btn btn-secondary"
             style={{ padding: '0.2rem 0.6rem', fontSize: '0.72rem', height: '28px' }}
@@ -427,7 +458,7 @@ export default function CalificacionesPage() {
       <div className="split-workspace">
         {/* PANEL PRINCIPAL: TABLA DINÁMICA DE ALTO ADAPTATIVO */}
         <div ref={containerRef} className="workspace-main-panel flex flex-col justify-between">
-          <div className="workspace-table-container flex-1 flex flex-col justify-between">
+          <div className="workspace-table-container flex-1 overflow-y-hidden flex flex-col justify-between">
             <table className="compact-table">
               <thead>
                 <tr>
@@ -442,100 +473,104 @@ export default function CalificacionesPage() {
                   {puedeCalificar && <th className="text-right">Acción</th>}
                 </tr>
               </thead>
-              <tbody>
-                {alumnosPaginados.map((item) => {
-                  const primerLibro = item.libros_evaluados?.[0];
-                  const esActivo = alumnoSeleccionado?.id_inscripcion === item.id_inscripcion;
+              <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                {loading && alumnos.length === 0 ? (
+                  <TableSkeletonRows rows={pageSize} columns={puedeCalificar ? 9 : 8} rowHeight={56} />
+                ) : (
+                  alumnosPaginados.map((item) => {
+                    const primerLibro = item.libros_evaluados?.[0];
+                    const esActivo = alumnoSeleccionado?.id_inscripcion === item.id_inscripcion;
 
-                  return (
-                    <tr
-                      key={item.id_inscripcion}
-                      onClick={() => setAlumnoSeleccionado(item)}
-                      className={`cursor-pointer transition ${esActivo ? 'selected' : ''}`}
-                    >
-                      <td className="py-2.5 sm:py-3">
-                        <div className="font-bold text-[var(--text-main)] truncate max-w-[200px]">
-                          {item.estudiante.nombre_completo}
-                        </div>
-                        {item.estudiante.grado_militar ? (
-                          <span className="text-[10px] text-[var(--military-gold-primary)] font-bold flex items-center gap-1 font-mono">
-                            <Shield className="w-2.5 h-2.5" /> {item.estudiante.grado_militar}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-[var(--text-dim)] font-mono">CIVIL</span>
-                        )}
-                      </td>
-                      <td className="font-mono text-[var(--text-muted)] font-semibold text-xs whitespace-nowrap">
-                        {item.estudiante.ci}
-                      </td>
-                      <td className="truncate max-w-[150px]">
-                        <span className="font-medium text-[var(--text-main)] text-xs">
-                          {primerLibro?.libro || 'Sin libro'}
-                        </span>
-                      </td>
-                      <td className="text-center font-mono font-semibold text-[var(--text-main)]">
-                        {primerLibro?.nota_examen !== null && primerLibro?.nota_examen !== undefined ? primerLibro.nota_examen : '—'}
-                      </td>
-                      <td className="text-center font-mono font-semibold text-[var(--text-main)]">
-                        {primerLibro?.nota_oral !== null && primerLibro?.nota_oral !== undefined ? primerLibro.nota_oral : '—'}
-                      </td>
-                      <td className="text-center font-mono font-semibold text-[var(--text-main)]">
-                        {primerLibro?.nota_participacion !== null && primerLibro?.nota_participacion !== undefined ? primerLibro.nota_participacion : '—'}
-                      </td>
-                      <td className="text-center font-mono font-bold text-sm">
-                        {primerLibro?.nota_final !== null && primerLibro?.nota_final !== undefined ? (
-                          <span className={primerLibro.aprobado ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
-                            {primerLibro.nota_final}
-                          </span>
-                        ) : (
-                          <span className="text-[var(--text-dim)] font-normal text-[11px]">Pendiente</span>
-                        )}
-                      </td>
-                      <td className="text-center whitespace-nowrap">
-                        {primerLibro?.estado_libro ? (
-                          <span
-                            className={`badge ${
-                              primerLibro.estado_libro === 'Aprobado'
-                                ? 'badge-military'
-                                : primerLibro.estado_libro === 'Reprobado'
-                                ? 'badge-danger'
-                                : 'badge-gold'
-                            }`}
-                          >
-                            {primerLibro.estado_libro}
-                          </span>
-                        ) : (
-                          <span className="text-[var(--text-dim)] text-[10px]">Sin registro</span>
-                        )}
-                      </td>
-                      {puedeCalificar && (
-                        <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          {primerLibro ? (
-                            <button
-                              onClick={() =>
-                                abrirModalCalificar(
-                                  primerLibro.id_inscripcion_libro,
-                                  item.estudiante.nombre_completo,
-                                  primerLibro.libro,
-                                  primerLibro
-                                )
-                              }
-                              className="btn btn-secondary"
-                              style={{ padding: '0.15rem 0.45rem', fontSize: '0.70rem', height: '24px' }}
-                            >
-                              <Edit className="w-3 h-3 text-[var(--military-gold-primary)]" />
-                              <span>Calificar</span>
-                            </button>
+                    return (
+                      <tr
+                        key={item.id_inscripcion}
+                        onClick={() => setAlumnoSeleccionado(item)}
+                        className={`cursor-pointer transition row-2line min-h-[56px] h-[56px] ${esActivo ? 'selected' : ''}`}
+                      >
+                        <td>
+                          <div className="font-bold text-[var(--text-main)] truncate max-w-[200px] leading-tight">
+                            {item.estudiante.nombre_completo}
+                          </div>
+                          {item.estudiante.grado_militar ? (
+                            <span className="text-[10px] text-[var(--military-gold-primary)] font-bold flex items-center gap-1 font-mono truncate max-w-[200px] leading-tight mt-0.5">
+                              <Shield className="w-2.5 h-2.5 shrink-0" /> <span className="truncate">{item.estudiante.grado_militar}</span>
+                            </span>
                           ) : (
-                            <span className="text-[var(--text-dim)] text-[10px]">—</span>
+                            <span className="text-[10px] text-[var(--text-dim)] font-mono block leading-tight mt-0.5">CIVIL</span>
                           )}
                         </td>
-                      )}
-                    </tr>
-                  );
-                })}
+                        <td className="font-mono text-[var(--text-muted)] font-semibold text-xs whitespace-nowrap">
+                          {item.estudiante.ci}
+                        </td>
+                        <td className="truncate max-w-[150px]">
+                          <span className="font-medium text-[var(--text-main)] text-xs truncate block">
+                            {primerLibro?.libro || 'Sin libro'}
+                          </span>
+                        </td>
+                        <td className="text-center font-mono font-semibold text-[var(--text-main)]">
+                          {primerLibro?.nota_examen !== null && primerLibro?.nota_examen !== undefined ? primerLibro.nota_examen : '—'}
+                        </td>
+                        <td className="text-center font-mono font-semibold text-[var(--text-main)]">
+                          {primerLibro?.nota_oral !== null && primerLibro?.nota_oral !== undefined ? primerLibro.nota_oral : '—'}
+                        </td>
+                        <td className="text-center font-mono font-semibold text-[var(--text-main)]">
+                          {primerLibro?.nota_participacion !== null && primerLibro?.nota_participacion !== undefined ? primerLibro.nota_participacion : '—'}
+                        </td>
+                        <td className="text-center font-mono font-bold text-sm">
+                          {primerLibro?.nota_final !== null && primerLibro?.nota_final !== undefined ? (
+                            <span className={primerLibro.aprobado ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                              {primerLibro.nota_final}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--text-dim)] font-normal text-[11px]">Pendiente</span>
+                          )}
+                        </td>
+                        <td className="text-center whitespace-nowrap">
+                          {primerLibro?.estado_libro ? (
+                            <span
+                              className={`badge ${
+                                primerLibro.estado_libro === 'Aprobado'
+                                  ? 'badge-military'
+                                  : primerLibro.estado_libro === 'Reprobado'
+                                  ? 'badge-danger'
+                                  : 'badge-gold'
+                              }`}
+                            >
+                              {primerLibro.estado_libro}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--text-dim)] text-[10px]">Sin registro</span>
+                          )}
+                        </td>
+                        {puedeCalificar && (
+                          <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            {primerLibro ? (
+                              <button
+                                onClick={() =>
+                                  abrirModalCalificar(
+                                    primerLibro.id_inscripcion_libro,
+                                    item.estudiante.nombre_completo,
+                                    primerLibro.libro,
+                                    primerLibro
+                                  )
+                                }
+                                className="btn btn-secondary"
+                                style={{ padding: '0.15rem 0.45rem', fontSize: '0.70rem', height: '24px' }}
+                              >
+                                <Edit className="w-3 h-3 text-[var(--military-gold-primary)]" />
+                                <span>Calificar</span>
+                              </button>
+                            ) : (
+                              <span className="text-[var(--text-dim)] text-[10px]">—</span>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })
+                )}
                 {alumnosFiltrados.length === 0 && !loading && (
-                  <tr>
+                  <tr data-empty-row="true">
                     <td colSpan={9} className="p-8 text-center text-[var(--text-dim)]">
                       No hay estudiantes registrados en el paralelo seleccionado.
                     </td>

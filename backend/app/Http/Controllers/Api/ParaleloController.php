@@ -15,16 +15,36 @@ class ParaleloController extends Controller
 {
     public function index(Request $request)
     {
-        $gestionActiva = Gestion::where('estado_gestion', 'Activa')->first();
+        $gestionActiva = Gestion::select(['id_gestion'])->where('estado_gestion', 'Activa')->first();
         $idGestion = $request->get('id_gestion', $gestionActiva ? $gestionActiva->id_gestion : null);
 
-        $query = Paralelo::with([
-            'nivel.programa.idioma',
-            'aula',
-            'horario',
-            'modalidad',
-            'docenteActual.docente',
-        ]);
+        $query = Paralelo::query()
+            ->select([
+                'id_paralelo',
+                'id_nivel',
+                'id_aula',
+                'id_horario',
+                'id_modalidad',
+                'id_gestion',
+                'codigo_paralelo',
+                'capacidad_maxima_paralelo',
+                'capacidad_minima_apertura',
+                'estado_paralelo',
+            ])
+            ->with([
+                'nivel:id_nivel,id_programa,nombre_nivel',
+                'nivel.programa:id_programa,id_idioma,nombre_programa',
+                'nivel.programa.idioma:id_idioma,nombre_idioma',
+                'aula:id_aula,nombre_aula',
+                'horario:id_horario,hora_inicio_horario,hora_fin_horario',
+                'modalidad:id_modalidad,nombre_modalidad',
+                'docenteActual.docente:id_docente,nombre_docente,apellido_docente',
+            ])
+            ->withCount([
+                'inscripciones as inscritos_activos_count' => function ($q) {
+                    $q->where('estado_inscripcion', 'Activa');
+                },
+            ]);
 
         if ($idGestion) {
             $query->where('id_gestion', $idGestion);
@@ -42,8 +62,12 @@ class ParaleloController extends Controller
             });
         }
 
-        $paralelos = $query->get()->map(function ($p) {
+        $paralelos = $query->orderBy('id_paralelo')->get()->map(function ($p) {
             $docenteAsignado = $p->docenteActual;
+            $inscritos = (int) ($p->inscritos_activos_count ?? 0);
+            $capMax = $p->capacidad_maxima_paralelo;
+            $capEfectiva = ((int) ($capMax ?? 30)) > 0 ? (int) $capMax : 30;
+
             return [
                 'id_paralelo' => $p->id_paralelo,
                 'codigo_paralelo' => $p->codigo_paralelo,
@@ -55,15 +79,15 @@ class ParaleloController extends Controller
                 'horario' => $p->horario ? "{$p->horario->hora_inicio_horario} - {$p->horario->hora_fin_horario}" : 'Horario Regular',
                 'modalidad' => $p->modalidad ? $p->modalidad->nombre_modalidad : 'Presencial',
                 'docente_actual' => $docenteAsignado && $docenteAsignado->docente ? "{$docenteAsignado->docente->nombre_docente} {$docenteAsignado->docente->apellido_docente}" : 'Sin docente asignado',
-                'id_docente_actual' => $docenteAsignado ? $docenteAsignado->docente->id_docente : null,
+                'id_docente_actual' => ($docenteAsignado && $docenteAsignado->docente) ? $docenteAsignado->docente->id_docente : null,
                 'dias_en_aula' => $docenteAsignado ? $docenteAsignado->dias_en_aula : 0,
-                'inscritos' => $p->inscritos_count,
-                'inscripciones_count' => $p->inscritos_count,
-                'capacidad_maxima' => $p->capacidad_maxima_paralelo,
-                'capacidad_maxima_paralelo' => $p->capacidad_maxima_paralelo,
+                'inscritos' => $inscritos,
+                'inscripciones_count' => $inscritos,
+                'capacidad_maxima' => $capMax,
+                'capacidad_maxima_paralelo' => $capMax,
                 'capacidad_minima_apertura' => $p->capacidad_minima_apertura,
-                'cupo_disponible' => $p->tiene_cupo_disponible,
-                'cupos_disponibles' => max(0, (int)($p->capacidad_maxima_paralelo ?? 30) - (int)($p->inscritos_count ?? 0)),
+                'cupo_disponible' => $inscritos < $capEfectiva,
+                'cupos_disponibles' => max(0, $capEfectiva - $inscritos),
                 'estado' => $p->estado_paralelo,
                 'estado_paralelo' => $p->estado_paralelo,
             ];

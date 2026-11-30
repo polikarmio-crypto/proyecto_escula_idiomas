@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Search,
   Plus,
@@ -9,12 +9,45 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  SlidersHorizontal,
   X,
   FileText,
-  Eye,
-  CheckCircle2,
 } from 'lucide-react';
+import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+
+export interface TableSkeletonRowsProps {
+  rows?: number;
+  columns: number;
+  rowHeight?: 44 | 56;
+}
+
+/**
+ * Filas skeleton inmediatas (<50ms) con la misma altura fija garantizada de fila
+ * para evitar saltos visuales mientras llega el JSON del servidor.
+ */
+export function TableSkeletonRows({ rows = 8, columns, rowHeight = 56 }: TableSkeletonRowsProps) {
+  const heightClass = rowHeight === 44 ? 'min-h-[44px] h-[44px] row-1line' : 'min-h-[56px] h-[56px] row-2line';
+  return (
+    <>
+      {Array.from({ length: rows }).map((_, rIdx) => (
+        <tr key={`skeleton-${rIdx}`} data-skeleton-row="true" className={heightClass}>
+          {Array.from({ length: columns }).map((__, cIdx) => (
+            <td key={`skeleton-${rIdx}-${cIdx}`}>
+              <div className="space-y-1.5 animate-pulse">
+                <div
+                  className="h-3 rounded-[2px] bg-zinc-300/70 dark:bg-zinc-800/80"
+                  style={{ width: cIdx === 0 ? '68%' : cIdx === columns - 1 ? '55%' : '82%' }}
+                />
+                {rowHeight === 56 && cIdx <= 2 && (
+                  <div className="h-2 rounded-[2px] bg-zinc-200/70 dark:bg-zinc-800/50 w-1/2" />
+                )}
+              </div>
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  );
+}
 
 export interface MetricItem {
   label: string;
@@ -44,11 +77,15 @@ export interface WorkspaceSplitLayoutProps {
   newLabel?: string;
   onRefresh?: () => void;
   isRefreshing?: boolean;
+  isLoading?: boolean;
   extraActions?: React.ReactNode;
 
   // Panel Izquierdo: Tabla y Paginación
   tableContent: React.ReactNode;
   pagination?: PaginationConfig;
+  rowHeight?: 44 | 56;
+  onPageSizeChange?: (pageSize: number) => void;
+  skeletonColumns?: number;
 
   // Panel Derecho: Inspector Contextual
   inspectorTitle?: string;
@@ -63,7 +100,6 @@ export interface WorkspaceSplitLayoutProps {
 
 export default function WorkspaceSplitLayout({
   title,
-  subtitle,
   metrics = [],
   searchQuery,
   onSearchChange,
@@ -73,9 +109,13 @@ export default function WorkspaceSplitLayout({
   newLabel = 'Nuevo Registro',
   onRefresh,
   isRefreshing = false,
+  isLoading = false,
   extraActions,
   tableContent,
   pagination,
+  rowHeight = 56,
+  onPageSizeChange,
+  skeletonColumns = 6,
   inspectorTitle = 'EXPEDIENTE // DETALLE',
   inspectorSubtitle,
   inspectorContent,
@@ -85,12 +125,27 @@ export default function WorkspaceSplitLayout({
   emptyInspectorMessage = 'Seleccione un registro de la tabla para inspeccionar su ficha técnica o pulse [+ Nuevo].',
   isEditing = false,
 }: WorkspaceSplitLayoutProps) {
+  // Medición exacta del contenedor menos thead y footer de paginación con margen -12px
+  const { pageSize: measuredPageSize, containerRef } = useDynamicPagination({
+    rowHeight,
+    minItems: 4,
+    maxItems: 25,
+  });
+
+  useEffect(() => {
+    if (onPageSizeChange) {
+      onPageSizeChange(measuredPageSize);
+    }
+  }, [measuredPageSize, onPageSizeChange]);
+
+  const effectivePageSize = pagination?.pageSize || measuredPageSize;
+
   // Cálculo de rango de elementos en la página actual
   const startItem = pagination
-    ? Math.min((pagination.currentPage - 1) * pagination.pageSize + 1, pagination.totalItems)
+    ? Math.min((pagination.currentPage - 1) * effectivePageSize + 1, pagination.totalItems)
     : 0;
   const endItem = pagination
-    ? Math.min(pagination.currentPage * pagination.pageSize, pagination.totalItems)
+    ? Math.min(pagination.currentPage * effectivePageSize, pagination.totalItems)
     : 0;
 
   return (
@@ -177,13 +232,35 @@ export default function WorkspaceSplitLayout({
       {/* ── Cuerpo Dividido (Master-Detail Grid 12 Columnas) ───────── */}
       <div className="flex-1 grid grid-cols-12 min-h-0 overflow-hidden">
         {/* Panel Izquierdo — Tabla Paginada (8 Columnas en Desktop) */}
-        <div className="col-span-12 lg:col-span-8 flex flex-col justify-between min-h-0 border-r border-[#D4D4D0] dark:border-[#242B27] bg-[var(--bg-base)]">
-          {/* Contenedor de la Tabla con Scroll Vertical Propio */}
-          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-between">{tableContent}</div>
+        <div
+          ref={containerRef}
+          className="col-span-12 lg:col-span-8 flex flex-col justify-between min-h-0 overflow-hidden border-r border-[#D4D4D0] dark:border-[#242B27] bg-[var(--bg-base)]"
+        >
+          {/* Contenedor estricto sin scroll vertical de filas para impedir cortes */}
+          <div className="workspace-table-container flex-1 min-h-0 overflow-x-auto overflow-y-hidden flex flex-col justify-between">
+            {isLoading && (!pagination || pagination.totalItems === 0) ? (
+              <table className="compact-table w-full">
+                <thead>
+                  <tr>
+                    {Array.from({ length: skeletonColumns }).map((_, idx) => (
+                      <th key={idx}>
+                        <div className="h-2.5 w-16 rounded-[2px] bg-zinc-300/70 dark:bg-zinc-700/60 animate-pulse" />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="overflow-hidden">
+                  <TableSkeletonRows rows={effectivePageSize} columns={skeletonColumns} rowHeight={rowHeight} />
+                </tbody>
+              </table>
+            ) : (
+              <div className="flex-1 min-h-0 overflow-hidden animate-panel-fade">{tableContent}</div>
+            )}
+          </div>
 
           {/* Barra de Paginación Fija al Fondo (44px) */}
           {pagination && (
-            <div className="h-11 min-h-[44px] max-h-[44px] bg-white dark:bg-[#121614] border-t border-[#D4D4D0] dark:border-[#242B27] px-3 sm:px-4 flex items-center justify-between text-xs font-mono shrink-0">
+            <div className="tactical-pagination h-11 min-h-[44px] max-h-[44px] bg-white dark:bg-[#121614] border-t border-[#D4D4D0] dark:border-[#242B27] px-3 sm:px-4 flex items-center justify-between text-xs font-mono shrink-0">
               {/* Contador de Registros */}
               <div className="text-zinc-600 dark:text-zinc-400 text-[11px] tabular-nums">
                 Mostrando{' '}

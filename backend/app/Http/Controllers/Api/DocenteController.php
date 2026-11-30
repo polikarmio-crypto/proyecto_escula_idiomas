@@ -15,7 +15,25 @@ class DocenteController extends Controller
 {
     public function index()
     {
-        $docentes = Docente::with(['idiomas', 'asignacionActiva.paralelo.nivel.programa.idioma'])->get();
+        $docentes = Docente::query()
+            ->select([
+                'id_docente',
+                'ci_docente',
+                'nombre_docente',
+                'apellido_docente',
+                'telefono_docente',
+                'email_docente',
+                'estado_docente',
+            ])
+            ->with([
+                'idiomas:idioma.id_idioma,idioma.nombre_idioma',
+                'asignacionActiva:id_asignacion,id_paralelo,id_docente,fecha_inicio_asignacion,fecha_fin_asignacion',
+                'asignacionActiva.paralelo:id_paralelo,codigo_paralelo',
+            ])
+            ->orderBy('apellido_docente')
+            ->orderBy('nombre_docente')
+            ->orderBy('id_docente')
+            ->get();
 
         $data = $docentes->map(function ($d) {
             $asignacion = $d->asignacionActiva;
@@ -30,7 +48,7 @@ class DocenteController extends Controller
                 'email' => $d->email_docente,
                 'estado' => $d->estado_docente,
                 'idiomas' => $d->idiomas->pluck('nombre_idioma'),
-                'paralelo_actual' => $asignacion ? $asignacion->paralelo->codigo_paralelo : null,
+                'paralelo_actual' => ($asignacion && $asignacion->paralelo) ? $asignacion->paralelo->codigo_paralelo : null,
                 'dias_en_aula' => $diasEnAula,
                 'alerta_rotacion_15_dias' => $requiereRelevo,
             ];
@@ -41,13 +59,30 @@ class DocenteController extends Controller
 
     public function alertarRotaciones()
     {
-        $asignaciones = AsignacionDocenteParalelo::with(['docente', 'paralelo.nivel.programa.idioma'])
+        $fechaCorte = Carbon::now()->subDays(14)->toDateString();
+
+        $asignaciones = AsignacionDocenteParalelo::query()
+            ->select([
+                'id_asignacion',
+                'id_paralelo',
+                'id_docente',
+                'fecha_inicio_asignacion',
+                'fecha_fin_asignacion',
+            ])
+            ->with([
+                'docente:id_docente,nombre_docente,apellido_docente',
+                'paralelo:id_paralelo,id_nivel,codigo_paralelo',
+                'paralelo.nivel:id_nivel,id_programa',
+                'paralelo.nivel.programa:id_programa,id_idioma',
+                'paralelo.nivel.programa.idioma:id_idioma,nombre_idioma',
+            ])
             ->whereNull('fecha_fin_asignacion')
+            ->where('fecha_inicio_asignacion', '<=', $fechaCorte)
+            ->orderBy('fecha_inicio_asignacion')
+            ->orderBy('id_asignacion')
             ->get();
 
-        $alertas = $asignaciones->filter(function ($asig) {
-            return $asig->dias_en_aula >= 14;
-        })->map(function ($asig) {
+        $alertas = $asignaciones->map(function ($asig) {
             return [
                 'id_asignacion' => $asig->id_asignacion,
                 'id_paralelo' => $asig->id_paralelo,
@@ -71,12 +106,21 @@ class DocenteController extends Controller
     public function rotarTodasPendientes(Request $request)
     {
         return DB::transaction(function () {
-            $asignacionesPendientes = AsignacionDocenteParalelo::with(['docente', 'paralelo.nivel.programa.idioma'])
+            $fechaCorte = Carbon::now()->subDays(14)->toDateString();
+
+            $asignacionesPendientes = AsignacionDocenteParalelo::query()
+                ->select(['id_asignacion', 'id_paralelo', 'id_docente', 'fecha_inicio_asignacion', 'fecha_fin_asignacion'])
+                ->with([
+                    'docente:id_docente,nombre_docente,apellido_docente',
+                    'paralelo:id_paralelo,id_nivel,codigo_paralelo',
+                    'paralelo.nivel:id_nivel,id_programa',
+                    'paralelo.nivel.programa:id_programa,id_idioma',
+                    'paralelo.nivel.programa.idioma:id_idioma,nombre_idioma',
+                ])
                 ->whereNull('fecha_fin_asignacion')
-                ->get()
-                ->filter(function ($asig) {
-                    return $asig->dias_en_aula >= 14;
-                });
+                ->where('fecha_inicio_asignacion', '<=', $fechaCorte)
+                ->orderBy('fecha_inicio_asignacion')
+                ->get();
 
             if ($asignacionesPendientes->isEmpty()) {
                 return response()->json([
@@ -90,9 +134,20 @@ class DocenteController extends Controller
             $rotacionesRealizadas = [];
             $noRotados = [];
 
-            $docentesActivos = Docente::with('idiomas')
+            $docentesActivos = Docente::query()
+                ->select(['id_docente', 'nombre_docente', 'apellido_docente', 'estado_docente'])
+                ->with('idiomas:idioma.id_idioma')
                 ->where('estado_docente', 'Activo')
                 ->get();
+
+            // Precalcular carga actual en 1 consulta para evitar N+1 dentro del bucle
+            $cargasPorDocente = AsignacionDocenteParalelo::query()
+                ->whereNull('fecha_fin_asignacion')
+                ->selectRaw('id_docente, COUNT(*) as carga')
+                ->groupBy('id_docente')
+                ->pluck('carga', 'id_docente')
+                ->map(fn($c) => (int) $c)
+                ->toArray();
 
             foreach ($asignacionesPendientes as $asig) {
                 $paralelo = $asig->paralelo;
@@ -123,9 +178,7 @@ class DocenteController extends Controller
                 $menorCarga = PHP_INT_MAX;
 
                 foreach ($candidatos as $doc) {
-                    $carga = AsignacionDocenteParalelo::where('id_docente', $doc->id_docente)
-                        ->whereNull('fecha_fin_asignacion')
-                        ->count();
+                    $carga = $cargasPorDocente[$doc->id_docente] ?? 0;
 
                     if ($carga < $menorCarga) {
                         $menorCarga = $carga;
@@ -137,10 +190,13 @@ class DocenteController extends Controller
                     continue;
                 }
 
-                // Cerrar ciclo del docente saliente
+                // Cerrar ciclo del docente saliente y actualizar conteo en memoria
                 $asig->update([
                     'fecha_fin_asignacion' => Carbon::now()->toDateString(),
                 ]);
+                if (isset($cargasPorDocente[$idDocenteActual])) {
+                    $cargasPorDocente[$idDocenteActual] = max(0, $cargasPorDocente[$idDocenteActual] - 1);
+                }
 
                 // Asignar docente de relevo
                 $nuevaAsignacion = AsignacionDocenteParalelo::create([
@@ -149,6 +205,7 @@ class DocenteController extends Controller
                     'fecha_inicio_asignacion' => Carbon::now()->toDateString(),
                     'fecha_fin_asignacion' => null,
                 ]);
+                $cargasPorDocente[$docenteSeleccionado->id_docente] = ($cargasPorDocente[$docenteSeleccionado->id_docente] ?? 0) + 1;
 
                 AuditLogger::academico(AuditLogger::LEVEL_INFO, 'ROTACION_AUTOMATICA_MASIVA_DOCENTE', [
                     'id_paralelo' => $paralelo->id_paralelo,
@@ -230,11 +287,19 @@ class DocenteController extends Controller
     public function asignacionAutomatica(Request $request)
     {
         return DB::transaction(function () {
-            $paralelosSinDocente = Paralelo::with(['nivel.programa.idioma', 'horario', 'aula'])
+            $paralelosSinDocente = Paralelo::query()
+                ->select(['id_paralelo', 'id_nivel', 'id_horario', 'id_aula', 'codigo_paralelo', 'estado_paralelo'])
+                ->with([
+                    'nivel:id_nivel,id_programa',
+                    'nivel.programa:id_programa,id_idioma',
+                    'nivel.programa.idioma:id_idioma,nombre_idioma',
+                    'aula:id_aula,nombre_aula',
+                ])
                 ->where('estado_paralelo', 'Activo')
                 ->whereDoesntHave('asignacionesDocente', function ($q) {
                     $q->whereNull('fecha_fin_asignacion');
                 })
+                ->orderBy('id_paralelo')
                 ->get();
 
             if ($paralelosSinDocente->isEmpty()) {
@@ -245,15 +310,47 @@ class DocenteController extends Controller
                 ]);
             }
 
-            $docentesActivos = Docente::with('idiomas')
+            $docentesActivos = Docente::query()
+                ->select(['id_docente', 'nombre_docente', 'apellido_docente', 'estado_docente'])
+                ->with('idiomas:idioma.id_idioma')
                 ->where('estado_docente', 'Activo')
                 ->get();
 
-            $aulas = DB::table('aula')->where('estado_aula', 'Activo')->get();
+            // Precalcular carga, conflictos de horario y aulas ocupadas en 3 consultas globales (sin N+1)
+            $asignacionesVigentes = AsignacionDocenteParalelo::query()
+                ->select(['id_docente', 'id_paralelo'])
+                ->with('paralelo:id_paralelo,id_horario')
+                ->whereNull('fecha_fin_asignacion')
+                ->get();
+
+            $cargasPorDocente = [];
+            $horariosPorDocente = [];
+            foreach ($asignacionesVigentes as $av) {
+                $cargasPorDocente[$av->id_docente] = ($cargasPorDocente[$av->id_docente] ?? 0) + 1;
+                if ($av->paralelo) {
+                    $horariosPorDocente[$av->id_docente][$av->paralelo->id_horario] = true;
+                }
+            }
+
+            $aulas = DB::table('aula')
+                ->select(['id_aula', 'nombre_aula'])
+                ->where('estado_aula', 'Activo')
+                ->get();
+
+            $aulasOcupadas = Paralelo::query()
+                ->select(['id_aula', 'id_horario'])
+                ->where('estado_paralelo', 'Activo')
+                ->whereNotNull('id_aula')
+                ->get()
+                ->mapWithKeys(fn($p) => ["{$p->id_aula}:{$p->id_horario}" => true])
+                ->toArray();
 
             $asignacionesRealizadas = [];
 
             foreach ($paralelosSinDocente as $paralelo) {
+                if (!$paralelo->nivel || !$paralelo->nivel->programa) {
+                    continue;
+                }
                 $idIdioma = $paralelo->nivel->programa->id_idioma;
 
                 $candidatos = $docentesActivos->filter(function ($doc) use ($idIdioma) {
@@ -268,16 +365,8 @@ class DocenteController extends Controller
                 $menorCarga = PHP_INT_MAX;
 
                 foreach ($candidatos as $doc) {
-                    $carga = AsignacionDocenteParalelo::where('id_docente', $doc->id_docente)
-                        ->whereNull('fecha_fin_asignacion')
-                        ->count();
-
-                    $conflictoHorario = AsignacionDocenteParalelo::where('id_docente', $doc->id_docente)
-                        ->whereNull('fecha_fin_asignacion')
-                        ->whereHas('paralelo', function ($pq) use ($paralelo) {
-                            $pq->where('id_horario', $paralelo->id_horario);
-                        })
-                        ->exists();
+                    $carga = $cargasPorDocente[$doc->id_docente] ?? 0;
+                    $conflictoHorario = !empty($horariosPorDocente[$doc->id_docente][$paralelo->id_horario]);
 
                     if (!$conflictoHorario && $carga < $menorCarga) {
                         $menorCarga = $carga;
@@ -290,15 +379,13 @@ class DocenteController extends Controller
                 }
 
                 if (!$paralelo->id_aula && $aulas->isNotEmpty()) {
-                    $aulaDisponible = $aulas->first(function ($a) use ($paralelo) {
-                        return !Paralelo::where('id_aula', $a->id_aula)
-                            ->where('id_horario', $paralelo->id_horario)
-                            ->where('estado_paralelo', 'Activo')
-                            ->exists();
+                    $aulaDisponible = $aulas->first(function ($a) use ($paralelo, $aulasOcupadas) {
+                        return empty($aulasOcupadas["{$a->id_aula}:{$paralelo->id_horario}"]);
                     });
 
                     if ($aulaDisponible) {
                         $paralelo->update(['id_aula' => $aulaDisponible->id_aula]);
+                        $aulasOcupadas["{$aulaDisponible->id_aula}:{$paralelo->id_horario}"] = true;
                     }
                 }
 
@@ -308,6 +395,9 @@ class DocenteController extends Controller
                     'fecha_inicio_asignacion' => Carbon::now()->toDateString(),
                     'fecha_fin_asignacion' => null,
                 ]);
+
+                $cargasPorDocente[$docenteSeleccionado->id_docente] = ($cargasPorDocente[$docenteSeleccionado->id_docente] ?? 0) + 1;
+                $horariosPorDocente[$docenteSeleccionado->id_docente][$paralelo->id_horario] = true;
 
                 AuditLogger::academico(AuditLogger::LEVEL_INFO, 'ASIGNACION_AUTOMATICA_DOCENTE', [
                     'id_paralelo' => $paralelo->id_paralelo,

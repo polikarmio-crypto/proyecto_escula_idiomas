@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ClipboardEdit,
   Search,
@@ -22,18 +22,22 @@ import {
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
+import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 
 export default function InscripcionesPage() {
   const { esJefeAcademico, esEstudiante, esAdmin, rolConfig, usuario } = useAuthRole();
   const puedeInscribir = esJefeAcademico || esAdmin;
 
-  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 44, minItems: 8, maxItems: 25 });
+  // Filas de 2 líneas -> altura fija garantizada 56px con margen -12px
+  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 56, minItems: 4, maxItems: 25 });
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [inscripciones, setInscripciones] = useState<any[]>([]);
   const [paralelos, setParalelos] = useState<any[]>([]);
   const [estudiantesElegibles, setEstudiantesElegibles] = useState<any[]>([]);
   const [loadingEstudiantes, setLoadingEstudiantes] = useState(false);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
   const [busqueda, setBusqueda] = useState('');
   const [page, setPage] = useState(1);
@@ -87,37 +91,57 @@ export default function InscripcionesPage() {
     }
   };
 
-  const cargarDatos = async () => {
-    setLoading(true);
-    try {
-      let urlIns = '/api/v1/inscripciones?per_page=100';
-      if (esEstudiante) {
-        if (usuario.id_estudiante) urlIns += `&id_estudiante=${usuario.id_estudiante}`;
-        else if (usuario.email) urlIns += `&email=${encodeURIComponent(usuario.email)}`;
-      }
+  const cargarDatos = async (bypassCache = false, externalSignal?: AbortSignal) => {
+    let signal = externalSignal;
+    if (!signal) {
+      if (activeAbortRef.current) activeAbortRef.current.abort();
+      const ctrl = new AbortController();
+      activeAbortRef.current = ctrl;
+      signal = ctrl.signal;
+    }
 
-      const [resIns, resPar] = await Promise.all([
-        fetch(urlIns),
-        esEstudiante ? Promise.resolve({ ok: true, json: async () => [] } as any) : fetch('/api/v1/paralelos'),
+    let urlIns = '/api/v1/inscripciones?per_page=100';
+    if (esEstudiante) {
+      if (usuario.id_estudiante) urlIns += `&id_estudiante=${usuario.id_estudiante}`;
+      else if (usuario.email) urlIns += `&email=${encodeURIComponent(usuario.email)}`;
+    }
+
+    const cachedIns = !bypassCache ? getCachedData<any>(urlIns) : null;
+    if (cachedIns) {
+      setInscripciones(cachedIns.data?.data || []);
+      const cachedPar = !esEstudiante ? getCachedData<any[]>('/api/v1/paralelos') : null;
+      if (cachedPar) setParalelos(cachedPar.data || []);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    try {
+      const [dataIns, dataPar] = await Promise.all([
+        swrFetchJson<any>(urlIns, { signal, bypassCache, onCacheHit: (d) => setInscripciones(d?.data || []) }),
+        esEstudiante
+          ? Promise.resolve(null)
+          : swrFetchJson<any[]>('/api/v1/paralelos', { signal, bypassCache, onCacheHit: (d) => setParalelos(d || []) }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
       ]);
 
-      if (resIns.ok) {
-        const d = await resIns.json();
-        setInscripciones(d.data || []);
-      }
-      if (resPar.ok && !esEstudiante) {
-        const d = await resPar.json();
-        setParalelos(d || []);
-      }
-    } catch (e) {
+      if (signal.aborted) return;
+      if (dataIns) setInscripciones(dataIns.data || []);
+      if (dataPar && !esEstudiante) setParalelos(dataPar || []);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    cargarDatos();
+    const ctrl = new AbortController();
+    activeAbortRef.current = ctrl;
+    cargarDatos(false, ctrl.signal);
+    return () => ctrl.abort();
   }, [esEstudiante, usuario.id_estudiante, usuario.email]);
 
   const handleFormalizarInscripcion = async (e: React.FormEvent) => {
@@ -137,7 +161,10 @@ export default function InscripcionesPage() {
 
       mostrarMensaje('ok', data.message || 'Inscripción procesada y avance de libros inicializado.');
       setModalInscribir(false);
-      cargarDatos();
+      invalidateCache('/api/v1/inscripciones');
+      invalidateCache('/api/v1/paralelos');
+      invalidateCache('/api/v1/estudiantes');
+      cargarDatos(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -176,6 +203,12 @@ export default function InscripcionesPage() {
     const start = (page - 1) * pageSize;
     return inscripcionesFiltradas.slice(start, start + pageSize);
   }, [inscripcionesFiltradas, page, pageSize]);
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   const [inscripcionSeleccionada, setInscripcionSeleccionada] = useState<any | null>(null);
 
@@ -243,7 +276,7 @@ export default function InscripcionesPage() {
           )}
 
           <button
-            onClick={cargarDatos}
+            onClick={() => cargarDatos(true)}
             disabled={loading}
             className="btn btn-secondary"
             style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', height: '28px' }}
@@ -271,7 +304,7 @@ export default function InscripcionesPage() {
       <div className="split-workspace">
         {/* PANEL PRINCIPAL: TABLA DE INSCRIPCIONES DINÁMICA */}
         <div ref={containerRef} className="workspace-main-panel">
-          <div className="workspace-table-container">
+          <div className="workspace-table-container overflow-y-hidden flex flex-col justify-between">
             <table className="compact-table">
               <thead>
                 <tr>
@@ -284,56 +317,60 @@ export default function InscripcionesPage() {
                   <th className="text-center">Estado</th>
                 </tr>
               </thead>
-              <tbody>
-                {inscripcionesPaginadas.map((ins) => {
-                  const esActivo = inscripcionSeleccionada?.id_inscripcion === ins.id_inscripcion;
+              <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                {loading && inscripciones.length === 0 ? (
+                  <TableSkeletonRows rows={pageSize} columns={7} rowHeight={56} />
+                ) : (
+                  inscripcionesPaginadas.map((ins) => {
+                    const esActivo = inscripcionSeleccionada?.id_inscripcion === ins.id_inscripcion;
 
-                  return (
-                    <tr
-                      key={ins.id_inscripcion}
-                      onClick={() => setInscripcionSeleccionada(ins)}
-                      className={`cursor-pointer transition ${esActivo ? 'selected' : ''}`}
-                    >
-                      <td className="font-mono font-bold text-[var(--military-gold-primary)] text-xs whitespace-nowrap">
-                        #{ins.id_inscripcion}
-                      </td>
-                      <td>
-                        <div className="font-bold text-[var(--text-main)] truncate max-w-[190px]">
-                          {ins.estudiante?.nombre_estudiante} {ins.estudiante?.apellido_estudiante}
-                        </div>
-                        <span className="text-[10px] text-[var(--text-dim)] font-mono">
-                          CI: {ins.estudiante?.ci_estudiante} &bull; {ins.estudiante?.tipo_estudiante}
-                        </span>
-                      </td>
-                      <td className="truncate max-w-[160px]">
-                        <span className="font-mono font-bold text-[var(--text-main)] text-xs">
-                          {ins.paralelo?.codigo_paralelo}
-                        </span>
-                        <div className="text-[10px] text-[var(--military-gold-primary)] font-bold">
-                          {ins.paralelo?.nivel?.programa?.idioma?.nombre_idioma}
-                        </div>
-                      </td>
-                      <td className="text-[11px] text-[var(--text-muted)] truncate max-w-[140px]">
-                        {ins.paralelo?.nivel?.nombre_nivel}
-                      </td>
-                      <td className="font-mono text-[var(--text-dim)] text-[11px] whitespace-nowrap">
-                        {ins.fecha_inscripcion}
-                      </td>
-                      <td className="text-center">
-                        <span className="font-mono font-bold text-xs text-[var(--text-main)]">
-                          {(ins.libros_avance || []).length}
-                        </span>
-                      </td>
-                      <td className="text-center whitespace-nowrap">
-                        <span className="badge badge-military">
-                          {ins.estado_inscripcion}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                    return (
+                      <tr
+                        key={ins.id_inscripcion}
+                        onClick={() => setInscripcionSeleccionada(ins)}
+                        className={`cursor-pointer transition row-2line min-h-[56px] h-[56px] ${esActivo ? 'selected' : ''}`}
+                      >
+                        <td className="font-mono font-bold text-[var(--military-gold-primary)] text-xs whitespace-nowrap">
+                          #{ins.id_inscripcion}
+                        </td>
+                        <td>
+                          <div className="font-bold text-[var(--text-main)] truncate max-w-[190px] leading-tight">
+                            {ins.estudiante?.nombre_estudiante} {ins.estudiante?.apellido_estudiante}
+                          </div>
+                          <span className="text-[10px] text-[var(--text-dim)] font-mono block leading-tight mt-0.5 truncate max-w-[190px]">
+                            CI: {ins.estudiante?.ci_estudiante} &bull; {ins.estudiante?.tipo_estudiante}
+                          </span>
+                        </td>
+                        <td className="truncate max-w-[160px]">
+                          <span className="font-mono font-bold text-[var(--text-main)] text-xs block leading-tight truncate">
+                            {ins.paralelo?.codigo_paralelo}
+                          </span>
+                          <div className="text-[10px] text-[var(--military-gold-primary)] font-bold leading-tight mt-0.5 truncate">
+                            {ins.paralelo?.nivel?.programa?.idioma?.nombre_idioma}
+                          </div>
+                        </td>
+                        <td className="text-[11px] text-[var(--text-muted)] truncate max-w-[140px]">
+                          {ins.paralelo?.nivel?.nombre_nivel}
+                        </td>
+                        <td className="font-mono text-[var(--text-dim)] text-[11px] whitespace-nowrap">
+                          {ins.fecha_inscripcion}
+                        </td>
+                        <td className="text-center whitespace-nowrap">
+                          <span className="font-mono font-bold text-xs text-[var(--text-main)]">
+                            {(ins.libros_avance || []).length}
+                          </span>
+                        </td>
+                        <td className="text-center whitespace-nowrap">
+                          <span className="badge badge-military">
+                            {ins.estado_inscripcion}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
                 {inscripcionesFiltradas.length === 0 && !loading && (
-                  <tr>
+                  <tr data-empty-row="true">
                     <td colSpan={7} className="p-8 text-center text-[var(--text-dim)]">
                       No se encontraron inscripciones registradas.
                     </td>

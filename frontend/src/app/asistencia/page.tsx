@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   UserCheck,
   Calendar,
@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
+import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 
 interface EstudianteAsistencia {
   id_inscripcion: number;
@@ -39,14 +41,15 @@ export default function AsistenciaPage() {
   const { rolActivo, esDocente, esJefeAcademico, esAdmin, rolConfig, usuario } = useAuthRole();
   const puedeRegistrar = esDocente || esJefeAcademico || esAdmin;
 
-  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 56, minItems: 5, maxItems: 25 });
+  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 56, minItems: 4, maxItems: 25 });
   const [page, setPage] = useState<number>(1);
 
   const [paralelos, setParalelos] = useState<any[]>([]);
   const [idParaleloSeleccionado, setIdParaleloSeleccionado] = useState<string>('');
   const [fechaSeleccionada, setFechaSeleccionada] = useState<string>(() => new Date().toISOString().split('T')[0]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
   const [infoParalelo, setInfoParalelo] = useState<any | null>(null);
   const [estudiantes, setEstudiantes] = useState<EstudianteAsistencia[]>([]);
@@ -62,69 +65,90 @@ export default function AsistenciaPage() {
     setTimeout(() => setAlerta(null), 5000);
   };
 
-  const cargarParalelos = async () => {
+  const cargarParalelos = async (signal?: AbortSignal) => {
     try {
       const idDoc = usuario.id_docente || (esDocente ? 1 : null);
       const url = esDocente && idDoc
         ? `/api/v1/paralelos?id_docente=${idDoc}&email_docente=${encodeURIComponent(usuario.email || '')}`
         : '/api/v1/paralelos';
 
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
+      const applyParalelos = (data: any) => {
         let lista = Array.isArray(data) ? data : (data.data || []);
         if (esDocente) {
-          if (idDoc) {
-            lista = lista.filter((p: any) => Number(p.id_docente_actual) === Number(idDoc));
-          } else {
-            lista = [];
-          }
+          lista = idDoc ? lista.filter((p: any) => Number(p.id_docente_actual) === Number(idDoc)) : [];
         }
         setParalelos(lista);
         if (lista.length > 0) {
-          setIdParaleloSeleccionado(lista[0].id_paralelo.toString());
+          setIdParaleloSeleccionado((prev) => prev && lista.some((p: any) => p.id_paralelo.toString() === prev) ? prev : lista[0].id_paralelo.toString());
         } else {
           setIdParaleloSeleccionado('');
+          setLoading(false);
         }
-      }
-    } catch (e) {
-      mostrarMensaje('error', 'Error al cargar paralelos.');
-    }
-  };
+      };
 
-  const cargarAsistencia = async () => {
-    if (!idParaleloSeleccionado) return;
-    setLoading(true);
-    try {
-      const idDoc = esDocente ? (usuario.id_docente || 1) : '';
-      const url = idDoc
-        ? `/api/v1/asistencia?id_paralelo=${idParaleloSeleccionado}&fecha=${fechaSeleccionada}&id_docente=${idDoc}`
-        : `/api/v1/asistencia?id_paralelo=${idParaleloSeleccionado}&fecha=${fechaSeleccionada}`;
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        setInfoParalelo(data.paralelo);
-        setEstudiantes(data.estudiantes || []);
-        setResumen(data.resumen || null);
-      } else {
-        const err = await res.json();
-        mostrarMensaje('error', err.error || 'No se pudo cargar la lista de asistencia.');
-      }
-    } catch (e) {
-      mostrarMensaje('error', 'Fallo de conexión al cargar asistencia.');
-    } finally {
+      const data = await swrFetchJson<any>(url, { signal, onCacheHit: applyParalelos });
+      if (signal?.aborted) return;
+      applyParalelos(data);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      mostrarMensaje('error', 'Error al cargar paralelos.');
       setLoading(false);
     }
   };
 
+  const cargarAsistencia = async (bypassCache = false, externalSignal?: AbortSignal) => {
+    if (!idParaleloSeleccionado) return;
+    const idDoc = esDocente ? (usuario.id_docente || 1) : '';
+    const url = idDoc
+      ? `/api/v1/asistencia?id_paralelo=${idParaleloSeleccionado}&fecha=${fechaSeleccionada}&id_docente=${idDoc}`
+      : `/api/v1/asistencia?id_paralelo=${idParaleloSeleccionado}&fecha=${fechaSeleccionada}`;
+
+    let signal = externalSignal;
+    if (!signal) {
+      if (activeAbortRef.current) activeAbortRef.current.abort();
+      const ctrl = new AbortController();
+      activeAbortRef.current = ctrl;
+      signal = ctrl.signal;
+    }
+
+    const cached = !bypassCache ? getCachedData<any>(url) : null;
+    if (cached) {
+      setInfoParalelo(cached.data.paralelo);
+      setEstudiantes(cached.data.estudiantes || []);
+      setResumen(cached.data.resumen || null);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    try {
+      const data = await swrFetchJson<any>(url, { signal, bypassCache });
+      if (signal.aborted) return;
+      setInfoParalelo(data.paralelo);
+      setEstudiantes(data.estudiantes || []);
+      setResumen(data.resumen || null);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      mostrarMensaje('error', e?.message || 'Fallo de conexión al cargar asistencia.');
+    } finally {
+      if (!signal.aborted) {
+        setLoading(false);
+      }
+    }
+  };
+
   useEffect(() => {
-    cargarParalelos();
+    const ctrl = new AbortController();
+    cargarParalelos(ctrl.signal);
+    return () => ctrl.abort();
   }, [esDocente, usuario.id_docente, usuario.email, rolActivo]);
 
   useEffect(() => {
-    if (idParaleloSeleccionado) {
-      cargarAsistencia();
-    }
+    if (!idParaleloSeleccionado) return;
+    const ctrl = new AbortController();
+    activeAbortRef.current = ctrl;
+    cargarAsistencia(false, ctrl.signal);
+    return () => ctrl.abort();
   }, [idParaleloSeleccionado, fechaSeleccionada]);
 
   useEffect(() => {
@@ -136,6 +160,12 @@ export default function AsistenciaPage() {
     const start = (page - 1) * pageSize;
     return estudiantes.slice(start, start + pageSize);
   }, [estudiantes, page, pageSize]);
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   const cambiarEstadoAlumno = (idInscripcion: number, nuevoEstado: 'Presente' | 'Falta' | 'Atraso' | 'Licencia') => {
     setEstudiantes((prev) =>
@@ -172,7 +202,8 @@ export default function AsistenciaPage() {
       const data = await res.json();
       if (res.ok) {
         mostrarMensaje('ok', data.message || 'Parte de asistencia registrado correctamente.');
-        cargarAsistencia();
+        invalidateCache('/api/v1/asistencia');
+        cargarAsistencia(true);
       } else {
         throw new Error(data.error || 'No se pudo guardar la asistencia.');
       }
@@ -303,7 +334,7 @@ export default function AsistenciaPage() {
           </button>
 
           <button
-            onClick={cargarAsistencia}
+            onClick={() => cargarAsistencia(true)}
             disabled={loading}
             className="btn btn-secondary"
             style={{ padding: '0.2rem 0.45rem', fontSize: '0.72rem', height: '28px' }}
@@ -331,7 +362,7 @@ export default function AsistenciaPage() {
       <div className="split-workspace">
         {/* PANEL PRINCIPAL: TABLA DE ASISTENCIA */}
         <div ref={containerRef} className="workspace-main-panel flex flex-col justify-between">
-          <div className="workspace-table-container flex-1 flex flex-col justify-between">
+          <div className="workspace-table-container flex-1 overflow-y-hidden flex flex-col justify-between">
             <table className="compact-table">
               <thead>
                 <tr>
@@ -343,16 +374,11 @@ export default function AsistenciaPage() {
                   <th>Observación</th>
                 </tr>
               </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-[var(--text-dim)]">
-                      <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-1 text-[var(--military-gold-primary)]" />
-                      Cargando nómina de estudiantes...
-                    </td>
-                  </tr>
+              <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                {loading && estudiantes.length === 0 ? (
+                  <TableSkeletonRows rows={pageSize} columns={6} rowHeight={56} />
                 ) : estudiantes.length === 0 ? (
-                  <tr>
+                  <tr data-empty-row="true">
                     <td colSpan={6} className="p-8 text-center text-[var(--text-dim)]">
                       No se encontraron inscripciones activas para este paralelo.
                     </td>
@@ -361,25 +387,25 @@ export default function AsistenciaPage() {
                   estudiantesPaginados.map((est, index) => {
                     const globalIdx = (page - 1) * pageSize + index + 1;
                     return (
-                      <tr key={est.id_inscripcion} className="hover:bg-[var(--military-green-subtle)] transition">
-                        <td className="font-mono text-[var(--text-dim)] text-xs py-2.5">{globalIdx}</td>
-                        <td className="font-mono text-[var(--text-muted)] font-semibold text-xs whitespace-nowrap py-2.5">{est.ci}</td>
-                        <td className="py-2.5">
-                          <div className="font-bold text-[var(--text-main)] truncate max-w-[200px]">{est.nombre_completo}</div>
+                      <tr key={est.id_inscripcion} className="hover:bg-[var(--military-green-subtle)] transition row-2line min-h-[56px] h-[56px]">
+                        <td className="font-mono text-[var(--text-dim)] text-xs">{globalIdx}</td>
+                        <td className="font-mono text-[var(--text-muted)] font-semibold text-xs whitespace-nowrap">{est.ci}</td>
+                        <td>
+                          <div className="font-bold text-[var(--text-main)] truncate max-w-[200px] leading-tight">{est.nombre_completo}</div>
                           {est.grado_militar ? (
-                            <div className="text-[10px] text-[var(--military-gold-primary)] font-bold font-mono flex items-center gap-1">
-                              <Shield className="w-2.5 h-2.5" /> {est.grado_militar}
+                            <div className="text-[10px] text-[var(--military-gold-primary)] font-bold font-mono flex items-center gap-1 truncate max-w-[200px] leading-tight mt-0.5">
+                              <Shield className="w-2.5 h-2.5 shrink-0" /> <span className="truncate">{est.grado_militar}</span>
                             </div>
                           ) : (
-                            <span className="text-[10px] text-[var(--text-dim)] font-mono">CIVIL</span>
+                            <span className="text-[10px] text-[var(--text-dim)] font-mono block leading-tight mt-0.5">CIVIL</span>
                           )}
                         </td>
-                        <td className="whitespace-nowrap py-2.5">
+                        <td className="whitespace-nowrap">
                           <span className={`badge ${est.tipo === 'Militar' ? 'badge-gold' : 'badge-civil'}`}>
                             {est.tipo}
                           </span>
                         </td>
-                        <td className="py-2.5">
+                        <td>
                           <div className="flex items-center justify-center gap-1">
                             <button
                               type="button"

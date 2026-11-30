@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   GraduationCap,
   Shield,
@@ -27,14 +27,17 @@ import {
 } from 'lucide-react';
 import { useAuthRole } from '@/context/AuthRoleContext';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+import { swrFetchJson, getCachedData, invalidateCache } from '@/utils/swrCache';
+import { TableSkeletonRows } from '@/components/workspace/WorkspaceSplitLayout';
 
 export default function DocentesPage() {
   const { esJefeAcademico, esAdmin, rolConfig } = useAuthRole();
   const puedeAdministrar = esJefeAcademico || esAdmin;
 
-  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 44, minItems: 8, maxItems: 25 });
+  // Filas de 1 línea -> altura fija garantizada 44px con margen -12px
+  const { pageSize, containerRef } = useDynamicPagination({ rowHeight: 44, minItems: 4, maxItems: 25 });
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [docentes, setDocentes] = useState<any[]>([]);
   const [alertasRotacion, setAlertasRotacion] = useState<any[]>([]);
   const [idiomasCatalogo, setIdiomasCatalogo] = useState<any[]>([]);
@@ -43,6 +46,7 @@ export default function DocentesPage() {
   const [busqueda, setBusqueda] = useState('');
   const [page, setPage] = useState(1);
   const [alerta, setAlerta] = useState<{ tipo: 'ok' | 'error'; mensaje: string } | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
   const [modalDocente, setModalDocente] = useState(false);
   const [modoEdicion, setModoEdicion] = useState(false);
@@ -73,7 +77,9 @@ export default function DocentesPage() {
         setResultadoRotacionMasiva(data);
         setModalResultadoRotacion(true);
         mostrarMensaje('ok', data.message || `Rotación completada: ${data.total_rotados} relevos ejecutados.`);
-        cargarDatos();
+        invalidateCache('/api/v1/docentes');
+        invalidateCache('/api/v1/paralelos');
+        cargarDatos(true);
       } else {
         mostrarMensaje('error', data.error || 'Error al ejecutar rotación masiva.');
       }
@@ -95,7 +101,9 @@ export default function DocentesPage() {
       if (res.ok) {
         setResultadoAsignacion(data);
         setModalResultadoAsignacion(true);
-        cargarDatos();
+        invalidateCache('/api/v1/docentes');
+        invalidateCache('/api/v1/paralelos');
+        cargarDatos(true);
       } else {
         mostrarMensaje('error', data.error || 'Error al ejecutar asignación automática.');
       }
@@ -123,32 +131,58 @@ export default function DocentesPage() {
     setTimeout(() => setAlerta(null), 5000);
   };
 
-  const cargarDatos = async () => {
-    setLoading(true);
+  const cargarDatos = async (bypassCache = false, externalSignal?: AbortSignal) => {
+    let signal = externalSignal;
+    if (!signal) {
+      if (activeAbortRef.current) activeAbortRef.current.abort();
+      const ctrl = new AbortController();
+      activeAbortRef.current = ctrl;
+      signal = ctrl.signal;
+    }
+
+    const urls = {
+      docentes: '/api/v1/docentes',
+      alertas: '/api/v1/docentes/alertas/rotacion',
+      idiomas: '/api/v1/catalogos/idiomas',
+      paralelos: '/api/v1/paralelos',
+    };
+
+    const cachedDoc = !bypassCache ? getCachedData<any[]>(urls.docentes) : null;
+    if (cachedDoc) {
+      setDocentes(cachedDoc.data || []);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     try {
       const [resDoc, resAlertas, resIdm, resPar] = await Promise.all([
-        fetch('/api/v1/docentes'),
-        fetch('/api/v1/docentes/alertas/rotacion'),
-        fetch('/api/v1/catalogos/idiomas'),
-        fetch('/api/v1/paralelos'),
+        swrFetchJson<any[]>(urls.docentes, { signal, bypassCache, onCacheHit: (d) => setDocentes(d || []) }),
+        swrFetchJson<any>(urls.alertas, { signal, bypassCache, onCacheHit: (d) => setAlertasRotacion(d?.alertas || []) }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
+        swrFetchJson<any[]>(urls.idiomas, { signal, bypassCache, onCacheHit: (d) => setIdiomasCatalogo(d || []) }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
+        swrFetchJson<any[]>(urls.paralelos, { signal, bypassCache, onCacheHit: (d) => setParalelos(d || []) }).catch((e) => { if (e?.name === 'AbortError') throw e; return null; }),
       ]);
 
-      if (resDoc.ok) setDocentes(await resDoc.json() || []);
-      if (resAlertas.ok) {
-        const dAlertas = await resAlertas.json();
-        setAlertasRotacion(dAlertas.alertas || []);
-      }
-      if (resIdm.ok) setIdiomasCatalogo(await resIdm.json() || []);
-      if (resPar.ok) setParalelos(await resPar.json() || []);
-    } catch (e) {
+      if (signal.aborted) return;
+      setDocentes(resDoc || []);
+      if (resAlertas) setAlertasRotacion(resAlertas.alertas || []);
+      if (resIdm) setIdiomasCatalogo(resIdm || []);
+      if (resPar) setParalelos(resPar || []);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    cargarDatos();
+    const ctrl = new AbortController();
+    activeAbortRef.current = ctrl;
+    cargarDatos(false, ctrl.signal);
+    return () => ctrl.abort();
   }, []);
 
   const abrirModalNuevo = () => {
@@ -237,7 +271,9 @@ export default function DocentesPage() {
 
       mostrarMensaje('ok', data.message || 'Docente guardado con éxito.');
       setModalDocente(false);
-      cargarDatos();
+      invalidateCache('/api/v1/docentes');
+      invalidateCache('/api/v1/paralelos');
+      cargarDatos(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -253,7 +289,9 @@ export default function DocentesPage() {
       if (!res.ok) throw new Error(data.error || 'Error al cambiar estado del docente.');
       mostrarMensaje('ok', data.message || 'Estado actualizado con éxito.');
       setModalBajaDocente(null);
-      cargarDatos();
+      invalidateCache('/api/v1/docentes');
+      invalidateCache('/api/v1/paralelos');
+      cargarDatos(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -269,7 +307,9 @@ export default function DocentesPage() {
       if (!res.ok) throw new Error(data.error || 'Error al ejecutar baja física.');
       mostrarMensaje('ok', data.message || 'Docente eliminado definitivamente.');
       setModalEliminarFisicoDocente(null);
-      cargarDatos();
+      invalidateCache('/api/v1/docentes');
+      invalidateCache('/api/v1/paralelos');
+      cargarDatos(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -294,7 +334,9 @@ export default function DocentesPage() {
 
       mostrarMensaje('ok', data.message || 'Rotación obligatoria ejecutada exitosamente.');
       setModalRotar(false);
-      cargarDatos();
+      invalidateCache('/api/v1/docentes');
+      invalidateCache('/api/v1/paralelos');
+      cargarDatos(true);
     } catch (err: any) {
       mostrarMensaje('error', err.message);
     }
@@ -353,6 +395,12 @@ export default function DocentesPage() {
     setPage(1);
   }, [busqueda]);
 
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
+
   if (!puedeAdministrar) {
     return (
       <div className="max-w-4xl mx-auto p-8">
@@ -404,7 +452,7 @@ export default function DocentesPage() {
           </button>
         )}
         <button
-          onClick={cargarDatos}
+          onClick={() => cargarDatos(true)}
           disabled={loading}
           className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[3px] border transition"
           style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-fine)', color: 'var(--text-main)' }}
@@ -466,34 +514,36 @@ export default function DocentesPage() {
       <div className="split-workspace" style={{ flex: 1, minHeight: 0 }}>
         {/* Panel Izquierdo: Tabla compacta */}
         <div ref={containerRef} className="workspace-main-panel">
-          <div className="workspace-table-container">
-            {docentesPaginados.length === 0 && !loading ? (
-              <div className="flex items-center justify-center h-full" style={{ color: 'var(--text-muted)' }}>
-                <div className="text-center space-y-2">
-                  <GraduationCap className="w-8 h-8 mx-auto opacity-30" />
-                  <p className="text-xs">No se encontraron docentes</p>
-                </div>
-              </div>
-            ) : (
-              <table className="compact-table w-full">
-                <thead>
-                  <tr>
-                    <th>Nombre</th>
-                    <th>CI</th>
-                    <th>Idiomas</th>
-                    <th>Paralelo</th>
-                    <th className="text-center">Días</th>
-                    <th className="text-center">Estado</th>
+          <div className="workspace-table-container overflow-y-hidden">
+            <table className="compact-table w-full">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>CI</th>
+                  <th>Idiomas</th>
+                  <th>Paralelo</th>
+                  <th className="text-center">Días</th>
+                  <th className="text-center">Estado</th>
+                </tr>
+              </thead>
+              <tbody className={`overflow-hidden ${!loading ? 'animate-panel-fade' : ''}`}>
+                {loading && docentes.length === 0 ? (
+                  <TableSkeletonRows rows={pageSize} columns={6} rowHeight={44} />
+                ) : docentesPaginados.length === 0 ? (
+                  <tr data-empty-row="true">
+                    <td colSpan={6} className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>
+                      No se encontraron docentes con los filtros seleccionados.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {docentesPaginados.map((doc) => {
+                ) : (
+                  docentesPaginados.map((doc) => {
                     const alerta = alertasRotacion.find((a) => a.id_docente === doc.id_docente);
                     const isSelected = docenteDetalleSeleccionado?.id_docente === doc.id_docente;
                     return (
                       <tr
                         key={doc.id_docente}
                         onClick={() => setDocenteDetalleSeleccionado(isSelected ? null : doc)}
+                        className="row-1line min-h-[44px] h-[44px]"
                         style={{
                           cursor: 'pointer',
                           background: isSelected ? 'var(--color-primary)' : undefined,
@@ -501,14 +551,14 @@ export default function DocentesPage() {
                         }}
                       >
                         <td>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 max-w-[210px]">
                             {alerta && <span title="Alerta de rotación"><AlertTriangle className="w-3 h-3 text-amber-400 flex-shrink-0" /></span>}
-                            <span className="font-semibold text-[11px]" style={{ color: isSelected ? '#fff' : 'var(--text-main)' }}>{doc.nombre_completo}</span>
+                            <span className="font-semibold text-[11px] truncate" style={{ color: isSelected ? '#fff' : 'var(--text-main)' }}>{doc.nombre_completo}</span>
                           </div>
                         </td>
-                        <td className="font-mono text-[11px]" style={{ color: isSelected ? '#fff' : 'var(--text-muted)' }}>{doc.ci_docente}</td>
+                        <td className="font-mono text-[11px] whitespace-nowrap" style={{ color: isSelected ? '#fff' : 'var(--text-muted)' }}>{doc.ci_docente}</td>
                         <td>
-                          <div className="flex flex-wrap gap-0.5">
+                          <div className="flex items-center gap-0.5 whitespace-nowrap">
                             {(doc.idiomas || []).slice(0, 2).map((idm: string, i: number) => (
                               <span key={i} className="text-[9px] font-bold px-1 py-0.5 rounded-[2px]"
                                 style={{ background: isSelected ? 'rgba(255,255,255,0.15)' : 'var(--bg-surface)', color: isSelected ? '#fff' : '#10b981', border: `1px solid ${isSelected ? 'rgba(255,255,255,0.2)' : '#10b98130'}` }}>
@@ -518,27 +568,27 @@ export default function DocentesPage() {
                             {(doc.idiomas || []).length > 2 && <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>+{(doc.idiomas || []).length - 2}</span>}
                           </div>
                         </td>
-                        <td className="font-mono text-[10px]">
+                        <td className="font-mono text-[10px] whitespace-nowrap">
                           {doc.paralelo_actual
                             ? <span className="text-sky-400 font-bold">{doc.paralelo_actual}</span>
                             : <span style={{ color: 'var(--text-muted)' }}>—</span>}
                         </td>
-                        <td className="text-center font-mono text-[11px]">
+                        <td className="text-center font-mono text-[11px] whitespace-nowrap">
                           <span className={doc.dias_en_aula >= 14 ? 'text-amber-400 font-bold' : ''} style={{ color: doc.dias_en_aula >= 14 ? '#f59e0b' : (isSelected ? '#fff' : 'var(--text-muted)') }}>
                             {doc.dias_en_aula}d
                           </span>
                         </td>
-                        <td className="text-center">
+                        <td className="text-center whitespace-nowrap">
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] ${doc.estado === 'Activo' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-neutral-700/40 text-neutral-400'}`}>
                             {doc.estado}
                           </span>
                         </td>
                       </tr>
                     );
-                  })}
-                </tbody>
-              </table>
-            )}
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
           {/* Tactical Pagination */}
           <div className="tactical-pagination">

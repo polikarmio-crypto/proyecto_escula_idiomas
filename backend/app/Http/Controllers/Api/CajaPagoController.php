@@ -16,17 +16,40 @@ class CajaPagoController extends Controller
 {
     public function listarCajas()
     {
-        $hoy = Carbon::today();
-        $cajas = Caja::all()->map(function ($caja) use ($hoy) {
-            // Atendidas hoy: por hora_fin (cubre fichas con llegada anterior atendidas hoy)
-            $atendidas = FichaAtencion::where('id_caja', $caja->id_caja)
-                ->where('estado_ficha', 'Atendida')
-                ->whereDate('hora_fin_atencion_ficha', $hoy)
-                ->get();
+        $hoyInicio = Carbon::today()->startOfDay();
+        $hoyFin = Carbon::today()->endOfDay();
 
-            $enAtencion = FichaAtencion::where('id_caja', $caja->id_caja)
-                ->where('estado_ficha', 'En atencion')
-                ->first();
+        $cajas = Caja::query()
+            ->select(['id_caja', 'nombre_caja', 'ubicacion_caja'])
+            ->orderBy('id_caja')
+            ->get();
+
+        // Pre-cargar atendidas hoy y en atención en 2 consultas globales (evita N+1 y lazy-loading)
+        $atendidasPorCaja = FichaAtencion::query()
+            ->select([
+                'id_ficha',
+                'id_caja',
+                'hora_llegada_ficha',
+                'hora_inicio_atencion_ficha',
+                'hora_fin_atencion_ficha',
+                'estado_ficha',
+            ])
+            ->where('estado_ficha', 'Atendida')
+            ->whereBetween('hora_fin_atencion_ficha', [$hoyInicio, $hoyFin])
+            ->get()
+            ->groupBy('id_caja');
+
+        $enAtencionPorCaja = FichaAtencion::query()
+            ->select(['id_ficha', 'id_caja', 'id_estudiante', 'numero_ficha', 'estado_ficha'])
+            ->with('estudiante:id_estudiante,nombre_estudiante,apellido_estudiante')
+            ->where('estado_ficha', 'En atencion')
+            ->orderByDesc('hora_inicio_atencion_ficha')
+            ->get()
+            ->keyBy('id_caja');
+
+        $resultado = $cajas->map(function ($caja) use ($atendidasPorCaja, $enAtencionPorCaja) {
+            $atendidas = $atendidasPorCaja->get($caja->id_caja, collect());
+            $enAtencion = $enAtencionPorCaja->get($caja->id_caja);
 
             $tiemposServicio = $atendidas->map(fn($f) => $f->tiempo_servicio_minutos)->filter();
             $tiemposEspera = $atendidas->map(fn($f) => $f->tiempo_espera_minutos)->filter();
@@ -37,16 +60,18 @@ class CajaPagoController extends Controller
                 'ubicacion_caja'  => $caja->ubicacion_caja,
                 'atendidas_hoy'   => $atendidas->count(),
                 'en_atencion'     => $enAtencion ? [
-                    'id_ficha'    => $enAtencion->id_ficha,
+                    'id_ficha'     => $enAtencion->id_ficha,
                     'numero_ficha' => $enAtencion->numero_ficha,
-                    'estudiante'  => "{$enAtencion->estudiante->nombre_estudiante} {$enAtencion->estudiante->apellido_estudiante}",
+                    'estudiante'   => $enAtencion->estudiante
+                        ? "{$enAtencion->estudiante->nombre_estudiante} {$enAtencion->estudiante->apellido_estudiante}"
+                        : 'Estudiante',
                 ] : null,
                 'promedio_servicio_min' => $tiemposServicio->isNotEmpty() ? round($tiemposServicio->avg(), 1) : null,
                 'promedio_espera_min'   => $tiemposEspera->isNotEmpty() ? round($tiemposEspera->avg(), 1) : null,
             ];
         });
 
-        return response()->json($cajas);
+        return response()->json($resultado);
     }
 
     public function colaAtencion(Request $request)
@@ -57,10 +82,25 @@ class CajaPagoController extends Controller
     public function colaEspera(Request $request = null)
     {
         $idCaja = $request ? $request->get('id_caja') : null;
+        $hoyInicio = Carbon::today()->startOfDay();
+        $hoyFin = Carbon::today()->endOfDay();
 
-        $query = FichaAtencion::with(['estudiante.militar', 'caja'])
+        $query = FichaAtencion::query()
+            ->select([
+                'id_ficha',
+                'id_caja',
+                'id_estudiante',
+                'numero_ficha',
+                'hora_llegada_ficha',
+                'hora_inicio_atencion_ficha',
+                'estado_ficha',
+            ])
+            ->with([
+                'estudiante:id_estudiante,nombre_estudiante,apellido_estudiante,tipo_estudiante',
+                'caja:id_caja,nombre_caja',
+            ])
             ->enEspera()
-            ->whereDate('hora_llegada_ficha', Carbon::today());
+            ->whereBetween('hora_llegada_ficha', [$hoyInicio, $hoyFin]);
 
         if (!empty($idCaja) && is_numeric($idCaja)) {
             $query->where(function ($q) use ($idCaja) {
@@ -70,6 +110,7 @@ class CajaPagoController extends Controller
         }
 
         $fichasEnEspera = $query->orderBy('hora_llegada_ficha', 'asc')
+            ->orderBy('id_ficha', 'asc')
             ->get()
             ->map(function ($ficha, $index) {
                 return [
@@ -79,8 +120,10 @@ class CajaPagoController extends Controller
                     'numero_ficha'      => $ficha->numero_ficha,
                     'id_caja'           => $ficha->id_caja,
                     'nombre_caja'       => $ficha->caja?->nombre_caja ?? 'Ventanilla General',
-                    'estudiante'        => "{$ficha->estudiante->nombre_estudiante} {$ficha->estudiante->apellido_estudiante}",
-                    'tipo_estudiante'   => $ficha->estudiante->tipo_estudiante,
+                    'estudiante'        => $ficha->estudiante
+                        ? "{$ficha->estudiante->nombre_estudiante} {$ficha->estudiante->apellido_estudiante}"
+                        : 'Estudiante',
+                    'tipo_estudiante'   => $ficha->estudiante?->tipo_estudiante ?? 'Civil',
                     'hora_llegada'      => $ficha->hora_llegada_ficha->format('H:i:s'),
                     'minutos_esperando' => $ficha->tiempo_espera_minutos,
                 ];
@@ -330,16 +373,23 @@ class CajaPagoController extends Controller
     public function metricasCola()
     {
         $hoy = Carbon::today();
+        $hoyInicio = $hoy->copy()->startOfDay();
+        $hoyFin = $hoy->copy()->endOfDay();
 
-        // Fichas en espera o en atención hoy (por hora de llegada)
-        $fichasEnCola = FichaAtencion::whereDate('hora_llegada_ficha', $hoy)->get();
+        // Fichas en espera o en atención hoy usando rango indexado (evita seq scan por DATE())
+        $fichasEnCola = FichaAtencion::query()
+            ->select(['id_ficha', 'estado_ficha', 'hora_llegada_ficha', 'hora_inicio_atencion_ficha'])
+            ->whereBetween('hora_llegada_ficha', [$hoyInicio, $hoyFin])
+            ->get();
         $enEspera   = $fichasEnCola->where('estado_ficha', 'En espera');
         $enAtencion = $fichasEnCola->where('estado_ficha', 'En atencion');
 
         // Fichas atendidas hoy: contar por hora_fin_atencion para incluir
         // fichas cuya llegada fue otro día pero fueron atendidas hoy
-        $atendidas = FichaAtencion::where('estado_ficha', 'Atendida')
-            ->whereDate('hora_fin_atencion_ficha', $hoy)
+        $atendidas = FichaAtencion::query()
+            ->select(['id_ficha', 'estado_ficha', 'hora_llegada_ficha', 'hora_inicio_atencion_ficha', 'hora_fin_atencion_ficha'])
+            ->where('estado_ficha', 'Atendida')
+            ->whereBetween('hora_fin_atencion_ficha', [$hoyInicio, $hoyFin])
             ->get();
 
         // Conjunto total para tasas (todo lo visto hoy)
@@ -377,25 +427,47 @@ class CajaPagoController extends Controller
 
     public function historialPagos(Request $request)
     {
-        $query = Pago::with(['estudiante', 'tipoPago', 'caja', 'gestion', 'ficha']);
+        $query = Pago::query()
+            ->select([
+                'id_pago',
+                'id_estudiante',
+                'id_tipo_pago',
+                'id_gestion',
+                'id_caja',
+                'id_ficha',
+                'monto_pago',
+                'fecha_pago',
+            ])
+            ->with([
+                'estudiante:id_estudiante,nombre_estudiante,apellido_estudiante,ci_estudiante',
+                'tipoPago:id_tipo_pago,nombre_tipo_pago',
+                'caja:id_caja,nombre_caja',
+                'gestion:id_gestion,anio_gestion',
+                'ficha:id_ficha,numero_ficha',
+            ]);
 
-        if ($request->has('id_gestion')) {
+        if ($request->filled('id_gestion')) {
             $query->where('id_gestion', $request->id_gestion);
         }
 
-        if ($request->has('id_caja')) {
+        if ($request->filled('id_caja')) {
             $query->where('id_caja', $request->id_caja);
         }
 
-        if ($request->has('fecha_desde')) {
-            $query->whereDate('fecha_pago', '>=', $request->fecha_desde);
+        if ($request->filled('fecha_desde')) {
+            $query->where('fecha_pago', '>=', Carbon::parse($request->fecha_desde)->startOfDay());
         }
 
-        if ($request->has('fecha_hasta')) {
-            $query->whereDate('fecha_pago', '<=', $request->fecha_hasta);
+        if ($request->filled('fecha_hasta')) {
+            $query->where('fecha_pago', '<=', Carbon::parse($request->fecha_hasta)->endOfDay());
         }
 
-        $pagos = $query->orderByDesc('fecha_pago')->paginate($request->get('per_page', 20));
+        $perPage = min(max((int) $request->get('per_page', 20), 1), 200);
+        // Orden determinista indexado (fecha_pago DESC + id_pago DESC)
+        $pagos = $query
+            ->orderByDesc('fecha_pago')
+            ->orderByDesc('id_pago')
+            ->paginate($perPage);
 
         return response()->json($pagos);
     }

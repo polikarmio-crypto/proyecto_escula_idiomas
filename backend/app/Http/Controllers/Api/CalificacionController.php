@@ -17,12 +17,10 @@ class CalificacionController extends Controller
 {
     public function notasParalelo(Request $request, $idParalelo)
     {
-        $paralelo = Paralelo::with([
-            'nivel.libros',
-            'inscripciones.estudiante.militar',
-            'inscripciones.librosAvance.libro',
-            'inscripciones.librosAvance.evaluacion.docenteCalificador',
-        ])->findOrFail($idParalelo);
+        $paralelo = Paralelo::query()
+            ->select(['id_paralelo', 'id_nivel', 'codigo_paralelo'])
+            ->with('nivel:id_nivel,nombre_nivel')
+            ->findOrFail($idParalelo);
 
         if ($request->filled('id_docente')) {
             $idDoc = (int) $request->id_docente;
@@ -38,21 +36,35 @@ class CalificacionController extends Controller
             }
         }
 
-        $inscripcionesColeccion = $paralelo->inscripciones;
+        $inscripcionesQuery = \App\Models\Inscripcion::query()
+            ->select(['id_inscripcion', 'id_estudiante', 'id_paralelo'])
+            ->where('id_paralelo', $idParalelo)
+            ->with([
+                'estudiante:id_estudiante,ci_estudiante,nombre_estudiante,apellido_estudiante,tipo_estudiante',
+                'estudiante.militar:id_estudiante,grado_militar',
+                'librosAvance' => function ($q) {
+                    $q->select(['id_inscripcion_libro', 'id_inscripcion', 'id_libro', 'estado_libro'])
+                      ->orderBy('id_inscripcion_libro');
+                },
+                'librosAvance.libro:id_libro,nombre_libro,numero_libro',
+                'librosAvance.evaluacion:id_evaluacion_libro,id_inscripcion_libro,nota_examen_libro,nota_defensa_oral,nota_participacion_libro,nota_final_libro,id_docente_calificador',
+                'librosAvance.evaluacion.docenteCalificador:id_docente,nombre_docente,apellido_docente',
+            ]);
 
         if ($request->filled('id_estudiante')) {
-            $idEst = (int) $request->id_estudiante;
-            $inscripcionesColeccion = $inscripcionesColeccion->filter(function ($ins) use ($idEst) {
-                return (int) $ins->id_estudiante === $idEst;
-            });
+            $inscripcionesQuery->where('id_estudiante', (int) $request->id_estudiante);
         } elseif ($request->filled('email')) {
-            $email = strtolower(trim($request->email));
-            $inscripcionesColeccion = $inscripcionesColeccion->filter(function ($ins) use ($email) {
-                return strtolower($ins->estudiante?->email_estudiante ?? '') === $email;
+            $email = trim($request->email);
+            $inscripcionesQuery->whereHas('estudiante', function ($q) use ($email) {
+                $q->where('email_estudiante', 'ilike', $email);
             });
         }
 
-        $matriz = $inscripcionesColeccion->map(function ($ins) {
+        $inscripcionesColeccion = $inscripcionesQuery
+            ->orderBy('id_inscripcion')
+            ->get();
+
+        $matriz = $inscripcionesColeccion->filter(fn($ins) => $ins->estudiante !== null)->map(function ($ins) {
             return [
                 'id_inscripcion' => $ins->id_inscripcion,
                 'estudiante' => [
@@ -66,8 +78,8 @@ class CalificacionController extends Controller
                     $eval = $libAvance->evaluacion;
                     return [
                         'id_inscripcion_libro' => $libAvance->id_inscripcion_libro,
-                        'libro' => $libAvance->libro->nombre_libro,
-                        'numero_libro' => $libAvance->libro->numero_libro,
+                        'libro' => $libAvance->libro?->nombre_libro ?? 'Sin libro',
+                        'numero_libro' => $libAvance->libro?->numero_libro ?? 0,
                         'estado_libro' => $libAvance->estado_libro,
                         'nota_examen' => $eval ? $eval->nota_examen_libro : null,
                         'nota_oral' => $eval ? $eval->nota_defensa_oral : null,
@@ -78,11 +90,11 @@ class CalificacionController extends Controller
                     ];
                 }),
             ];
-        });
+        })->values();
 
         return response()->json([
             'paralelo' => $paralelo->codigo_paralelo,
-            'nivel' => $paralelo->nivel->nombre_nivel,
+            'nivel' => $paralelo->nivel?->nombre_nivel ?? 'Nivel',
             'alumnos' => $matriz,
         ]);
     }

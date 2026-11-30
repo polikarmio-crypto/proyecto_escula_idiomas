@@ -1,100 +1,149 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface UseDynamicPaginationOptions {
-  rowHeight?: number;      // Altura aproximada de fila en px (default: 56 para 2 líneas, 44 para 1 línea)
-  minItems?: number;       // Mínimo de filas por página (default: 5)
+  rowHeight?: number;      // Altura fija garantizada por fila (44px para 1 línea, 56px para 2 líneas)
+  minItems?: number;       // Mínimo seguro de filas por página (default: 4)
   maxItems?: number;       // Máximo de filas por página (default: 25)
-  reservedHeight?: number; // Altura ocupada por thead + paginación + márgenes (default: 80)
+  reservedHeight?: number; // Respaldo de altura para thead + paginación (default: 84)
 }
 
 /**
  * useDynamicPagination
- * Hook que calcula dinámicamente el número de filas (pageSize) que caben exactamente
- * en el alto disponible del contenedor midiendo la altura real disponible descontando
- * thead y la barra de paginación, con un margen de seguridad de 8px para garantizar
- * que ninguna fila vuelva a quedar cortada a la mitad.
+ * Calcula dinámicamente el número exacto de filas (pageSize) que caben en el contenedor
+ * midiendo la altura disponible real menos thead y paginación, dividida por la altura fija
+ * garantizada de fila con un margen de seguridad estricto de 12px.
  */
 export function useDynamicPagination(options: UseDynamicPaginationOptions = {}) {
   const {
     rowHeight = 56,
-    minItems = 5,
+    minItems = 4,
     maxItems = 25,
-    reservedHeight = 80,
+    reservedHeight = 84,
   } = options;
 
   const [pageSize, setPageSize] = useState<number>(() => {
     if (typeof window !== 'undefined') {
-      const h = window.innerHeight;
-      if (h >= 1000) return 14;
-      if (h >= 800) return 10;
-      return 8;
+      const estAvail = Math.max(240, window.innerHeight - 210);
+      return Math.max(minItems, Math.min(maxItems, Math.floor((estAvail - 12) / rowHeight)));
     }
-    return 10;
+    return 8;
   });
+  const [ready, setReady] = useState<boolean>(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
+  const containerElRef = useRef<HTMLDivElement | null>(null);
+
+  const containerRef = useCallback((node: HTMLDivElement | null) => {
+    containerElRef.current = node;
+    setContainerEl((prev) => (prev !== node ? node : prev));
+  }, []);
 
   const calculatePageSize = useCallback(() => {
-    if (containerRef.current) {
-      const container = containerRef.current;
-      const thead = container.querySelector('thead');
-      const paginationBar =
-        container.querySelector('.tactical-pagination') ||
-        container.querySelector('[class*="pagination"]');
-      const firstRow = container.querySelector('tbody tr:not([class*="empty"]):not([class*="loading"])');
+    const container = containerElRef.current;
+    if (container) {
+      const tableContainer = container.matches('.workspace-table-container')
+        ? container
+        : (container.querySelector('.workspace-table-container') as HTMLElement | null);
 
-      let actualRowHeight = rowHeight;
+      const measureTarget = tableContainer || container;
+      const thead = measureTarget.querySelector('thead');
+      const theadHeight = thead ? Math.ceil(thead.getBoundingClientRect().height) : 34;
+
+      let availableBodyHeight = 0;
+
+      if (tableContainer && tableContainer !== container && tableContainer.clientHeight > 0) {
+        // Flexbox ya descontó footer de paginación y barras superiores del alto de .workspace-table-container
+        availableBodyHeight = Math.max(0, tableContainer.clientHeight - theadHeight);
+      } else {
+        const paginationBar = container.querySelector('.tactical-pagination, [class*="pagination"]') as HTMLElement | null;
+        const paginationHeight = paginationBar ? Math.ceil(paginationBar.getBoundingClientRect().height) : 0;
+        const reserved = paginationBar ? theadHeight + paginationHeight : theadHeight;
+        availableBodyHeight = Math.max(0, container.clientHeight - (reserved || reservedHeight));
+      }
+
+      const firstRow = measureTarget.querySelector(
+        'tbody tr:not([data-empty-row]):not([data-skeleton-row])'
+      );
+      let effectiveRowHeight = rowHeight;
       if (firstRow) {
-        const renderedHeight = firstRow.getBoundingClientRect().height;
-        if (renderedHeight >= 28) {
-          actualRowHeight = renderedHeight;
+        const renderedHeight = Math.ceil(firstRow.getBoundingClientRect().height);
+        // Solo incrementar si accesibilidad/fuente grande hace la fila más alta que rowHeight
+        if (renderedHeight > rowHeight) {
+          effectiveRowHeight = renderedHeight;
         }
       }
 
-      const containerHeight = container.clientHeight;
-      const theadHeight = thead ? thead.getBoundingClientRect().height : 36;
-      const paginationHeight = paginationBar ? paginationBar.getBoundingClientRect().height : 42;
-      const reserved = theadHeight + paginationHeight || reservedHeight;
-
-      const availableBodyHeight = Math.max(0, containerHeight - reserved);
-      // Margen de seguridad estricto de 8px para evitar que la última fila se corte
-      const safePageSize = Math.max(minItems, Math.min(maxItems, Math.floor((availableBodyHeight - 8) / actualRowHeight)));
+      // Margen de seguridad estricto de 12px para impedir que la última fila se recorte
+      const safeBody = Math.max(0, availableBodyHeight - 12);
+      const safePageSize = Math.max(
+        minItems,
+        Math.min(maxItems, Math.floor(safeBody / effectiveRowHeight))
+      );
 
       setPageSize((prev) => (prev !== safePageSize ? safePageSize : prev));
+      setReady(true);
       return;
     }
 
-    // Fallback basado en el alto del viewport
     if (typeof window !== 'undefined') {
-      const winHeight = window.innerHeight;
-      let calculated = 8;
-      if (winHeight >= 1050) calculated = Math.floor((winHeight - 280) / rowHeight);
-      else if (winHeight >= 900) calculated = Math.floor((winHeight - 250) / rowHeight);
-      else if (winHeight >= 750) calculated = Math.floor((winHeight - 220) / rowHeight);
-      else calculated = Math.floor((winHeight - 190) / rowHeight);
+      const estAvail = Math.max(240, window.innerHeight - 210);
+      const calculated = Math.floor((estAvail - 12) / rowHeight);
       const safe = Math.max(minItems, Math.min(maxItems, calculated));
       setPageSize((prev) => (prev !== safe ? safe : prev));
+      setReady(true);
     }
   }, [rowHeight, minItems, maxItems, reservedHeight]);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     calculatePageSize();
 
-    const element = containerRef.current;
-    if (element && typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => {
-        calculatePageSize();
-      });
-      observer.observe(element);
-      return () => observer.disconnect();
+    const element = containerEl;
+    if (element) {
+      let resizeObserver: ResizeObserver | null = null;
+      let observedWrapper: Element | null = null;
+
+      const syncObservers = () => {
+        if (!resizeObserver) return;
+        const nextWrapper = element.querySelector('.workspace-table-container');
+        if (nextWrapper && nextWrapper !== element && nextWrapper !== observedWrapper) {
+          if (observedWrapper) resizeObserver.unobserve(observedWrapper);
+          resizeObserver.observe(nextWrapper);
+          observedWrapper = nextWrapper;
+        }
+      };
+
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          calculatePageSize();
+        });
+        resizeObserver.observe(element);
+        syncObservers();
+      }
+
+      // Recalcular si cambia la sub-estructura interna (ej. cambio de pestaña o carga inicial de <table>)
+      let mutationObserver: MutationObserver | null = null;
+      if (typeof MutationObserver !== 'undefined') {
+        mutationObserver = new MutationObserver(() => {
+          syncObservers();
+          calculatePageSize();
+        });
+        mutationObserver.observe(element, { childList: true });
+      }
+
+      return () => {
+        resizeObserver?.disconnect();
+        mutationObserver?.disconnect();
+      };
     }
 
     const handleResize = () => calculatePageSize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [calculatePageSize]);
+  }, [containerEl, calculatePageSize]);
 
-  return { pageSize, containerRef, recalculate: calculatePageSize };
+  return { pageSize, ready, containerRef, recalculate: calculatePageSize };
 }

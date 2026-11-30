@@ -16,11 +16,35 @@ class EstudianteController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Estudiante::with([
-            'militar',
-            'inscripciones.paralelo.nivel.programa.idioma',
-            'inscripciones.librosAvance.evaluacion',
-        ]);
+        $necesitaNotas = !$request->filled('id_paralelo_destino');
+
+        $relations = [
+            'militar:id_estudiante,grado_militar,unidad_militar,id_militar_estudiante',
+            'inscripciones:id_inscripcion,id_estudiante,id_paralelo,estado_inscripcion',
+            'inscripciones.paralelo:id_paralelo,id_nivel,codigo_paralelo',
+            'inscripciones.paralelo.nivel:id_nivel,id_programa,nombre_nivel',
+            'inscripciones.paralelo.nivel.programa:id_programa,id_idioma',
+            'inscripciones.paralelo.nivel.programa.idioma:id_idioma,nombre_idioma',
+        ];
+
+        if ($necesitaNotas) {
+            $relations[] = 'inscripciones.librosAvance:id_inscripcion_libro,id_inscripcion';
+            $relations[] = 'inscripciones.librosAvance.evaluacion:id_evaluacion_libro,id_inscripcion_libro,nota_final_libro';
+        }
+
+        $query = Estudiante::query()
+            ->select([
+                'id_estudiante',
+                'ci_estudiante',
+                'nombre_estudiante',
+                'apellido_estudiante',
+                'fecha_nacimiento_estudiante',
+                'telefono_estudiante',
+                'email_estudiante',
+                'direccion_estudiante',
+                'tipo_estudiante',
+            ])
+            ->with($relations);
 
         if ($request->has('tipo') && in_array(strtolower($request->tipo), ['civil', 'militar'])) {
             $query->where('tipo_estudiante', ucfirst(strtolower($request->tipo)));
@@ -59,12 +83,17 @@ class EstudianteController extends Controller
 
         // Filtro para inscripción: solo estudiantes elegibles para un paralelo destino
         if ($request->filled('id_paralelo_destino')) {
-            $paraleloDestino = \App\Models\Paralelo::with('nivel.programa')->find((int) $request->id_paralelo_destino);
+            $paraleloDestino = \App\Models\Paralelo::query()
+                ->select(['id_paralelo', 'id_nivel'])
+                ->with([
+                    'nivel:id_nivel,id_programa',
+                    'nivel.programa:id_programa,id_idioma',
+                ])
+                ->find((int) $request->id_paralelo_destino);
             if ($paraleloDestino && $paraleloDestino->nivel?->programa) {
                 $idIdioma = $paraleloDestino->nivel->programa->id_idioma;
-                $idParaleloDestino = $paraleloDestino->id_paralelo;
                 // Solo estudiantes SIN inscripción activa en cualquier paralelo de este idioma
-                $query->whereDoesntHave('inscripciones', function ($q) use ($idIdioma, $idParaleloDestino) {
+                $query->whereDoesntHave('inscripciones', function ($q) use ($idIdioma) {
                     $q->where('estado_inscripcion', 'Activa')
                       ->whereHas('paralelo.nivel.programa', function ($pq) use ($idIdioma) {
                           $pq->where('id_idioma', $idIdioma);
@@ -73,10 +102,15 @@ class EstudianteController extends Controller
             }
         }
 
-        $perPage = (int) $request->get('per_page', 20);
-        $paginator = $query->orderBy('apellido_estudiante')->paginate($perPage);
+        $perPage = min(max((int) $request->get('per_page', 20), 1), 500);
+        // Orden determinista alineado al índice idx_estudiante_apellidos_nombres + PK para evitar saltos entre páginas
+        $paginator = $query
+            ->orderBy('apellido_estudiante')
+            ->orderBy('nombre_estudiante')
+            ->orderBy('id_estudiante')
+            ->paginate($perPage);
 
-        $paginator->getCollection()->transform(function ($est) {
+        $paginator->getCollection()->transform(function ($est) use ($necesitaNotas) {
             $actIns = $est->inscripciones->where('estado_inscripcion', 'Activa')->first() ?? $est->inscripciones->first();
             $paralelo = $actIns?->paralelo;
             $nivel = $paralelo?->nivel;
@@ -84,7 +118,7 @@ class EstudianteController extends Controller
             $idioma = $programa?->idioma;
 
             $nota = null;
-            if ($actIns && $actIns->librosAvance->isNotEmpty()) {
+            if ($necesitaNotas && $actIns && $actIns->relationLoaded('librosAvance') && $actIns->librosAvance->isNotEmpty()) {
                 $eval = $actIns->librosAvance->first()?->evaluacion;
                 if ($eval && $eval->nota_final_libro !== null) {
                     $nota = round((float) $eval->nota_final_libro, 1);

@@ -351,9 +351,6 @@ class LogViewerController extends Controller
             ]);
         }
 
-        $rawLines = @file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
-
-        $parsedEntries = [];
         $counters = [
             'ALL' => 0,
             'INFO' => 0,
@@ -364,36 +361,12 @@ class LogViewerController extends Controller
             'AUDIT' => 0,
         ];
 
+        $filtered = [];
+        $searchLower = $searchQuery !== '' ? mb_strtolower($searchQuery) : '';
         $currentEntry = null;
         $entryIndex = 1;
 
-        foreach ($rawLines as $line) {
-            $trimmed = trim($line);
-            if ($trimmed === '') continue;
-
-            $entry = $this->parseLogLine($trimmed, $entryIndex);
-
-            if ($entry !== null) {
-                if ($currentEntry !== null) {
-                    $parsedEntries[] = $currentEntry;
-                }
-                $currentEntry = $entry;
-                $entryIndex++;
-            } elseif ($currentEntry !== null) {
-                // Línea de continuación (stacktrace, detalles multilínea, etc.)
-                if (empty($currentEntry['stacktrace'])) {
-                    $currentEntry['stacktrace'] = [];
-                }
-                $currentEntry['stacktrace'][] = $trimmed;
-            }
-        }
-
-        if ($currentEntry !== null) {
-            $parsedEntries[] = $currentEntry;
-        }
-
-        // Calcular contadores por nivel antes del filtro de nivel/búsqueda
-        foreach ($parsedEntries as $item) {
+        $flushEntry = function (array $item) use (&$counters, &$filtered, $filterLevel, $searchLower) {
             $counters['ALL']++;
             $lvl = $item['level'];
             if (isset($counters[$lvl])) {
@@ -401,35 +374,85 @@ class LogViewerController extends Controller
             } else {
                 $counters[$lvl] = 1;
             }
-        }
 
-        // Aplicar filtros
-        $filtered = array_filter($parsedEntries, function ($item) use ($filterLevel, $searchQuery) {
-            if ($filterLevel !== 'ALL' && $item['level'] !== $filterLevel) {
-                return false;
+            if ($filterLevel !== 'ALL' && $lvl !== $filterLevel) {
+                return;
             }
 
-            if ($searchQuery !== '') {
-                $searchLower = mb_strtolower($searchQuery);
-                $match = str_contains(mb_strtolower($item['action'] ?? ''), $searchLower)
+            if ($searchLower !== '') {
+                $match = str_contains(mb_strtolower($item['raw']), $searchLower)
+                    || str_contains(mb_strtolower($item['action'] ?? ''), $searchLower)
                     || str_contains(mb_strtolower($item['message'] ?? ''), $searchLower)
                     || str_contains(mb_strtolower($item['user'] ?? ''), $searchLower)
-                    || str_contains(mb_strtolower($item['ip'] ?? ''), $searchLower)
-                    || str_contains(mb_strtolower(json_encode($item['context'] ?? '')), $searchLower)
-                    || str_contains(mb_strtolower($item['raw']), $searchLower);
+                    || str_contains(mb_strtolower($item['ip'] ?? ''), $searchLower);
 
-                if (!$match) return false;
+                if (!$match && !empty($item['stacktrace'])) {
+                    $match = str_contains(mb_strtolower(implode("\n", $item['stacktrace'])), $searchLower);
+                }
+
+                if (!$match) {
+                    return;
+                }
             }
 
-            return true;
-        });
+            $filtered[] = $item;
+        };
+
+        // Lectura en streaming línea por línea sin duplicar el archivo completo en memoria
+        $handle = @fopen($filePath, 'r');
+        if ($handle !== false) {
+            while (($line = fgets($handle)) !== false) {
+                $trimmed = trim($line);
+                if ($trimmed === '') {
+                    continue;
+                }
+
+                $entry = $this->parseLogLine($trimmed, $entryIndex, false);
+
+                if ($entry !== null) {
+                    if ($currentEntry !== null) {
+                        $flushEntry($currentEntry);
+                    }
+                    $currentEntry = $entry;
+                    $entryIndex++;
+                } elseif ($currentEntry !== null) {
+                    // Línea de continuación (stacktrace, detalles multilínea, etc.)
+                    if (empty($currentEntry['stacktrace'])) {
+                        $currentEntry['stacktrace'] = [];
+                    }
+                    $currentEntry['stacktrace'][] = $trimmed;
+                }
+            }
+            fclose($handle);
+        }
+
+        if ($currentEntry !== null) {
+            $flushEntry($currentEntry);
+        }
 
         // Ordenar: logs más recientes primero
-        $filtered = array_reverse(array_values($filtered));
+        $filtered = array_reverse($filtered);
 
         $totalFiltered = count($filtered);
         $offset = ($page - 1) * $perPage;
-        $pagedEntries = array_slice($filtered, $offset, $perPage);
+        $pagedRaw = array_slice($filtered, $offset, $perPage);
+
+        // Decodificar JSON de contexto únicamente para la página visible (máx. perPage filas)
+        $pagedEntries = array_map(function ($item) {
+            if (!empty($item['_raw_context'])) {
+                $decoded = json_decode($item['_raw_context'], true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $item['context'] = $decoded;
+                    if ($item['format'] === 'audit_system' && is_array($decoded)) {
+                        $item['message'] = $item['action'] . ' (' . count($decoded) . ' parámetros)';
+                    }
+                } elseif ($item['format'] === 'audit_system') {
+                    $item['context'] = $item['_raw_context'];
+                }
+            }
+            unset($item['_raw_context']);
+            return $item;
+        }, $pagedRaw);
 
         return response()->json([
             'status' => 'success',
@@ -438,7 +461,7 @@ class LogViewerController extends Controller
             'page' => $page,
             'per_page' => $perPage,
             'total_pages' => ceil($totalFiltered / $perPage),
-            'total_entries' => count($parsedEntries),
+            'total_entries' => $counters['ALL'],
             'filtered_entries' => $totalFiltered,
             'counters' => $counters,
             'entries' => $pagedEntries,
@@ -448,7 +471,7 @@ class LogViewerController extends Controller
     /**
      * Parsea una línea de registro identificando los formatos AuditLogger, Monolog o Quarkus
      */
-    protected function parseLogLine(string $line, int $id): ?array
+    protected function parseLogLine(string $line, int $id, bool $decodeContext = true): ?array
     {
         // -------------------------------------------------------------
         // Formato 1: AuditLogger del Sistema EIE
@@ -457,9 +480,10 @@ class LogViewerController extends Controller
         $patternAudit = '/^\[(?<date>[^\]]+)\]\s+(?<level>[A-Z]+):\s+(?<action>[^|]+)\s+\|\s+User:\s+(?<user>[^|]+)\s+\|\s+IP:\s+(?<ip>[^|]+)(?:\s+\|\s+Context:\s+(?<context>.*))?$/u';
         if (preg_match($patternAudit, $line, $m)) {
             $context = null;
-            if (!empty($m['context'])) {
-                $decoded = json_decode($m['context'], true);
-                $context = (json_last_error() === JSON_ERROR_NONE) ? $decoded : $m['context'];
+            $rawContext = !empty($m['context']) ? $m['context'] : null;
+            if ($decodeContext && $rawContext !== null) {
+                $decoded = json_decode($rawContext, true);
+                $context = (json_last_error() === JSON_ERROR_NONE) ? $decoded : $rawContext;
             }
 
             $action = trim($m['action']);
@@ -474,6 +498,7 @@ class LogViewerController extends Controller
                 'user' => trim($m['user']),
                 'ip' => trim($m['ip']),
                 'context' => $context,
+                '_raw_context' => $decodeContext ? null : $rawContext,
                 'message' => $action . (is_array($context) ? ' (' . count($context) . ' parámetros)' : ''),
                 'stacktrace' => null,
                 'raw' => $line,
@@ -489,12 +514,17 @@ class LogViewerController extends Controller
             $level = strtoupper(trim($m['level']));
             $msg = trim($m['message']);
 
-            // Extraer JSON al final si existe
             $context = null;
+            $rawContext = null;
             if (preg_match('/^(?<text>.*?)\s*(?<json>\{.*\})$/us', $msg, $jm)) {
-                $decoded = json_decode($jm['json'], true);
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    $context = $decoded;
+                $rawContext = $jm['json'];
+                if ($decodeContext) {
+                    $decoded = json_decode($rawContext, true);
+                    if (json_last_error() === JSON_ERROR_NONE) {
+                        $context = $decoded;
+                        $msg = trim($jm['text']);
+                    }
+                } else {
                     $msg = trim($jm['text']);
                 }
             }
@@ -508,6 +538,7 @@ class LogViewerController extends Controller
                 'user' => 'SISTEMA',
                 'ip' => '127.0.0.1',
                 'context' => $context,
+                '_raw_context' => $decodeContext ? null : $rawContext,
                 'message' => $msg,
                 'stacktrace' => null,
                 'raw' => $line,

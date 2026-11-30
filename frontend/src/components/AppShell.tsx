@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -50,6 +50,7 @@ import { logger } from '@/utils/logger';
 import { prefetchApi } from '@/utils/swrCache';
 
 import ThemeToggle from '@/components/workspace/ThemeToggle';
+import TacticalPageLoader, { TacticalSubtabProgressBar } from '@/components/workspace/TacticalPageLoader';
 
 export interface InfoRol {
   id: RolUsuario;
@@ -227,6 +228,142 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const prevPathRef = useRef(pathname);
   const expectedPathname = useRef<string | null>(null);
 
+  // Cortina Táctica Sincronizada (< 1s) y seguimiento concurrente de fetches /api/
+  const [inFlightApiCount, setInFlightApiCount] = useState(0);
+  const [moduleLoader, setModuleLoader] = useState<{
+    active: boolean;
+    fadingOut: boolean;
+    moduleLabel: string;
+    targetPath: string;
+    icon: LucideIcon | null;
+    sessionId: number;
+  }>({
+    active: false,
+    fadingOut: false,
+    moduleLabel: '',
+    targetPath: '',
+    icon: null,
+    sessionId: 0,
+  });
+  const [minFloorSession, setMinFloorSession] = useState(0);
+  const [subtabPulse, setSubtabPulse] = useState(false);
+
+  const loaderSessionRef = useRef(0);
+  const fadeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const subtabTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const routeChangedAtRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    routeChangedAtRef.current = Date.now();
+  }, [pathname]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.fetch !== 'function') return;
+    const originalFetch = window.fetch.bind(window);
+    let mounted = true;
+
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string'
+        ? input
+        : input instanceof URL
+        ? input.href
+        : input.url;
+
+      const isTrackedApi =
+        (url.includes('/api/v1/') || url.includes('/api/quarkus/')) &&
+        !url.includes('/api/v1/logs/frontend');
+
+      if (isTrackedApi && mounted) {
+        setInFlightApiCount((c) => c + 1);
+      }
+
+      try {
+        return await originalFetch(input, init);
+      } finally {
+        if (isTrackedApi && mounted) {
+          setInFlightApiCount((c) => Math.max(0, c - 1));
+        }
+      }
+    };
+
+    return () => {
+      mounted = false;
+      window.fetch = originalFetch;
+    };
+  }, []);
+
+  const startFadeOut = useCallback((sessionId: number) => {
+    setModuleLoader((prev) => {
+      if (!prev.active || prev.sessionId !== sessionId || prev.fadingOut) return prev;
+      return { ...prev, fadingOut: true };
+    });
+    if (fadeHideTimerRef.current) clearTimeout(fadeHideTimerRef.current);
+    fadeHideTimerRef.current = setTimeout(() => {
+      setModuleLoader((prev) =>
+        prev.sessionId === sessionId ? { ...prev, active: false, fadingOut: false } : prev
+      );
+    }, 150);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (fadeHideTimerRef.current) clearTimeout(fadeHideTimerRef.current);
+      if (subtabTimerRef.current) clearTimeout(subtabTimerRef.current);
+    };
+  }, []);
+
+  // Temporizador mínimo (320ms) + techo máximo garantizado (820ms + 150ms fade = 970ms < 1s)
+  useEffect(() => {
+    if (!moduleLoader.active || moduleLoader.sessionId === 0) return;
+    const sid = moduleLoader.sessionId;
+
+    const floorTimer = setTimeout(() => {
+      setMinFloorSession(sid);
+    }, 320);
+
+    const hardCapTimer = setTimeout(() => {
+      startFadeOut(sid);
+    }, 820);
+
+    return () => {
+      clearTimeout(floorTimer);
+      clearTimeout(hardCapTimer);
+    };
+  }, [moduleLoader.active, moduleLoader.sessionId, startFadeOut]);
+
+  // Cierra suavemente cuando la ruta ya cambió, pasó el mínimo de 320ms y terminaron los fetches
+  useEffect(() => {
+    if (!moduleLoader.active || moduleLoader.fadingOut) return;
+    if (minFloorSession !== moduleLoader.sessionId) return;
+    if (pathname !== moduleLoader.targetPath) return;
+    if (inFlightApiCount > 0) return;
+
+    const sinceRouteChange = Date.now() - routeChangedAtRef.current;
+    const settleDelay = Math.max(0, 60 - sinceRouteChange);
+    const sid = moduleLoader.sessionId;
+
+    const timer = setTimeout(() => {
+      startFadeOut(sid);
+    }, settleDelay);
+
+    return () => clearTimeout(timer);
+  }, [
+    moduleLoader.active,
+    moduleLoader.fadingOut,
+    moduleLoader.targetPath,
+    moduleLoader.sessionId,
+    minFloorSession,
+    inFlightApiCount,
+    pathname,
+    startFadeOut,
+  ]);
+
+  const triggerSubtabBar = useCallback(() => {
+    setSubtabPulse(true);
+    if (subtabTimerRef.current) clearTimeout(subtabTimerRef.current);
+    subtabTimerRef.current = setTimeout(() => setSubtabPulse(false), 220);
+  }, []);
+
   const navCategories = CATEGORIZED_NAV_ITEMS.map((cat) => ({
     title: cat.title,
     items: cat.items.filter((item) => rolConfig.rutasPermitidas.includes(item.href)),
@@ -270,7 +407,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }
     e.preventDefault();
     setMobileMenuOpen(false);
-    // Navegación inmediata sin retardar con cortina ni animar antes de que carguen los datos
+
+    // Ejecución concurrente en t = 0ms: prefetch de red + navegación inmediata + cortina sincronizada
+    const urls = PREFETCH_ROUTES[item.href];
+    if (urls) {
+      urls.forEach((u) => prefetchApi(u));
+    }
+
+    if (fadeHideTimerRef.current) clearTimeout(fadeHideTimerRef.current);
+    const nextSession = ++loaderSessionRef.current;
+    setModuleLoader({
+      active: true,
+      fadingOut: false,
+      moduleLabel: item.label.toUpperCase(),
+      targetPath: item.href,
+      icon: item.icon,
+      sessionId: nextSession,
+    });
+
     expectedPathname.current = item.href;
     router.push(item.href);
   };
@@ -804,7 +958,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Contenedor de la Página Actual */}
-              <main className="page-content flex-1 min-h-0 lg:h-full lg:overflow-hidden flex flex-col p-0 z-10">
+              <main
+                className="page-content flex-1 min-h-0 lg:h-full lg:overflow-hidden flex flex-col p-0 z-10 relative"
+                onClickCapture={(e) => {
+                  const target = e.target as HTMLElement | null;
+                  if (target?.closest('.strip-utility-bar button, [role="tab"]')) {
+                    triggerSubtabBar();
+                  }
+                }}
+              >
+                <TacticalSubtabProgressBar active={!moduleLoader.active && (subtabPulse || inFlightApiCount > 0)} />
+
                 <div key={pathname} className="w-full flex-1 min-h-0 lg:h-full lg:overflow-hidden flex flex-col">
                   {canAccessRoute(pathname) ? (
                     children
@@ -824,6 +988,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 </div>
               </main>
+
+              {/* Cortina Táctica Sincronizada de Cambio de Módulo (< 1s) */}
+              <TacticalPageLoader
+                visible={moduleLoader.active}
+                fadingOut={moduleLoader.fadingOut}
+                moduleName={moduleLoader.moduleLabel}
+                icon={moduleLoader.icon}
+                onDismiss={() => startFadeOut(moduleLoader.sessionId)}
+              />
             </div>
           </div>
         </div>

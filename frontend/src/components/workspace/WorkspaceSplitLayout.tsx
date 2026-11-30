@@ -13,6 +13,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useDynamicPagination } from '@/hooks/useDynamicPagination';
+import { TacticalSubtabProgressBar } from '@/components/workspace/TacticalPageLoader';
 
 export interface TableSkeletonRowsProps {
   rows?: number;
@@ -126,6 +127,7 @@ export default function WorkspaceSplitLayout({
   isEditing = false,
 }: WorkspaceSplitLayoutProps) {
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const [subtabPulse, setSubtabPulse] = useState(false);
 
   // Abrir automáticamente el drawer en móvil/tablet al entrar en modo edición/creación
   useEffect(() => {
@@ -133,6 +135,13 @@ export default function WorkspaceSplitLayout({
       setMobileInspectorOpen(true);
     }
   }, [isEditing]);
+
+  // Pulso ligero (220ms) de barra superior 2px al cambiar búsqueda o página interna
+  useEffect(() => {
+    setSubtabPulse(true);
+    const t = setTimeout(() => setSubtabPulse(false), 220);
+    return () => clearTimeout(t);
+  }, [searchQuery, pagination?.currentPage]);
 
   // Medición exacta del contenedor menos thead y footer de paginación con margen -12px
   const { pageSize: measuredPageSize, containerRef } = useDynamicPagination({
@@ -242,7 +251,8 @@ export default function WorkspaceSplitLayout({
       </header>
 
       {/* ── Cuerpo Dividido (Master-Detail Grid 12 Columnas) ───────── */}
-      <div className="flex-1 grid grid-cols-12 min-h-0 lg:overflow-hidden">
+      <div className="flex-1 grid grid-cols-12 min-h-0 lg:overflow-hidden relative">
+        <TacticalSubtabProgressBar active={Boolean(isRefreshing || isLoading || subtabPulse)} />
         {/* Panel Izquierdo — Tabla Paginada (12 cols en <lg, 8 cols en Desktop) */}
         <div
           ref={containerRef}
